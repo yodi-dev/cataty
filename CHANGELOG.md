@@ -9,6 +9,11 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.0.1] - 2026-12-08
+
+### Added
+- Tag Open Graph (`og:*`) & Twitter Card (`twitter:*`) di [index.html](index.html) beserta banner [public/og-image.svg](public/og-image.svg).
+
 ## [1.0.0] - 2026-12-08
 
 ### Added
