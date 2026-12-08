@@ -10,6 +10,7 @@ import {
   LogOut
 } from '@lucide/vue'
 import { formatTanggalSingkat } from '../utils/format.js'
+import { useModalBehavior } from '../composables/useModalBehavior.js'
 
 const props = defineProps({
   drive: { type: Object, required: true }
@@ -20,6 +21,14 @@ const emit = defineEmits(['export-json', 'import-json', 'export-csv', 'toast'])
 const fileInputRef = ref(null)
 const confirmRestoreDrive = ref(false)
 const pendingJsonSnapshot = ref(null)
+
+useModalBehavior(
+  () => Boolean(confirmRestoreDrive.value || pendingJsonSnapshot.value),
+  () => {
+    confirmRestoreDrive.value = false
+    pendingJsonSnapshot.value = null
+  }
+)
 
 const handleConnect = async () => {
   try {
@@ -231,6 +240,7 @@ const confirmImportJson = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Konfirmasi pulihkan data Google Drive"
+      @click.self="confirmRestoreDrive = false"
     >
       <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
         <h3 class="text-base font-bold text-slate-900">Pulihkan dari Google Drive?</h3>
@@ -264,6 +274,7 @@ const confirmImportJson = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Konfirmasi impor file JSON"
+      @click.self="pendingJsonSnapshot = null"
     >
       <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
         <h3 class="text-base font-bold text-slate-900">Impor Cadangan JSON?</h3>

@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue'
 import { X, Plus, Trash2, Sparkles, Layers } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
 import { formatRupiah, getJakartaDateInput } from '../utils/format.js'
+import { useModalBehavior } from '../composables/useModalBehavior.js'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -16,6 +17,11 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'submit', 'create-merchant'])
+
+useModalBehavior(
+  () => props.open,
+  () => emit('close')
+)
 
 const txType = ref('expense')
 const isMultiItem = ref(false)
@@ -270,6 +276,7 @@ const handleSubmit = () => {
     role="dialog"
     aria-modal="true"
     :aria-label="editTransaction ? 'Edit Transaksi' : 'Catat Transaksi Baru'"
+    @click.self="emit('close')"
   >
     <div
       class="w-full sm:max-w-lg max-h-[92dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden"
@@ -343,6 +350,7 @@ const handleSubmit = () => {
             class="w-full min-h-11 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white"
             @focus="showSuggestions = true"
             @input="showSuggestions = true"
+            @blur="showSuggestions = false"
           />
 
           <!-- Auto-fill Suggestions -->
@@ -359,6 +367,7 @@ const handleSubmit = () => {
               :key="sug.sourceTransactionId"
               type="button"
               class="w-full px-3 py-2.5 text-left hover:bg-sky-50 flex items-center justify-between gap-2 text-xs"
+              @mousedown.prevent="applySuggestion(sug)"
               @click="applySuggestion(sug)"
             >
               <div>

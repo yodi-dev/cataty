@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { Plus, HandCoins, CheckCircle2, Trash2, ChevronDown, ChevronUp } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
 import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
+import { useModalBehavior } from '../composables/useModalBehavior.js'
 
 const props = defineProps({
   receivables: { type: Array, default: () => [] },
@@ -28,6 +29,14 @@ const payingItem = ref(null)
 const payAccountId = ref('')
 const payAmount = ref(0)
 const payError = ref('')
+
+useModalBehavior(
+  () => Boolean(payingItem.value || confirmDeleteRec.value),
+  () => {
+    payingItem.value = null
+    confirmDeleteRec.value = null
+  }
+)
 
 const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
 
@@ -137,8 +146,9 @@ const handlePay = () => {
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Nama Peminjam</label>
+          <label for="rec-person" class="text-xs font-semibold text-slate-700">Nama Peminjam</label>
           <input
+            id="rec-person"
             v-model="personName"
             type="text"
             required
@@ -147,8 +157,9 @@ const handlePay = () => {
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Keperluan</label>
+          <label for="rec-purpose" class="text-xs font-semibold text-slate-700">Keperluan</label>
           <input
+            id="rec-purpose"
             v-model="title"
             type="text"
             placeholder="Contoh: Talangan makan"
@@ -159,8 +170,9 @@ const handlePay = () => {
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Akun Sumber Dana</label>
+          <label for="rec-source-acc" class="text-xs font-semibold text-slate-700">Akun Sumber Dana</label>
           <select
+            id="rec-source-acc"
             v-model="accountId"
             required
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
@@ -171,14 +183,15 @@ const handlePay = () => {
           </select>
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Nominal</label>
-          <CurrencyInput v-model="amount" required />
+          <label for="rec-principal" class="text-xs font-semibold text-slate-700">Nominal</label>
+          <CurrencyInput id="rec-principal" v-model="amount" required />
         </div>
       </div>
 
       <div class="space-y-1">
-        <label class="text-xs font-semibold text-slate-700">Jatuh Tempo (Opsional)</label>
+        <label for="rec-due-date" class="text-xs font-semibold text-slate-700">Jatuh Tempo (Opsional)</label>
         <input
+          id="rec-due-date"
           v-model="dueDate"
           type="date"
           class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
@@ -304,6 +317,7 @@ const handlePay = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Konfirmasi hapus catatan piutang"
+      @click.self="confirmDeleteRec = null"
     >
       <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
         <h3 class="text-base font-bold text-slate-900">Hapus Catatan Utang Orang?</h3>
@@ -336,6 +350,7 @@ const handlePay = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Catat Pengembalian Piutang"
+      @click.self="payingItem = null"
     >
       <form
         class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-xl"
@@ -348,8 +363,9 @@ const handlePay = () => {
           {{ payError }}
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Masuk ke Akun</label>
+          <label for="rec-pay-acc" class="text-xs font-semibold text-slate-700">Masuk ke Akun</label>
           <select
+            id="rec-pay-acc"
             v-model="payAccountId"
             required
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
@@ -360,8 +376,8 @@ const handlePay = () => {
           </select>
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Nominal Diterima</label>
-          <CurrencyInput v-model="payAmount" required />
+          <label for="rec-pay-amount" class="text-xs font-semibold text-slate-700">Nominal Diterima</label>
+          <CurrencyInput id="rec-pay-amount" v-model="payAmount" required />
         </div>
         <div class="flex justify-end gap-2">
           <button

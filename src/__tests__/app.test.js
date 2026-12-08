@@ -7,6 +7,7 @@ import DebtsView from '../components/DebtsView.vue'
 import ReconcileModal from '../components/ReconcileModal.vue'
 import CategoriesView from '../components/CategoriesView.vue'
 import TransactionHistoryView from '../components/TransactionHistoryView.vue'
+import TransactionFormModal from '../components/TransactionFormModal.vue'
 
 describe('Cataty App Shell & Fase 2 Flows', () => {
   it('merender identitas Cataty, Available Balance, dan navigasi utama', () => {
@@ -150,5 +151,36 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(wrapper.text()).toContain('Beras')
     expect(wrapper.text()).toContain('Sabun')
     expect(wrapper.text()).toContain('Catatan: Stok kos')
+  })
+
+  it('ReconcileModal dan TransactionFormModal menutup via tombol Escape dan klik backdrop, serta memiliki label aksesibilitas', async () => {
+    const recWrapper = mount(ReconcileModal, {
+      props: {
+        open: true,
+        account: { id: 'a1', name: 'Dompet Tunai' },
+        systemBalance: 25000
+      }
+    })
+
+    expect(recWrapper.find('label[for="reconcile-actual"]').exists()).toBe(true)
+    expect(recWrapper.find('#reconcile-actual').exists()).toBe(true)
+
+    await recWrapper.find('[role="dialog"]').trigger('click')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(recWrapper.emitted('close')).toHaveLength(2)
+    recWrapper.unmount()
+
+    const txWrapper = mount(TransactionFormModal, {
+      props: {
+        open: true,
+        accounts: [{ id: 'a1', name: 'BCA', is_active: true }],
+        categories: [{ id: 'c1', name: 'Makan', type: 'expense', is_active: true }]
+      }
+    })
+
+    await txWrapper.find('[role="dialog"]').trigger('click')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(txWrapper.emitted('close')).toHaveLength(2)
+    txWrapper.unmount()
   })
 })

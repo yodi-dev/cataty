@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.1] - 2026-12-09
+
+### Added
+- **Audit Batch 3 — Ikon PNG PWA iOS/Android, Modal UX & Aksesibilitas:**
+  - Menghasilkan ikon PNG resolusi tepat [public/apple-touch-icon.png](public/apple-touch-icon.png) (`180×180`), [public/pwa-192x192.png](public/pwa-192x192.png) (`192×192`), dan [public/pwa-512x512.png](public/pwa-512x512.png) (`512×512`) serta mendaftarkannya di [index.html](index.html) dan [vite.config.js](vite.config.js) untuk dukungan Home Screen iOS (iPhone 8) & Android.
+  - Composable [src/composables/useModalBehavior.js](src/composables/useModalBehavior.js) untuk menutup seluruh modal/dialog via tombol `Escape`, klik backdrop (`@click.self`), dan mengunci scroll latar belakang saat modal terbuka.
+  - Penutupan otomatis dropdown saran *Auto-fill* saat klik di luar input judul pada [src/components/TransactionFormModal.vue](src/components/TransactionFormModal.vue) serta koneksi `for`/`id` dan `aria-label` lengkap pada seluruh form komponen.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

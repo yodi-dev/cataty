@@ -13,6 +13,7 @@ import {
   ChevronUp
 } from '@lucide/vue'
 import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
+import { useModalBehavior } from '../composables/useModalBehavior.js'
 
 const props = defineProps({
   transactions: { type: Array, default: () => [] },
@@ -36,6 +37,13 @@ const filterEndDate = ref('')
 const visibleLimit = ref(30)
 const confirmDeleteTx = ref(null)
 const expandedTxIds = ref(new Set())
+
+useModalBehavior(
+  () => Boolean(confirmDeleteTx.value),
+  () => {
+    confirmDeleteTx.value = null
+  }
+)
 
 const toggleExpand = (id) => {
   const next = new Set(expandedTxIds.value)
@@ -428,6 +436,7 @@ const confirmDelete = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Konfirmasi hapus transaksi"
+      @click.self="confirmDeleteTx = null"
     >
       <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
         <div class="space-y-1">

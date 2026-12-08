@@ -73,12 +73,14 @@ const handleSubmit = () => {
           v-model="name"
           type="text"
           required
+          aria-label="Nama merchant"
           placeholder="Nama merchant (misal: Mirota, Alfamart)"
           class="min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
         />
         <input
           v-model="note"
           type="text"
+          aria-label="Catatan merchant"
           placeholder="Catatan opsional"
           class="min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
         />

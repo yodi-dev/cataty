@@ -162,8 +162,9 @@ const handleSave = () => {
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Nama Kategori</label>
+          <label for="cat-name" class="text-xs font-semibold text-slate-700">Nama Kategori</label>
           <input
+            id="cat-name"
             v-model="name"
             type="text"
             required
@@ -172,8 +173,9 @@ const handleSave = () => {
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Induk (Opsional / Subkategori)</label>
+          <label for="cat-parent" class="text-xs font-semibold text-slate-700">Induk (Opsional / Subkategori)</label>
           <select
+            id="cat-parent"
             v-model="parentId"
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
           >
@@ -186,9 +188,9 @@ const handleSave = () => {
       </div>
 
       <div class="flex items-center justify-between pt-1">
-        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+        <label for="cat-color" class="flex items-center gap-2 text-xs font-semibold text-slate-700">
           <span>Warna:</span>
-          <input v-model="color" type="color" class="w-8 h-8 rounded border-0 cursor-pointer" />
+          <input id="cat-color" v-model="color" type="color" class="w-8 h-8 rounded border-0 cursor-pointer" />
         </label>
         <div class="flex gap-2">
           <button

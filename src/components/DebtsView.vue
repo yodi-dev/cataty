@@ -4,6 +4,7 @@ import { Plus, CreditCard, CheckCircle2, Trash2, ChevronDown, ChevronUp } from '
 import CurrencyInput from './CurrencyInput.vue'
 import ReceivablesView from './ReceivablesView.vue'
 import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
+import { useModalBehavior } from '../composables/useModalBehavior.js'
 
 const props = defineProps({
   debts: { type: Array, default: () => [] },
@@ -39,6 +40,14 @@ const payAccountId = ref('')
 const principalPaid = ref(0)
 const interestPaid = ref(0)
 const payError = ref('')
+
+useModalBehavior(
+  () => Boolean(payingDebt.value || confirmDeleteDebt.value),
+  () => {
+    payingDebt.value = null
+    confirmDeleteDebt.value = null
+  }
+)
 
 const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
 
@@ -205,8 +214,9 @@ const handlePay = () => {
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Pemberi Pinjaman</label>
+          <label for="debt-lender" class="text-xs font-semibold text-slate-700">Pemberi Pinjaman</label>
           <input
+            id="debt-lender"
             v-model="lenderName"
             type="text"
             required
@@ -215,8 +225,9 @@ const handlePay = () => {
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Keterangan</label>
+          <label for="debt-title" class="text-xs font-semibold text-slate-700">Keterangan</label>
           <input
+            id="debt-title"
             v-model="title"
             type="text"
             placeholder="Contoh: Cicilan laptop"
@@ -227,8 +238,9 @@ const handlePay = () => {
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Dana Masuk ke Akun</label>
+          <label for="debt-account" class="text-xs font-semibold text-slate-700">Dana Masuk ke Akun</label>
           <select
+            id="debt-account"
             v-model="accountId"
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
           >
@@ -239,14 +251,15 @@ const handlePay = () => {
           </select>
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Nominal Pokok</label>
-          <CurrencyInput v-model="amount" required />
+          <label for="debt-amount" class="text-xs font-semibold text-slate-700">Nominal Pokok</label>
+          <CurrencyInput id="debt-amount" v-model="amount" required />
         </div>
       </div>
 
       <div class="space-y-1">
-        <label class="text-xs font-semibold text-slate-700">Jatuh Tempo (Opsional)</label>
+        <label for="debt-due" class="text-xs font-semibold text-slate-700">Jatuh Tempo (Opsional)</label>
         <input
+          id="debt-due"
           v-model="dueDate"
           type="date"
           class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
@@ -376,6 +389,7 @@ const handlePay = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Konfirmasi hapus catatan utang"
+      @click.self="confirmDeleteDebt = null"
     >
       <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
         <h3 class="text-base font-bold text-slate-900">Hapus Catatan Utang?</h3>
@@ -408,6 +422,7 @@ const handlePay = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Bayar Cicilan Utang"
+      @click.self="payingDebt = null"
     >
       <form
         class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-xl"
@@ -418,8 +433,9 @@ const handlePay = () => {
           {{ payError }}
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Akun Pembayar</label>
+          <label for="debt-pay-acc" class="text-xs font-semibold text-slate-700">Akun Pembayar</label>
           <select
+            id="debt-pay-acc"
             v-model="payAccountId"
             required
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
@@ -430,14 +446,14 @@ const handlePay = () => {
           </select>
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Pokok Utang Dibayar</label>
-          <CurrencyInput v-model="principalPaid" />
+          <label for="debt-pay-principal" class="text-xs font-semibold text-slate-700">Pokok Utang Dibayar</label>
+          <CurrencyInput id="debt-pay-principal" v-model="principalPaid" />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">
+          <label for="debt-pay-interest" class="text-xs font-semibold text-slate-700">
             Bunga / Biaya Admin (Otomatis dicatat sebagai Biaya Keuangan)
           </label>
-          <CurrencyInput v-model="interestPaid" />
+          <CurrencyInput id="debt-pay-interest" v-model="interestPaid" />
         </div>
         <div class="flex justify-end gap-2">
           <button

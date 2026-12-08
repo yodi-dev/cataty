@@ -109,8 +109,9 @@ const handleSave = () => {
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Kategori Pengeluaran</label>
+          <label for="budget-cat" class="text-xs font-semibold text-slate-700">Kategori Pengeluaran</label>
           <select
+            id="budget-cat"
             v-model="categoryId"
             required
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
@@ -121,8 +122,8 @@ const handleSave = () => {
           </select>
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Batas Anggaran</label>
-          <CurrencyInput v-model="limitAmount" required />
+          <label for="budget-limit" class="text-xs font-semibold text-slate-700">Batas Anggaran</label>
+          <CurrencyInput id="budget-limit" v-model="limitAmount" required />
         </div>
       </div>
       <div class="flex justify-end gap-2">

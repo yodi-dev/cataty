@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue'
 import { X, Scale } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
 import { formatRupiah } from '../utils/format.js'
+import { useModalBehavior } from '../composables/useModalBehavior.js'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -11,6 +12,11 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'submit'])
+
+useModalBehavior(
+  () => props.open && Boolean(props.account),
+  () => emit('close')
+)
 
 const actualBalance = ref(0)
 const reason = ref('Cocokkan saldo aktual')
@@ -52,6 +58,7 @@ const handleSubmit = () => {
     role="dialog"
     aria-modal="true"
     aria-label="Cocokkan Saldo Akun"
+    @click.self="emit('close')"
   >
     <div class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
       <div class="px-5 py-4 border-b border-sky-100 flex items-center justify-between bg-sky-50/60">
@@ -85,10 +92,10 @@ const handleSubmit = () => {
         </div>
 
         <div class="space-y-1.5">
-          <label class="block text-xs font-semibold text-slate-700">
+          <label for="reconcile-actual" class="block text-xs font-semibold text-slate-700">
             Saldo Aktual (Sesuai Rekening / Dompet)
           </label>
-          <CurrencyInput v-model="actualBalance" allow-zero />
+          <CurrencyInput id="reconcile-actual" v-model="actualBalance" allow-zero />
         </div>
 
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
@@ -102,8 +109,9 @@ const handleSubmit = () => {
         </div>
 
         <div class="space-y-1.5">
-          <label class="block text-xs font-semibold text-slate-700">Alasan Penyesuaian</label>
+          <label for="reconcile-reason" class="block text-xs font-semibold text-slate-700">Alasan Penyesuaian</label>
           <input
+            id="reconcile-reason"
             v-model="reason"
             type="text"
             required

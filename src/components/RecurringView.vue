@@ -4,6 +4,7 @@ import { Plus, Repeat, Check, Pause, Play, Pencil, Trash2 } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
 import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
 import { useClock } from '../composables/useClock.js'
+import { useModalBehavior } from '../composables/useModalBehavior.js'
 
 const props = defineProps({
   recurringList: { type: Array, default: () => [] },
@@ -17,6 +18,13 @@ const { todayDate } = useClock()
 const showForm = ref(false)
 const editingRec = ref(null)
 const confirmDeleteRec = ref(null)
+
+useModalBehavior(
+  () => Boolean(confirmDeleteRec.value),
+  () => {
+    confirmDeleteRec.value = null
+  }
+)
 const title = ref('')
 const txType = ref('expense')
 const amount = ref(0)
@@ -143,8 +151,9 @@ const handleConfirmDelete = () => {
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Judul</label>
+          <label for="rec-title" class="text-xs font-semibold text-slate-700">Judul</label>
           <input
+            id="rec-title"
             v-model="title"
             type="text"
             required
@@ -153,8 +162,9 @@ const handleConfirmDelete = () => {
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Jenis</label>
+          <label for="rec-type" class="text-xs font-semibold text-slate-700">Jenis</label>
           <select
+            id="rec-type"
             v-model="txType"
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
           >
@@ -169,6 +179,7 @@ const handleConfirmDelete = () => {
         <template v-if="txType === 'transfer'">
           <select
             v-model="fromAccountId"
+            aria-label="Akun asal transfer berulang"
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
           >
             <option v-for="acc in activeAccounts" :key="acc.id" :value="acc.id">
@@ -177,6 +188,7 @@ const handleConfirmDelete = () => {
           </select>
           <select
             v-model="toAccountId"
+            aria-label="Akun tujuan transfer berulang"
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
           >
             <option v-for="acc in activeAccounts" :key="acc.id" :value="acc.id">
@@ -187,6 +199,7 @@ const handleConfirmDelete = () => {
         <template v-else>
           <select
             v-model="accountId"
+            aria-label="Akun transaksi berulang"
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
           >
             <option v-for="acc in activeAccounts" :key="acc.id" :value="acc.id">
@@ -195,6 +208,7 @@ const handleConfirmDelete = () => {
           </select>
           <select
             v-model="categoryId"
+            aria-label="Kategori transaksi berulang"
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
           >
             <option v-for="cat in categoriesByType" :key="cat.id" :value="cat.id">
@@ -205,9 +219,11 @@ const handleConfirmDelete = () => {
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <CurrencyInput v-model="amount" required />
+        <CurrencyInput id="rec-amount" v-model="amount" aria-label="Nominal transaksi berulang" required />
         <select
+          id="rec-freq"
           v-model="frequency"
+          aria-label="Frekuensi transaksi berulang"
           class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
         >
           <option value="weekly">Mingguan</option>
@@ -215,8 +231,10 @@ const handleConfirmDelete = () => {
           <option value="yearly">Tahunan</option>
         </select>
         <input
+          id="rec-due"
           v-model="nextDueDate"
           type="date"
+          aria-label="Tanggal jatuh tempo berikutnya"
           required
           class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
         />
@@ -335,6 +353,7 @@ const handleConfirmDelete = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Konfirmasi hapus jadwal berulang"
+      @click.self="confirmDeleteRec = null"
     >
       <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
         <h3 class="text-base font-bold text-slate-900">Hapus Jadwal Berulang?</h3>

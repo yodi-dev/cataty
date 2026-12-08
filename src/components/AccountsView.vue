@@ -169,8 +169,9 @@ const handleSave = () => {
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Nama Akun</label>
+          <label for="acc-name" class="text-xs font-semibold text-slate-700">Nama Akun</label>
           <input
+            id="acc-name"
             v-model="formName"
             type="text"
             required
@@ -179,8 +180,9 @@ const handleSave = () => {
           />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-semibold text-slate-700">Jenis Akun</label>
+          <label for="acc-type" class="text-xs font-semibold text-slate-700">Jenis Akun</label>
           <select
+            id="acc-type"
             v-model="formType"
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
           >
@@ -192,8 +194,8 @@ const handleSave = () => {
       </div>
 
       <div v-if="!editingAcc" class="space-y-1">
-        <label class="text-xs font-semibold text-slate-700">Saldo Awal</label>
-        <CurrencyInput v-model="formOpeningBalance" />
+        <label for="acc-opening" class="text-xs font-semibold text-slate-700">Saldo Awal</label>
+        <CurrencyInput id="acc-opening" v-model="formOpeningBalance" />
       </div>
 
       <div class="space-y-2 pt-1">
