@@ -174,13 +174,13 @@ const maxTrendValue = computed(() => {
             v-model="customStart"
             type="date"
             aria-label="Tanggal mulai laporan"
-            class="min-h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
           />
           <input
             v-model="customEnd"
             type="date"
             aria-label="Tanggal akhir laporan"
-            class="min-h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
           />
         </div>
       </div>

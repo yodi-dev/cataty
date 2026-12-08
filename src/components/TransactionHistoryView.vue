@@ -214,7 +214,7 @@ const confirmDelete = () => {
           <select
             v-model="filterType"
             aria-label="Filter tipe transaksi"
-            class="min-h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
           >
             <option value="">Semua Tipe</option>
             <option value="expense">Pengeluaran</option>
@@ -226,7 +226,7 @@ const confirmDelete = () => {
           <select
             v-model="filterAccountId"
             aria-label="Filter akun"
-            class="min-h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
           >
             <option value="">Semua Akun</option>
             <option v-for="acc in accounts" :key="acc.id" :value="acc.id">{{ acc.name }}</option>
@@ -235,7 +235,7 @@ const confirmDelete = () => {
           <select
             v-model="filterCategoryId"
             aria-label="Filter kategori"
-            class="min-h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
           >
             <option value="">Semua Kategori</option>
             <option v-for="cat in categories" :key="cat.id" :value="cat.id">
@@ -246,7 +246,7 @@ const confirmDelete = () => {
           <select
             v-model="filterMerchantId"
             aria-label="Filter merchant"
-            class="min-h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
           >
             <option value="">Semua Merchant</option>
             <option v-for="m in merchants" :key="m.id" :value="m.id">{{ m.name }}</option>
@@ -256,13 +256,13 @@ const confirmDelete = () => {
             v-model="filterStartDate"
             type="date"
             aria-label="Dari tanggal"
-            class="min-h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
           />
           <input
             v-model="filterEndDate"
             type="date"
             aria-label="Sampai tanggal"
-            class="min-h-10 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
           />
         </div>
 

@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.6] - 2026-12-09
+
+### Changed
+- **Penyempurnaan UI/UX `<select>` & Input Tanggal (Mobile / iOS Friendly):**
+  - Menyeragamkan seluruh elemen `<select>` dan input tanggal (`date` / `datetime-local`) secara global di [style.css](file:///d:/web/cataty/src/style.css) menggunakan `appearance: none`, ikon chevron vektor ala Lucide di kanan dengan jarak `padding-inline-end` aman, pemotongan teks `ellipsis`, focus ring kontras, `color-scheme: light`, `accent-color` biru langit, serta `touch-action: manipulation`.
+  - Menambahkan aturan `@media (pointer: coarse)` dengan ukuran font `1rem` (16px) untuk input/select di perangkat sentuh agar iOS Safari (seperti iPhone 8) tidak melakukan auto-zoom saat memilih opsi, sambil tetap menjaga *native picker*.
+  - Memperbarui kelas kontrol filter di [TransactionHistoryView.vue](file:///d:/web/cataty/src/components/TransactionHistoryView.vue) dan rentang tanggal kustom di [ReportsView.vue](file:///d:/web/cataty/src/components/ReportsView.vue) agar memenuhi lebar grid (`w-full min-w-0`) dan tinggi area sentuh minimum `44px` (`min-h-11`).
+
 ## [1.2.5] - 2026-12-09
 
 ### Changed

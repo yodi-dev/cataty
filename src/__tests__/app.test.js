@@ -258,4 +258,28 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(wrapper.text()).toContain('Pulihkan dari Drive')
     expect(wrapper.text()).toContain('Timpa Drive dengan Data Perangkat Ini')
   })
+
+  it('kontrol select dan input tanggal di panel filter TransactionHistoryView memiliki w-full, min-w-0, dan target sentuh min-h-11', async () => {
+    const wrapper = mount(TransactionHistoryView, {
+      props: {
+        accounts: [{ id: 'a1', name: 'BCA' }],
+        categories: [{ id: 'c1', name: 'Makan & Minum', type: 'expense' }],
+        merchants: [{ id: 'm1', name: 'Mirota' }],
+        transactions: [],
+        transactionItems: []
+      }
+    })
+
+    const filterBtn = wrapper.findAll('button').find((b) => b.text().includes('Filter'))
+    expect(filterBtn).toBeDefined()
+    await filterBtn.trigger('click')
+
+    const controls = wrapper.findAll('select, input[type="date"]')
+    expect(controls).toHaveLength(6)
+    for (const ctrl of controls) {
+      expect(ctrl.classes()).toContain('w-full')
+      expect(ctrl.classes()).toContain('min-w-0')
+      expect(ctrl.classes()).toContain('min-h-11')
+    }
+  })
 })
