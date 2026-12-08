@@ -9,6 +9,18 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.1.0] - 2026-12-09
+
+### Fixed
+- **Audit Batch 1 — Integritas Ledger, Backup Safety & Keamanan:**
+  - Memperbaiki [useCatatyDB.js](src/composables/useCatatyDB.js): penghapusan `note` (`null`) saat edit transaksi, melarang edit/hapus langsung transaksi `adjustment` & bunga `debt`, validasi duplikasi nama saat rename akun dan tambah kategori, serta validasi penuh pada `createRecurring`.
+  - Menghapus `v-memo` usang dan menyembunyikan tombol edit/hapus untuk transaksi bunga utang (`source_type === 'debt'`) di [TransactionHistoryView.vue](src/components/TransactionHistoryView.vue).
+  - Menjaga sinkronisasi kategori saat mengganti jenis transaksi di [RecurringView.vue](src/components/RecurringView.vue).
+  - Menambahkan `allowZero` pada [CurrencyInput.vue](src/components/CurrencyInput.vue) dan menggunakannya di [ReconcileModal.vue](src/components/ReconcileModal.vue) agar saldo bisa direkonsiliasi hingga `Rp0`.
+  - Mendukung referensi akun/kategori/merchant yang sudah diarsipkan saat edit transaksi, mengamankan saran Auto-fill yang terarsip, dan memperbaiki kunci *double-submit* di [TransactionFormModal.vue](src/components/TransactionFormModal.vue).
+  - Menetralkan *CSV formula injection* dan memvalidasi `schemaVersion` serta tipe tabel snapshot pada [exportHelper.js](src/utils/exportHelper.js).
+  - Menambahkan *in-flight lock* pada `backupNow()`, membersihkan token kadaluarsa saat HTTP `401`, memanggil `oauth2.revoke()` saat `disconnect()`, serta mencegah penimpaan otomatis backup Drive saat baru menghubungkan perangkat baru di [useGoogleDrive.js](src/composables/useGoogleDrive.js).
+
 ## [1.0.4] - 2026-12-08
 
 ### Changed

@@ -47,6 +47,12 @@ export function useGoogleDrive(database = defaultDb) {
   const isConnected = computed(() => Boolean(userProfile.value))
   const isConfigured = computed(() => Boolean(CLIENT_ID))
 
+  const clearTokenOnly = () => {
+    accessToken.value = null
+    localStorage.removeItem('cataty_gdrive_token')
+    localStorage.removeItem('cataty_gdrive_token_expires')
+  }
+
   const markPending = (flag) => {
     hasPendingBackup.value = flag
     if (flag) {
@@ -132,9 +138,6 @@ export function useGoogleDrive(database = defaultDb) {
     try {
       await ensureToken(true)
       statusMessage.value = 'Terhubung ke Google Drive.'
-      if (hasPendingBackup.value && isOnline.value) {
-        await backupNow({ interactive: false })
-      }
     } finally {
       isConnecting.value = false
     }
@@ -142,10 +145,16 @@ export function useGoogleDrive(database = defaultDb) {
 
   const disconnect = () => {
     if (autoBackupTimer) clearTimeout(autoBackupTimer)
-    accessToken.value = null
+    const tokenToRevoke = accessToken.value
+    try {
+      if (tokenToRevoke && window.google?.accounts?.oauth2?.revoke) {
+        window.google.accounts.oauth2.revoke(tokenToRevoke, () => {})
+      }
+    } catch {
+      // Abaikan kegagalan revoke saat offline
+    }
+    clearTokenOnly()
     userProfile.value = null
-    localStorage.removeItem('cataty_gdrive_token')
-    localStorage.removeItem('cataty_gdrive_token_expires')
     localStorage.removeItem('cataty_gdrive_user')
     statusMessage.value = 'Koneksi Google Drive diputus.'
   }
@@ -156,12 +165,17 @@ export function useGoogleDrive(database = defaultDb) {
       `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&spaces=drive`,
       { headers: { Authorization: `Bearer ${token}` } }
     )
+    if (res.status === 401) {
+      clearTokenOnly()
+      throw new Error('Sesi Google Drive berakhir. Silakan hubungkan ulang.')
+    }
     if (!res.ok) throw new Error('Gagal mencari file cadangan di Google Drive.')
     const json = await res.json()
     return json.files?.[0] || null
   }
 
   const backupNow = async ({ interactive = true } = {}) => {
+    if (isBackingUp.value) return false
     if (!isOnline.value) {
       markPending(true)
       statusMessage.value = 'Sedang offline — cadangan menunggu koneksi.'
@@ -199,6 +213,10 @@ export function useGoogleDrive(database = defaultDb) {
         body
       })
 
+      if (uploadRes.status === 401) {
+        clearTokenOnly()
+        throw new Error('Sesi Google Drive berakhir. Silakan hubungkan ulang.')
+      }
       if (!uploadRes.ok) {
         throw new Error('Gagal mengunggah cadangan ke Google Drive.')
       }
@@ -232,6 +250,10 @@ export function useGoogleDrive(database = defaultDb) {
         `https://www.googleapis.com/drive/v3/files/${existingFile.id}?alt=media`,
         { headers: { Authorization: `Bearer ${token}` } }
       )
+      if (dlRes.status === 401) {
+        clearTokenOnly()
+        throw new Error('Sesi Google Drive berakhir. Silakan hubungkan ulang.')
+      }
       if (!dlRes.ok) throw new Error('Gagal mengunduh file cadangan dari Google Drive.')
 
       const snapshot = await dlRes.json()

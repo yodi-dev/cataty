@@ -256,4 +256,87 @@ describe('CatatyDB Integration & Atomic Operations', () => {
     const updatedRec = store.recurringTransactions.value.find((r) => r.id === rec.id)
     expect(updatedRec.next_due_date).toBe('2027-01-08')
   })
+
+  it('Batch 1 Audit: menghapus note saat edit menjadi null dan menolak edit/hapus transaksi adjustment atau debt', async () => {
+    const mainAcc = store.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const foodCat = store.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+
+    const { transaction } = await store.createTransaction({
+      type: 'expense',
+      title: 'Kopi',
+      transaction_date: '2026-12-08T10:00',
+      account_id: mainAcc.id,
+      note: 'Catatan awal',
+      items: [{ description: 'Kopi', category_id: foodCat.id, amount: 15000 }]
+    })
+
+    const updated = await store.updateTransaction(transaction.id, {
+      type: 'expense',
+      title: 'Kopi',
+      transaction_date: '2026-12-08T10:00',
+      account_id: mainAcc.id,
+      note: null,
+      items: [{ description: 'Kopi', category_id: foodCat.id, amount: 15000 }]
+    })
+    expect(updated.transaction.note).toBeNull()
+
+    const { transaction: adjTx } = await store.reconcileAccountBalance({
+      account_id: mainAcc.id,
+      actual_balance: 0,
+      reason: 'Kosongkan'
+    })
+
+    await expect(
+      store.updateTransaction(adjTx.id, {
+        type: 'adjustment',
+        title: 'Ubah',
+        transaction_date: '2026-12-08T10:00',
+        account_id: mainAcc.id,
+        total_amount: 1000
+      })
+    ).rejects.toThrow(LedgerValidationError)
+    await expect(store.deleteTransaction(adjTx.id)).rejects.toThrow(LedgerValidationError)
+
+    const debt = await store.createDebt({
+      lender_name: 'Bank',
+      account_id: mainAcc.id,
+      principal_amount: 100000
+    })
+    const { expenseTxId } = await store.recordDebtPayment({
+      debt_id: debt.id,
+      account_id: mainAcc.id,
+      principal_paid: 50000,
+      interest_paid: 5000
+    })
+    await expect(store.deleteTransaction(expenseTxId)).rejects.toThrow(LedgerValidationError)
+  })
+
+  it('Batch 1 Audit: menolak duplikasi nama akun/kategori dan memvalidasi recurring', async () => {
+    const mainAcc = store.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const cashAcc = store.accounts.value.find((a) => a.name === 'Dompet Tunai')
+    const foodCat = store.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+
+    await expect(
+      store.updateAccount(cashAcc.id, { name: 'rekening utama' })
+    ).rejects.toThrow(LedgerValidationError)
+
+    await expect(
+      store.createCategory({ name: 'makan & minum', type: 'expense' })
+    ).rejects.toThrow(LedgerValidationError)
+
+    await expect(
+      store.createRecurring({
+        title: 'Gaji Salah Kategori',
+        type: 'income',
+        amount: 1000000,
+        account_id: mainAcc.id,
+        category_id: foodCat.id,
+        next_due_date: '2026-12-10'
+      })
+    ).rejects.toThrow(LedgerValidationError)
+  })
 })

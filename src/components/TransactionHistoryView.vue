@@ -268,7 +268,6 @@ const confirmDelete = () => {
       <article
         v-for="tx in visibleTransactions"
         :key="tx.id"
-        v-memo="[tx.id, tx.updated_at, tx.total_amount, tx.title]"
         class="bg-white border border-sky-100 rounded-2xl p-3.5 flex items-center justify-between gap-3"
       >
         <div class="flex items-center gap-3 min-w-0">
@@ -330,7 +329,7 @@ const confirmDelete = () => {
           </div>
 
           <button
-            v-if="tx.type !== 'adjustment'"
+            v-if="tx.type !== 'adjustment' && tx.source_type !== 'debt'"
             type="button"
             class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-sky-50 hover:text-sky-700 flex items-center justify-center"
             :aria-label="`Edit transaksi ${tx.title}`"
@@ -339,7 +338,7 @@ const confirmDelete = () => {
             <Pencil class="w-4 h-4" aria-hidden="true" />
           </button>
           <button
-            v-if="tx.type !== 'adjustment'"
+            v-if="tx.type !== 'adjustment' && tx.source_type !== 'debt'"
             type="button"
             class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
             :aria-label="`Hapus transaksi ${tx.title}`"

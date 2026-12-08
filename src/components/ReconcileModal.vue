@@ -88,7 +88,7 @@ const handleSubmit = () => {
           <label class="block text-xs font-semibold text-slate-700">
             Saldo Aktual (Sesuai Rekening / Dompet)
           </label>
-          <CurrencyInput v-model="actualBalance" required />
+          <CurrencyInput v-model="actualBalance" allow-zero />
         </div>
 
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">

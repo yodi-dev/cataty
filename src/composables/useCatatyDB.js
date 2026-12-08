@@ -158,6 +158,11 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     const nextName = patch.name !== undefined ? String(patch.name).trim() : existing.name
     if (!nextName) throw new LedgerValidationError('Nama akun wajib diisi.')
 
+    const duplicate = accounts.value.find(
+      (a) => a.id !== id && a.name.trim().toLowerCase() === nextName.toLowerCase()
+    )
+    if (duplicate) throw new LedgerValidationError(`Akun "${nextName}" sudah ada.`)
+
     const updated = {
       ...existing,
       name: nextName,
@@ -182,6 +187,13 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     if (!name) throw new LedgerValidationError('Nama kategori wajib diisi.')
     if (!['income', 'expense'].includes(payload.type)) {
       throw new LedgerValidationError('Tipe kategori harus income atau expense.')
+    }
+
+    const duplicate = categories.value.find(
+      (c) => c.type === payload.type && c.name.trim().toLowerCase() === name.toLowerCase()
+    )
+    if (duplicate) {
+      throw new LedgerValidationError(`Kategori "${name}" sudah ada pada tipe ${payload.type}.`)
     }
 
     if (payload.parent_id) {
@@ -310,6 +322,11 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     if (!existing || existing.deleted_at) {
       throw new LedgerValidationError('Transaksi tidak ditemukan.')
     }
+    if (existing.type === 'adjustment' || existing.source_type === 'debt') {
+      throw new LedgerValidationError(
+        'Transaksi penyesuaian saldo atau bunga utang tidak dapat diedit langsung.'
+      )
+    }
 
     const validated = validateTransactionPayload(payload, {
       accountsById: accountsById.value,
@@ -327,7 +344,7 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
       from_account_id: validated.from_account_id || null,
       to_account_id: validated.to_account_id || null,
       merchant_id: validated.merchant_id || null,
-      note: validated.note ?? existing.note,
+      note: validated.note !== undefined ? validated.note : existing.note,
       updated_at: now
     }
 
@@ -356,6 +373,11 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     const existing = await database.transactions.get(id)
     if (!existing || existing.deleted_at) {
       throw new LedgerValidationError('Transaksi tidak ditemukan.')
+    }
+    if (existing.type === 'adjustment' || existing.source_type === 'debt') {
+      throw new LedgerValidationError(
+        'Transaksi penyesuaian saldo atau bunga utang tidak dapat dihapus langsung.'
+      )
     }
 
     const now = getJakartaNowISO()
@@ -633,19 +655,52 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     if (!String(payload.title || '').trim()) {
       throw new LedgerValidationError('Judul transaksi berulang wajib diisi.')
     }
+    const type = payload.type || 'expense'
+    if (!['income', 'expense', 'transfer'].includes(type)) {
+      throw new LedgerValidationError('Tipe transaksi berulang harus income, expense, atau transfer.')
+    }
+    if (!String(payload.next_due_date || '').trim()) {
+      throw new LedgerValidationError('Tanggal jatuh tempo berikutnya wajib diisi.')
+    }
+
+    if (type === 'transfer') {
+      if (!payload.from_account_id || !payload.to_account_id) {
+        throw new LedgerValidationError('Akun asal dan akun tujuan transfer wajib dipilih.')
+      }
+      if (payload.from_account_id === payload.to_account_id) {
+        throw new LedgerValidationError('Akun asal dan akun tujuan transfer tidak boleh sama.')
+      }
+      if (!accountsById.value.has(payload.from_account_id) || !accountsById.value.has(payload.to_account_id)) {
+        throw new LedgerValidationError('Akun asal atau tujuan tidak ditemukan.')
+      }
+    } else {
+      if (!payload.account_id || !accountsById.value.has(payload.account_id)) {
+        throw new LedgerValidationError('Akun transaksi berulang tidak ditemukan.')
+      }
+      const cat = categoriesById.value.get(payload.category_id)
+      if (!cat) {
+        throw new LedgerValidationError('Kategori transaksi berulang tidak ditemukan.')
+      }
+      if (cat.type !== type) {
+        throw new LedgerValidationError(
+          `Kategori "${cat.name}" tidak sesuai untuk transaksi ${type}.`
+        )
+      }
+    }
+
     const amount = assertPositiveInteger(payload.amount, 'Nominal transaksi berulang')
     const record = {
       id: generateId(),
       title: String(payload.title).trim(),
-      type: payload.type || 'expense',
+      type,
       amount,
-      account_id: payload.account_id || null,
-      from_account_id: payload.from_account_id || null,
-      to_account_id: payload.to_account_id || null,
-      category_id: payload.category_id || null,
+      account_id: type === 'transfer' ? null : payload.account_id,
+      from_account_id: type === 'transfer' ? payload.from_account_id : null,
+      to_account_id: type === 'transfer' ? payload.to_account_id : null,
+      category_id: type === 'transfer' ? null : payload.category_id,
       merchant_id: payload.merchant_id || null,
       frequency: payload.frequency || 'monthly',
-      next_due_date: payload.next_due_date,
+      next_due_date: String(payload.next_due_date).slice(0, 10),
       is_active: true
     }
     await database.recurring_transactions.add(record)

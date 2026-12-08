@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { Plus, Repeat, Check, Pause, Play } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
 import { formatRupiah, formatTanggalSingkat, getJakartaDateInput } from '../utils/format.js'
@@ -29,6 +29,14 @@ const categoriesByType = computed(() =>
   props.categories.filter((c) => c.type === txType.value && c.is_active)
 )
 const todayDate = getJakartaDateInput().slice(0, 10)
+
+watch(txType, (nextType) => {
+  if (nextType === 'transfer') return
+  const valid = categoriesByType.value.some((c) => c.id === categoryId.value)
+  if (!valid) {
+    categoryId.value = categoriesByType.value[0]?.id || ''
+  }
+})
 
 const openCreate = () => {
   title.value = ''

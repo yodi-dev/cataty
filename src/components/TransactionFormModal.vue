@@ -40,6 +40,29 @@ const activeCategoriesByType = computed(() =>
   props.categories.filter((c) => c.is_active && c.type === txType.value)
 )
 
+const selectableAccounts = computed(() => {
+  const tx = props.editTransaction
+  if (!tx) return activeAccounts.value
+  const refIds = new Set([tx.account_id, tx.from_account_id, tx.to_account_id].filter(Boolean))
+  return props.accounts.filter((a) => a.is_active || refIds.has(a.id))
+})
+
+const selectableMerchants = computed(() => {
+  const tx = props.editTransaction
+  if (!tx?.merchant_id) return activeMerchants.value
+  return props.merchants.filter((m) => m.is_active || m.id === tx.merchant_id)
+})
+
+const selectableCategories = computed(() => {
+  const tx = props.editTransaction
+  const refIds = new Set(
+    tx ? [...props.editItems, ...items.value].map((i) => i.category_id).filter(Boolean) : []
+  )
+  return props.categories.filter(
+    (c) => c.type === txType.value && (c.is_active || refIds.has(c.id))
+  )
+})
+
 const defaultCategoryId = computed(() => {
   const uncat = activeCategoriesByType.value.find((c) => c.system_key === 'uncategorized')
   return uncat?.id || activeCategoriesByType.value[0]?.id || ''
@@ -57,6 +80,7 @@ const suggestions = computed(() => {
 
 const resetForm = () => {
   errorMsg.value = ''
+  isSaving.value = false
   showNewMerchant.value = false
   newMerchantName.value = ''
   showSuggestions.value = false
@@ -141,18 +165,36 @@ const toggleMultiItem = () => {
 }
 
 const applySuggestion = (sug) => {
+  const activeAccIds = new Set(activeAccounts.value.map((a) => a.id))
+  const activeMercIds = new Set(activeMerchants.value.map((m) => m.id))
+  const targetActiveCats = props.categories.filter((c) => c.is_active && c.type === sug.type)
+  const targetCatIds = new Set(targetActiveCats.map((c) => c.id))
+  const fallbackCatId =
+    targetActiveCats.find((c) => c.system_key === 'uncategorized')?.id ||
+    targetActiveCats[0]?.id ||
+    ''
+
   txType.value = sug.type
   title.value = sug.title
   if (sug.type === 'transfer') {
-    fromAccountId.value = sug.from_account_id || fromAccountId.value
-    toAccountId.value = sug.to_account_id || toAccountId.value
+    if (sug.from_account_id && activeAccIds.has(sug.from_account_id)) {
+      fromAccountId.value = sug.from_account_id
+    }
+    if (sug.to_account_id && activeAccIds.has(sug.to_account_id)) {
+      toAccountId.value = sug.to_account_id
+    }
     transferAmount.value = sug.total_amount || 0
   } else {
-    accountId.value = sug.account_id || accountId.value
-    merchantId.value = sug.merchant_id || ''
+    if (sug.account_id && activeAccIds.has(sug.account_id)) {
+      accountId.value = sug.account_id
+    }
+    merchantId.value = sug.merchant_id && activeMercIds.has(sug.merchant_id) ? sug.merchant_id : ''
     if (sug.items && sug.items.length > 0) {
       isMultiItem.value = sug.items.length > 1
-      items.value = sug.items.map((i) => ({ ...i }))
+      items.value = sug.items.map((i) => ({
+        ...i,
+        category_id: targetCatIds.has(i.category_id) ? i.category_id : fallbackCatId
+      }))
     }
   }
   showSuggestions.value = false
@@ -171,51 +213,53 @@ const handleQuickAddMerchant = async () => {
   })
 }
 
-const handleSubmit = async () => {
+const handleSubmit = () => {
+  if (isSaving.value) return
   errorMsg.value = ''
   isSaving.value = true
-  try {
-    let payload
-    if (txType.value === 'transfer') {
-      payload = {
-        type: 'transfer',
-        title: title.value.trim() || 'Transfer Antar Akun',
-        transaction_date: transactionDate.value,
-        from_account_id: fromAccountId.value,
-        to_account_id: toAccountId.value,
-        total_amount: transferAmount.value,
-        note: note.value.trim() || null
-      }
-    } else {
-      const preparedItems = items.value.map((item, index) => ({
-        description:
-          item.description.trim() ||
-          (!isMultiItem.value && index === 0 ? title.value.trim() : ''),
-        category_id: item.category_id,
-        amount: Number(item.amount) || 0
-      }))
-      payload = {
-        type: txType.value,
-        title: title.value.trim(),
-        transaction_date: transactionDate.value,
-        account_id: accountId.value,
-        merchant_id: merchantId.value || null,
-        note: note.value.trim() || null,
-        items: preparedItems
-      }
-    }
 
-    await emit('submit', {
-      id: props.editTransaction?.id || null,
-      payload,
-      onDone: () => emit('close'),
-      onError: (err) => {
-        errorMsg.value = err?.message || 'Gagal menyimpan transaksi.'
-      }
-    })
-  } finally {
-    isSaving.value = false
+  let payload
+  if (txType.value === 'transfer') {
+    payload = {
+      type: 'transfer',
+      title: title.value.trim() || 'Transfer Antar Akun',
+      transaction_date: transactionDate.value,
+      from_account_id: fromAccountId.value,
+      to_account_id: toAccountId.value,
+      total_amount: transferAmount.value,
+      note: note.value.trim() || null
+    }
+  } else {
+    const preparedItems = items.value.map((item, index) => ({
+      description:
+        item.description.trim() ||
+        (!isMultiItem.value && index === 0 ? title.value.trim() : ''),
+      category_id: item.category_id,
+      amount: Number(item.amount) || 0
+    }))
+    payload = {
+      type: txType.value,
+      title: title.value.trim(),
+      transaction_date: transactionDate.value,
+      account_id: accountId.value,
+      merchant_id: merchantId.value || null,
+      note: note.value.trim() || null,
+      items: preparedItems
+    }
   }
+
+  emit('submit', {
+    id: props.editTransaction?.id || null,
+    payload,
+    onDone: () => {
+      isSaving.value = false
+      emit('close')
+    },
+    onError: (err) => {
+      isSaving.value = false
+      errorMsg.value = err?.message || 'Gagal menyimpan transaksi.'
+    }
+  })
 }
 </script>
 
@@ -355,8 +399,8 @@ const handleSubmit = async () => {
                 required
                 class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
-                <option v-for="acc in activeAccounts" :key="acc.id" :value="acc.id">
-                  {{ acc.name }}
+                <option v-for="acc in selectableAccounts" :key="acc.id" :value="acc.id">
+                  {{ acc.name }}{{ !acc.is_active ? ' (Diarsipkan)' : '' }}
                 </option>
               </select>
             </div>
@@ -368,8 +412,8 @@ const handleSubmit = async () => {
                 required
                 class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
-                <option v-for="acc in activeAccounts" :key="acc.id" :value="acc.id">
-                  {{ acc.name }}
+                <option v-for="acc in selectableAccounts" :key="acc.id" :value="acc.id">
+                  {{ acc.name }}{{ !acc.is_active ? ' (Diarsipkan)' : '' }}
                 </option>
               </select>
             </div>
@@ -396,8 +440,8 @@ const handleSubmit = async () => {
                 required
                 class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
-                <option v-for="acc in activeAccounts" :key="acc.id" :value="acc.id">
-                  {{ acc.name }}
+                <option v-for="acc in selectableAccounts" :key="acc.id" :value="acc.id">
+                  {{ acc.name }}{{ !acc.is_active ? ' (Diarsipkan)' : '' }}
                 </option>
               </select>
             </div>
@@ -437,8 +481,8 @@ const handleSubmit = async () => {
                 class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 <option value="">-- Tanpa Merchant --</option>
-                <option v-for="m in activeMerchants" :key="m.id" :value="m.id">
-                  {{ m.name }}
+                <option v-for="m in selectableMerchants" :key="m.id" :value="m.id">
+                  {{ m.name }}{{ !m.is_active ? ' (Diarsipkan)' : '' }}
                 </option>
               </select>
             </div>
@@ -490,8 +534,8 @@ const handleSubmit = async () => {
                   aria-label="Kategori item"
                   class="w-full min-h-11 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
                 >
-                  <option v-for="cat in activeCategoriesByType" :key="cat.id" :value="cat.id">
-                    {{ cat.name }}
+                  <option v-for="cat in selectableCategories" :key="cat.id" :value="cat.id">
+                    {{ cat.name }}{{ !cat.is_active ? ' (Diarsipkan)' : '' }}
                   </option>
                 </select>
                 <CurrencyInput v-model="item.amount" required />

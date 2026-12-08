@@ -36,11 +36,19 @@ export function validateBackupSnapshot(snapshot) {
   if (snapshot.app !== 'cataty') {
     throw new Error('File ini bukan file cadangan Cataty.')
   }
+  if (snapshot.schemaVersion !== 1) {
+    throw new Error(`Versi skema cadangan tidak didukung: ${snapshot.schemaVersion}`)
+  }
   if (!snapshot.data || typeof snapshot.data !== 'object') {
     throw new Error('Data tabel pada file cadangan tidak ditemukan.')
   }
   if (!Array.isArray(snapshot.data.accounts) || !Array.isArray(snapshot.data.categories)) {
     throw new Error('File cadangan rusak: tabel accounts atau categories hilang.')
+  }
+  for (const tableName of BACKUP_TABLES) {
+    if (snapshot.data[tableName] !== undefined && !Array.isArray(snapshot.data[tableName])) {
+      throw new Error(`File cadangan rusak: tabel ${tableName} tidak valid.`)
+    }
   }
   return true
 }
@@ -61,7 +69,13 @@ export async function restoreDatabaseSnapshot(database, snapshot) {
 }
 
 const escapeCsvCell = (val) => {
-  const str = String(val ?? '')
+  if (typeof val === 'number') {
+    return String(val)
+  }
+  let str = String(val ?? '')
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`
+  }
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`
   }

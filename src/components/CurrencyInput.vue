@@ -17,12 +17,17 @@ const props = defineProps({
   required: {
     type: Boolean,
     default: false
+  },
+  allowZero: {
+    type: Boolean,
+    default: false
   }
 })
 
 const emit = defineEmits(['update:modelValue'])
 
 const displayValue = computed(() => {
+  if (props.allowZero && props.modelValue === 0) return '0'
   if (!props.modelValue || props.modelValue <= 0) return ''
   return new Intl.NumberFormat('id-ID').format(props.modelValue)
 })

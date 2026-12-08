@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils'
 import App from '../App.vue'
 import AccountsView from '../components/AccountsView.vue'
 import DebtsView from '../components/DebtsView.vue'
+import ReconcileModal from '../components/ReconcileModal.vue'
 
 describe('Cataty App Shell & Fase 2 Flows', () => {
   it('merender identitas Cataty, Available Balance, dan navigasi utama', () => {
@@ -69,5 +70,28 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     await tabOrang.trigger('click')
     expect(wrapper.text()).toContain('Danu')
     expect(wrapper.text()).toContain('Catat Utang Orang')
+  })
+
+  it('ReconcileModal dapat mencocokkan saldo menjadi Rp0 (allowZero)', async () => {
+    const wrapper = mount(ReconcileModal, {
+      props: {
+        open: false,
+        account: { id: 'a1', name: 'Dompet Tunai' },
+        systemBalance: 25000
+      }
+    })
+
+    await wrapper.setProps({ open: true })
+    const numericInput = wrapper.find('input[inputmode="numeric"]')
+    await numericInput.setValue('0')
+    expect(numericInput.element.value).toBe('0')
+
+    await wrapper.find('form').trigger('submit')
+    const emitted = wrapper.emitted('submit')
+    expect(emitted).toBeDefined()
+    expect(emitted[0][0].payload).toMatchObject({
+      account_id: 'a1',
+      actual_balance: 0
+    })
   })
 })

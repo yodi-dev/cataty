@@ -104,4 +104,68 @@ describe('Export & Restore Snapshot Helper', () => {
     expect(csv).toContain('Makan & Minum')
     expect(csv).toContain('25000')
   })
+
+  it('menetralkan formula injection CSV sambil menjaga angka negatif tetap numerik dan menolak schemaVersion salah', async () => {
+    const mainAcc = storeA.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const foodCat = storeA.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+
+    const csv = generateTransactionsCsv({
+      transactions: [
+        {
+          id: 'tx-sec',
+          type: 'expense',
+          title: '=HYPERLINK("http://evil.example","Klik")',
+          transaction_date: '2026-12-08T19:00',
+          account_id: mainAcc.id,
+          total_amount: 10000,
+          note: '+cmd|calc',
+          deleted_at: null
+        },
+        {
+          id: 'tx-adj',
+          type: 'adjustment',
+          title: 'Penyesuaian',
+          transaction_date: '2026-12-08T19:05',
+          account_id: mainAcc.id,
+          total_amount: -5000,
+          deleted_at: null
+        }
+      ],
+      transactionItems: [
+        {
+          id: 'i-sec',
+          transaction_id: 'tx-sec',
+          description: '@SUM(A1)',
+          category_id: foodCat.id,
+          amount: 10000
+        }
+      ],
+      accounts: storeA.accounts.value,
+      categories: storeA.categories.value,
+      merchants: []
+    })
+
+    expect(csv).toContain("'=HYPERLINK(")
+    expect(csv).toContain("'+cmd|calc")
+    expect(csv).toContain("'@SUM(A1)")
+    expect(csv).toContain(',-5000,')
+
+    await expect(
+      restoreDatabaseSnapshot(dbB, {
+        app: 'cataty',
+        schemaVersion: 99,
+        data: { accounts: [], categories: [] }
+      })
+    ).rejects.toThrow('Versi skema cadangan tidak didukung')
+
+    await expect(
+      restoreDatabaseSnapshot(dbB, {
+        app: 'cataty',
+        schemaVersion: 1,
+        data: { accounts: [], categories: [], transactions: 'bukan-array' }
+      })
+    ).rejects.toThrow('tabel transactions tidak valid')
+  })
 })
