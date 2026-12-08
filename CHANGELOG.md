@@ -9,6 +9,16 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [0.2.0] - 2026-12-08
+
+### Added
+- **Fase 1 — Core Ledger Engine, Skema Dexie & Invariant Tests:**
+  - Skema IndexedDB 12 tabel di [src/db/index.js](src/db/index.js) (`accounts`, `categories`, `merchants`, `transactions`, `transaction_items`, `reconciliations`, `receivables`, `receivable_payments`, `debts`, `debt_payments`, `budgets`, `recurring_transactions`).
+  - Seeder kategori Bahasa Indonesia & akun default di [src/db/seedData.js](src/db/seedData.js).
+  - *Pure Ledger Engine* & formatter `Asia/Jakarta` di [src/utils/ledgerEngine.js](src/utils/ledgerEngine.js) dan [src/utils/format.js](src/utils/format.js) (validasi integer IDR, multi-item, breakdown kategori, auto-fill histori, serta perhitungan *Available Balance*, *Total Aset*, dan *Net Worth*).
+  - Store reaktif dengan operasi atomik (`db.transaction('rw', ...)`) di [src/composables/useCatatyDB.js](src/composables/useCatatyDB.js) mencakup Akun, Kategori/Subkategori, Merchant, Transaksi, Reconcile Saldo, Piutang/Talangan, Utang/Pinjaman (pokok vs bunga), Budget, dan Recurring.
+  - 12 unit & integration test baru di [src/__tests__/ledgerEngine.test.js](src/__tests__/ledgerEngine.test.js) dan [src/__tests__/catatyDB.test.js](src/__tests__/catatyDB.test.js) (total 14 test lulus).
+
 ## [0.1.0] - 2026-12-08
 
 ### Added
