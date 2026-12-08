@@ -13,7 +13,6 @@ import {
   Wallet,
   Tags,
   Store,
-  ChevronLeft,
   ChevronRight,
   HandCoins,
   CreditCard,
@@ -648,17 +647,6 @@ const syncStatusLabel = computed(() => {
 
       <!-- LAINNYA -->
       <template v-else-if="activeTab === 'lainnya'">
-        <div v-if="moreSubView !== 'menu'" class="mb-2">
-          <button
-            type="button"
-            class="min-h-10 px-3 -ml-2 rounded-xl text-xs font-semibold text-sky-700 flex items-center gap-1 hover:bg-sky-50"
-            @click="moreSubView = 'menu'"
-          >
-            <ChevronLeft class="w-4 h-4" aria-hidden="true" />
-            <span>Kembali ke Menu</span>
-          </button>
-        </div>
-
         <div v-if="moreSubView === 'menu'" class="space-y-3">
           <h2 class="text-base font-bold text-slate-900">Pengaturan &amp; Data Master</h2>
           <div class="bg-white border border-sky-100 rounded-2xl divide-y divide-sky-50">

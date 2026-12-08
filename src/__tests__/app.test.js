@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import App from '../App.vue'
+import AccountsView from '../components/AccountsView.vue'
 
 describe('Cataty App Shell & Fase 2 Flows', () => {
   it('merender identitas Cataty, Available Balance, dan navigasi utama', () => {
@@ -26,5 +27,27 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     await fab.trigger('click')
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Catat Transaksi')
+  })
+
+  it('AccountsView mengurutkan akun berdasarkan tipe dan menghitung Total Available & Non-Available', () => {
+    const accounts = [
+      { id: '1', name: 'Tabungan Emas', type: 'savings', include_in_available_balance: false, is_active: true },
+      { id: '2', name: 'Dompet Tunai', type: 'cash', include_in_available_balance: true, is_active: true },
+      { id: '3', name: 'BCA Utama', type: 'bank', include_in_available_balance: true, is_active: true }
+    ]
+    const balances = new Map([
+      ['1', 500000],
+      ['2', 100000],
+      ['3', 400000]
+    ])
+
+    const wrapper = mount(AccountsView, {
+      props: { accounts, accountBalances: balances }
+    })
+
+    expect(wrapper.text()).toContain('Total Available')
+    expect(wrapper.text()).toContain('Total Non-Available')
+    const headings = wrapper.findAll('article h3').map((h) => h.text())
+    expect(headings).toEqual(['Dompet Tunai', 'BCA Utama', 'Tabungan Emas'])
   })
 })

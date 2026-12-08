@@ -9,6 +9,13 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.0.3] - 2026-12-08
+
+### Changed
+- Menghilangkan tombol "Kembali ke Menu" di sub-halaman Lainnya pada [src/App.vue](src/App.vue) karena navigasi sudah terpusat di tab **Lainnya**.
+- Merapikan kartu akun di [src/components/AccountsView.vue](src/components/AccountsView.vue) agar responsif untuk layar kecil (seperti iPhone 8 / `375px`) dengan layout 2 baris (nama & tag di atas, saldo & tombol aksi di bawah).
+- Menambahkan ringkasan **Total Available** dan **Total Non-Available** serta pengurutan akun otomatis berdasarkan tipe akun (`Tunai` → `Bank` → `E-Wallet` → `Tabungan` → `Investasi` → `Lainnya`).
+
 ## [1.0.2] - 2026-12-08
 
 ### Fixed

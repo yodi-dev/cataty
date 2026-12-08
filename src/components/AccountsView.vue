@@ -29,7 +29,37 @@ const accountTypeLabels = {
   other: 'Lainnya'
 }
 
-const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
+const accountTypeOrder = {
+  cash: 1,
+  bank: 2,
+  e_wallet: 3,
+  savings: 4,
+  investment: 5,
+  other: 6
+}
+
+const activeAccounts = computed(() =>
+  props.accounts
+    .filter((a) => a.is_active)
+    .sort((a, b) => {
+      const orderDiff = (accountTypeOrder[a.type] ?? 99) - (accountTypeOrder[b.type] ?? 99)
+      if (orderDiff !== 0) return orderDiff
+      return String(a.name).localeCompare(String(b.name), 'id')
+    })
+)
+
+const totalAvailable = computed(() =>
+  activeAccounts.value
+    .filter((a) => a.include_in_available_balance)
+    .reduce((sum, a) => sum + (props.accountBalances.get(a.id) ?? 0), 0)
+)
+
+const totalNonAvailable = computed(() =>
+  activeAccounts.value
+    .filter((a) => !a.include_in_available_balance)
+    .reduce((sum, a) => sum + (props.accountBalances.get(a.id) ?? 0), 0)
+)
+
 const archivedAccounts = computed(() => props.accounts.filter((a) => !a.is_active))
 
 const openCreate = () => {
@@ -108,6 +138,22 @@ const handleSave = () => {
       </button>
     </div>
 
+    <!-- Ringkasan Total Available vs Non-Available -->
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
+        <p class="text-[11px] font-medium text-slate-500">Total Available</p>
+        <p class="text-sm font-bold tabular-nums text-emerald-700 mt-0.5 truncate">
+          {{ formatRupiah(totalAvailable) }}
+        </p>
+      </div>
+      <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
+        <p class="text-[11px] font-medium text-slate-500">Total Non-Available</p>
+        <p class="text-sm font-bold tabular-nums text-slate-700 mt-0.5 truncate">
+          {{ formatRupiah(totalNonAvailable) }}
+        </p>
+      </div>
+    </div>
+
     <!-- Form Tambah/Edit -->
     <form
       v-if="showForm"
@@ -179,15 +225,17 @@ const handleSave = () => {
     </form>
 
     <!-- Active Accounts -->
-    <div class="space-y-2">
+    <div class="space-y-2.5">
       <article
         v-for="acc in activeAccounts"
         :key="acc.id"
-        class="bg-white border border-sky-100 rounded-2xl p-4 flex items-center justify-between gap-3"
+        class="bg-white border border-sky-100 rounded-2xl p-4 space-y-2.5"
       >
-        <div class="min-w-0 space-y-1">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h3 class="text-sm font-bold text-slate-900">{{ acc.name }}</h3>
+        <div class="space-y-1.5">
+          <h3 class="text-sm font-bold text-slate-900 leading-snug break-words">
+            {{ acc.name }}
+          </h3>
+          <div class="flex items-center gap-1.5 flex-wrap">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-800">
               {{ accountTypeLabels[acc.type] || acc.type }}
             </span>
@@ -197,38 +245,47 @@ const handleSave = () => {
             >
               Available
             </span>
+            <span
+              v-else
+              class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600"
+            >
+              Non-Available
+            </span>
           </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-sky-50">
           <p class="text-base font-bold tabular-nums text-slate-900">
             {{ formatRupiah(accountBalances.get(acc.id) ?? 0) }}
           </p>
-        </div>
 
-        <div class="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            class="min-h-10 min-w-10 rounded-xl text-sky-700 hover:bg-sky-50 flex items-center justify-center"
-            :aria-label="`Cocokkan saldo ${acc.name}`"
-            title="Cocokkan Saldo (Reconcile)"
-            @click="emit('reconcile', acc)"
-          >
-            <Scale class="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            class="min-h-10 min-w-10 rounded-xl text-slate-600 hover:bg-sky-50 flex items-center justify-center"
-            :aria-label="`Edit akun ${acc.name}`"
-            @click="openEdit(acc)"
-          >
-            <Pencil class="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-amber-50 hover:text-amber-700 flex items-center justify-center"
-            :aria-label="`Arsipkan akun ${acc.name}`"
-            @click="emit('update', { id: acc.id, patch: { is_active: false } })"
-          >
-            <Archive class="w-4 h-4" aria-hidden="true" />
-          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              class="min-h-10 min-w-10 rounded-xl text-sky-700 hover:bg-sky-50 flex items-center justify-center"
+              :aria-label="`Cocokkan saldo ${acc.name}`"
+              title="Cocokkan Saldo (Reconcile)"
+              @click="emit('reconcile', acc)"
+            >
+              <Scale class="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="min-h-10 min-w-10 rounded-xl text-slate-600 hover:bg-sky-50 flex items-center justify-center"
+              :aria-label="`Edit akun ${acc.name}`"
+              @click="openEdit(acc)"
+            >
+              <Pencil class="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-amber-50 hover:text-amber-700 flex items-center justify-center"
+              :aria-label="`Arsipkan akun ${acc.name}`"
+              @click="emit('update', { id: acc.id, patch: { is_active: false } })"
+            >
+              <Archive class="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </article>
     </div>
