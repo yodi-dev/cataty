@@ -9,6 +9,11 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.0.4] - 2026-12-08
+
+### Changed
+- Menggabungkan menu **Piutang & Talangan** dan **Utang & Pinjaman** menjadi satu halaman terpadu **Utang & Pinjaman** di [src/components/DebtsView.vue](src/components/DebtsView.vue) dan [src/components/ReceivablesView.vue](src/components/ReceivablesView.vue) dengan 2 tab (*Utang Saya* dan *Orang Berutang*), kartu ringkasan total masing-masing, serta layout kartu 2 baris yang rapi di layar kecil.
+
 ## [1.0.3] - 2026-12-08
 
 ### Changed

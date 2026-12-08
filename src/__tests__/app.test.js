@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import App from '../App.vue'
 import AccountsView from '../components/AccountsView.vue'
+import DebtsView from '../components/DebtsView.vue'
 
 describe('Cataty App Shell & Fase 2 Flows', () => {
   it('merender identitas Cataty, Available Balance, dan navigasi utama', () => {
@@ -49,5 +50,24 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(wrapper.text()).toContain('Total Non-Available')
     const headings = wrapper.findAll('article h3').map((h) => h.text())
     expect(headings).toEqual(['Dompet Tunai', 'BCA Utama', 'Tabungan Emas'])
+  })
+
+  it('DebtsView menampilkan ringkasan Utang Saya vs Utang Orang ke Saya dan bisa berpindah tab Orang Berutang', async () => {
+    const wrapper = mount(DebtsView, {
+      props: {
+        debts: [{ id: 'd1', lender_name: 'Koperasi', title: 'Pinjaman', principal_amount: 500000, paid_principal: 0, status: 'open' }],
+        receivables: [{ id: 'r1', person_name: 'Danu', title: 'Talangan', principal_amount: 150000, paid_amount: 0, status: 'open' }],
+        accounts: [{ id: 'a1', name: 'BCA', is_active: true }]
+      }
+    })
+
+    expect(wrapper.text()).toContain('Utang Saya')
+    expect(wrapper.text()).toContain('Utang Orang ke Saya')
+    expect(wrapper.text()).toContain('Koperasi')
+
+    const tabOrang = wrapper.findAll('button').find((b) => b.text().includes('Orang Berutang'))
+    await tabOrang.trigger('click')
+    expect(wrapper.text()).toContain('Danu')
+    expect(wrapper.text()).toContain('Catat Utang Orang')
   })
 })

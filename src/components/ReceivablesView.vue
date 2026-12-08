@@ -6,7 +6,8 @@ import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
 
 const props = defineProps({
   receivables: { type: Array, default: () => [] },
-  accounts: { type: Array, default: () => [] }
+  accounts: { type: Array, default: () => [] },
+  embedded: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['create', 'pay'])
@@ -82,18 +83,21 @@ const handlePay = () => {
 
 <template>
   <div class="space-y-4">
-    <div class="flex items-center justify-between">
-      <div>
-        <h2 class="text-base font-bold text-slate-900">Piutang &amp; Talangan</h2>
+    <div class="flex items-center justify-between gap-2">
+      <div v-if="!embedded">
+        <h2 class="text-base font-bold text-slate-900">Utang Orang ke Saya</h2>
         <p class="text-xs text-slate-600">Tidak mengotori laporan pengeluaran pribadi</p>
       </div>
+      <p v-else class="text-xs text-slate-600">
+        Catatan orang lain yang berutang / talangan dari saya
+      </p>
       <button
         type="button"
-        class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5"
+        class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0"
         @click="openCreate"
       >
         <Plus class="w-4 h-4" aria-hidden="true" />
-        <span>Catat Talangan</span>
+        <span>Catat Utang Orang</span>
       </button>
     </div>
 
@@ -180,15 +184,15 @@ const handlePay = () => {
       Belum ada catatan piutang atau talangan.
     </div>
 
-    <div v-else class="space-y-2">
+    <div v-else class="space-y-2.5">
       <article
         v-for="rec in receivables"
         :key="rec.id"
-        class="bg-white border border-sky-100 rounded-2xl p-4 flex items-center justify-between gap-3"
+        class="bg-white border border-sky-100 rounded-2xl p-4 space-y-2.5"
       >
-        <div class="min-w-0 space-y-1">
-          <div class="flex items-center gap-2">
-            <h3 class="text-sm font-bold text-slate-900">{{ rec.person_name }}</h3>
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-sm font-bold text-slate-900 break-words">{{ rec.person_name }}</h3>
             <span
               class="px-2 py-0.5 rounded-full text-[10px] font-semibold"
               :class="
@@ -204,25 +208,28 @@ const handlePay = () => {
             {{ rec.title }}
             <span v-if="rec.due_date"> • Tempo {{ formatTanggalSingkat(rec.due_date) }}</span>
           </p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-sky-50">
           <p class="text-xs tabular-nums text-slate-700">
             Sisa:
-            <strong class="text-sky-800">
+            <strong class="text-sm text-sky-800">
               {{ formatRupiah(rec.principal_amount - (rec.paid_amount || 0)) }}
             </strong>
             <span class="text-slate-400"> / {{ formatRupiah(rec.principal_amount) }}</span>
           </p>
-        </div>
 
-        <button
-          v-if="rec.status !== 'settled'"
-          type="button"
-          class="min-h-10 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1.5 shrink-0 hover:bg-sky-100"
-          @click="openPay(rec)"
-        >
-          <HandCoins class="w-4 h-4" aria-hidden="true" />
-          <span>Bayar</span>
-        </button>
-        <CheckCircle2 v-else class="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
+          <button
+            v-if="rec.status !== 'settled'"
+            type="button"
+            class="min-h-10 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1.5 shrink-0 hover:bg-sky-100"
+            @click="openPay(rec)"
+          >
+            <HandCoins class="w-4 h-4" aria-hidden="true" />
+            <span>Terima Bayar</span>
+          </button>
+          <CheckCircle2 v-else class="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
+        </div>
       </article>
     </div>
 

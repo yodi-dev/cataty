@@ -2,14 +2,18 @@
 import { ref, computed } from 'vue'
 import { Plus, CreditCard, CheckCircle2 } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
+import ReceivablesView from './ReceivablesView.vue'
 import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
 
 const props = defineProps({
   debts: { type: Array, default: () => [] },
+  receivables: { type: Array, default: () => [] },
   accounts: { type: Array, default: () => [] }
 })
 
-const emit = defineEmits(['create', 'pay'])
+const emit = defineEmits(['create', 'pay', 'create-receivable', 'pay-receivable'])
+
+const activeMode = ref('my_debts') // 'my_debts' | 'others_owe_me'
 
 const showForm = ref(false)
 const lenderName = ref('')
@@ -26,6 +30,14 @@ const interestPaid = ref(0)
 const payError = ref('')
 
 const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
+
+const totalMyDebts = computed(() =>
+  props.debts.reduce((sum, d) => sum + Math.max(0, d.principal_amount - (d.paid_principal || 0)), 0)
+)
+
+const totalOthersOweMe = computed(() =>
+  props.receivables.reduce((sum, r) => sum + Math.max(0, r.principal_amount - (r.paid_amount || 0)), 0)
+)
 
 const openCreate = () => {
   lenderName.value = ''
@@ -85,20 +97,68 @@ const handlePay = () => {
 
 <template>
   <div class="space-y-4">
-    <div class="flex items-center justify-between">
-      <div>
-        <h2 class="text-base font-bold text-slate-900">Utang &amp; Pinjaman</h2>
-        <p class="text-xs text-slate-600">Memisahkan pokok utang dan bunga (Biaya Keuangan)</p>
+    <div>
+      <h2 class="text-base font-bold text-slate-900">Utang &amp; Pinjaman</h2>
+      <p class="text-xs text-slate-600">Kelola utang saya dan utang orang lain ke saya</p>
+    </div>
+
+    <!-- Ringkasan Utang Saya vs Utang Orang ke Saya -->
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
+        <p class="text-[11px] font-medium text-slate-500">Utang Saya</p>
+        <p class="text-sm font-bold tabular-nums text-rose-700 mt-0.5 truncate">
+          {{ formatRupiah(totalMyDebts) }}
+        </p>
       </div>
+      <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
+        <p class="text-[11px] font-medium text-slate-500">Utang Orang ke Saya</p>
+        <p class="text-sm font-bold tabular-nums text-emerald-700 mt-0.5 truncate">
+          {{ formatRupiah(totalOthersOweMe) }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Tab Switcher -->
+    <div class="grid grid-cols-2 gap-1.5 p-1 bg-sky-50 border border-sky-100 rounded-xl">
       <button
         type="button"
-        class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5"
-        @click="openCreate"
+        class="min-h-10 rounded-lg text-xs font-semibold transition-colors"
+        :class="activeMode === 'my_debts' ? 'bg-sky-700 text-white' : 'text-slate-600'"
+        @click="activeMode = 'my_debts'"
       >
-        <Plus class="w-4 h-4" aria-hidden="true" />
-        <span>Catat Utang</span>
+        Utang Saya
+      </button>
+      <button
+        type="button"
+        class="min-h-10 rounded-lg text-xs font-semibold transition-colors"
+        :class="activeMode === 'others_owe_me' ? 'bg-sky-700 text-white' : 'text-slate-600'"
+        @click="activeMode = 'others_owe_me'"
+      >
+        Orang Berutang
       </button>
     </div>
+
+    <ReceivablesView
+      v-if="activeMode === 'others_owe_me'"
+      embedded
+      :receivables="receivables"
+      :accounts="accounts"
+      @create="(e) => emit('create-receivable', e)"
+      @pay="(e) => emit('pay-receivable', e)"
+    />
+
+    <template v-else>
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs text-slate-600">Memisahkan pokok utang dan bunga (Biaya Keuangan)</p>
+        <button
+          type="button"
+          class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0"
+          @click="openCreate"
+        >
+          <Plus class="w-4 h-4" aria-hidden="true" />
+          <span>Catat Utang Saya</span>
+        </button>
+      </div>
 
     <form
       v-if="showForm"
@@ -183,15 +243,15 @@ const handlePay = () => {
       Tidak ada catatan utang atau pinjaman.
     </div>
 
-    <div v-else class="space-y-2">
+    <div v-else class="space-y-2.5">
       <article
         v-for="debt in debts"
         :key="debt.id"
-        class="bg-white border border-sky-100 rounded-2xl p-4 flex items-center justify-between gap-3"
+        class="bg-white border border-sky-100 rounded-2xl p-4 space-y-2.5"
       >
-        <div class="min-w-0 space-y-1">
-          <div class="flex items-center gap-2">
-            <h3 class="text-sm font-bold text-slate-900">{{ debt.lender_name }}</h3>
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-sm font-bold text-slate-900 break-words">{{ debt.lender_name }}</h3>
             <span
               class="px-2 py-0.5 rounded-full text-[10px] font-semibold"
               :class="
@@ -207,27 +267,31 @@ const handlePay = () => {
             {{ debt.title }}
             <span v-if="debt.due_date"> • Tempo {{ formatTanggalSingkat(debt.due_date) }}</span>
           </p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-sky-50">
           <p class="text-xs tabular-nums text-slate-700">
             Sisa Pokok:
-            <strong class="text-rose-700">
+            <strong class="text-sm text-rose-700">
               {{ formatRupiah(debt.principal_amount - (debt.paid_principal || 0)) }}
             </strong>
             <span class="text-slate-400"> / {{ formatRupiah(debt.principal_amount) }}</span>
           </p>
-        </div>
 
-        <button
-          v-if="debt.status !== 'settled'"
-          type="button"
-          class="min-h-10 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1.5 shrink-0 hover:bg-sky-100"
-          @click="openPay(debt)"
-        >
-          <CreditCard class="w-4 h-4" aria-hidden="true" />
-          <span>Bayar</span>
-        </button>
-        <CheckCircle2 v-else class="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
+          <button
+            v-if="debt.status !== 'settled'"
+            type="button"
+            class="min-h-10 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1.5 shrink-0 hover:bg-sky-100"
+            @click="openPay(debt)"
+          >
+            <CreditCard class="w-4 h-4" aria-hidden="true" />
+            <span>Bayar</span>
+          </button>
+          <CheckCircle2 v-else class="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
+        </div>
       </article>
     </div>
+    </template>
 
     <!-- Modal Bayar Cicilan Utang -->
     <div

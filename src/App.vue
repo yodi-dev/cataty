@@ -14,7 +14,6 @@ import {
   Tags,
   Store,
   ChevronRight,
-  HandCoins,
   CreditCard,
   Target,
   Repeat,
@@ -35,7 +34,6 @@ import AccountsView from './components/AccountsView.vue'
 import CategoriesView from './components/CategoriesView.vue'
 import MerchantsView from './components/MerchantsView.vue'
 import ReconcileModal from './components/ReconcileModal.vue'
-import ReceivablesView from './components/ReceivablesView.vue'
 import DebtsView from './components/DebtsView.vue'
 import BudgetsView from './components/BudgetsView.vue'
 import RecurringView from './components/RecurringView.vue'
@@ -704,23 +702,6 @@ const syncStatusLabel = computed(() => {
             <button
               type="button"
               class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
-              @click="moreSubView = 'receivables'"
-            >
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
-                  <HandCoins class="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <p class="text-sm font-semibold text-slate-900">Piutang &amp; Talangan</p>
-                  <p class="text-[11px] text-slate-500">Catat talangan &amp; cicilan masuk</p>
-                </div>
-              </div>
-              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
               @click="moreSubView = 'debts'"
             >
               <div class="flex items-center gap-3">
@@ -729,7 +710,7 @@ const syncStatusLabel = computed(() => {
                 </div>
                 <div>
                   <p class="text-sm font-semibold text-slate-900">Utang &amp; Pinjaman</p>
-                  <p class="text-[11px] text-slate-500">Pisahkan pokok utang dan bunga</p>
+                  <p class="text-[11px] text-slate-500">Catat utang saya &amp; utang orang lain ke saya</p>
                 </div>
               </div>
               <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
@@ -810,20 +791,15 @@ const syncStatusLabel = computed(() => {
           @create="handleMerchantCreate"
         />
 
-        <ReceivablesView
-          v-else-if="moreSubView === 'receivables'"
-          :receivables="store.receivables.value"
-          :accounts="store.accounts.value"
-          @create="handleReceivableCreate"
-          @pay="handleReceivablePay"
-        />
-
         <DebtsView
           v-else-if="moreSubView === 'debts'"
           :debts="store.debts.value"
+          :receivables="store.receivables.value"
           :accounts="store.accounts.value"
           @create="handleDebtCreate"
           @pay="handleDebtPay"
+          @create-receivable="handleReceivableCreate"
+          @pay-receivable="handleReceivablePay"
         />
 
         <BudgetsView
