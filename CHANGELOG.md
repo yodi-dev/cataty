@@ -9,6 +9,11 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.2] - 2026-12-09
+
+### Fixed
+- Memperbaiki ikon PNG PWA ([public/apple-touch-icon.png](public/apple-touch-icon.png) `180×180`, [public/pwa-192x192.png](public/pwa-192x192.png) `192×192`, dan [public/pwa-512x512.png](public/pwa-512x512.png) `512×512`) yang sebelumnya terpotong oleh *minimum viewport width* headless Chrome di Windows, sekaligus menjadikannya *full-bleed* agar mulus di *squircle/mask* iOS dan Android.
+
 ## [1.2.1] - 2026-12-09
 
 ### Added
