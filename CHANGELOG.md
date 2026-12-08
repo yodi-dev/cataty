@@ -9,12 +9,12 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
-## [Unreleased]
+## [0.1.0] - 2026-12-08
 
 ### Added
-- [README.md](README.md): Ringkasan proyek, *tech stack* (Vue 3 + Vite + Tailwind v4 + Dexie + PWA + Cloudflare Pages), dan panduan pengembangan.
-- [docs/PRD.md](docs/PRD.md): Spesifikasi produk **Cataty v2.0** (full Bahasa Indonesia, offline-first, modul keuangan lengkap).
-- [docs/ARCHITECTURE_AND_DB.md](docs/ARCHITECTURE_AND_DB.md): Arsitektur Local-First PWA, skema 12 tabel IndexedDB (`Dexie.js`), formula ledger, dan strategi *Smart Debounced Auto-Backup* Google Drive.
-- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md): Sistem desain tema **"Biru Langit & Awan"** (*Sky & Cloud Minimalism*) berbasis standar `ui-ux-pro-max`.
-- [docs/SITEMAP_AND_FLOWS.md](docs/SITEMAP_AND_FLOWS.md): Peta navigasi dan alur pengguna utama.
-- `.gitignore` dan `CHANGELOG.md` untuk manajemen versi (*SemVer*) serta repositori Git (`main`).
+- **Fase 0 — Scaffold & Foundation:**
+  - Konfigurasi proyek Vue 3 (`^3.5.42`), Vite (`^8.x`), Tailwind CSS v4 (`@tailwindcss/vite`), Dexie (`^4.4.6`), `@lucide/vue`, `vite-plugin-pwa`, dan Vitest (`happy-dom`, `fake-indexeddb`, `@vue/test-utils`).
+  - App Shell *mobile-first* dengan tema **"Biru Langit & Awan"** di [src/style.css](src/style.css) dan [src/App.vue](src/App.vue) (Top Bar, kartu hero *Available Balance*, Quick Actions, dan Bottom Navigation + FAB `+ Catat`).
+  - Konfigurasi PWA (`manifest.webmanifest` & Service Worker Workbox) serta ikon SVG [public/favicon.svg](public/favicon.svg).
+  - Baseline unit test [src/__tests__/app.test.js](src/__tests__/app.test.js).
+- Dokumentasi awal: [README.md](README.md), [docs/PRD.md](docs/PRD.md), [docs/ARCHITECTURE_AND_DB.md](docs/ARCHITECTURE_AND_DB.md), [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), dan [docs/SITEMAP_AND_FLOWS.md](docs/SITEMAP_AND_FLOWS.md).

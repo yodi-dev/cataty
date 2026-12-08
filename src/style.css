@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sky-canvas: #f0f9ff;
+  --color-cloud-white: #ffffff;
+  --color-cloud-edge: #e0f2fe;
+  --color-sky-bold: #0369a1;
+  --color-sky-accent: #0ea5e9;
+  --color-sky-deep: #0c4a6e;
+}
+
+html {
+  scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 38%, #f8fafc 100%);
+  background-attachment: fixed;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100dvh;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-sky-card {
+  background: linear-gradient(135deg, #0369a1 0%, #0284c7 55%, #0ea5e9 100%);
+  box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.25);
+}
+
+.safe-bottom-nav {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

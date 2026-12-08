@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0369A1" />
+      <stop offset="55%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#0EA5E9" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#skyGrad)" />
+  <path
+    d="M364 332H164c-41.97 0-76-34.03-76-76 0-38.49 28.62-70.29 65.77-75.3C167.26 143.62 202.77 118 244 118c52.11 0 94.79 40.31 98.71 91.42C382.34 214.13 412 247.79 412 288c0 24.3-19.7 44-44 44h-4Z"
+    fill="#FFFFFF"
+    fill-opacity="0.96"
+  />
+  <path
+    d="M214 236h84M214 274h62"
+    stroke="#0369A1"
+    stroke-width="22"
+    stroke-linecap="round"
+  />
+</svg>
