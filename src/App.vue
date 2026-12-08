@@ -14,24 +14,34 @@ import {
   Tags,
   Store,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  HandCoins,
+  CreditCard,
+  Target,
+  Repeat
 } from '@lucide/vue'
 import { useCatatyDB } from './composables/useCatatyDB.js'
-import { formatRupiah, formatTanggalSingkat } from './utils/format.js'
+import { formatRupiah, formatTanggalSingkat, getJakartaDateInput, getMonthKey } from './utils/format.js'
 import TransactionFormModal from './components/TransactionFormModal.vue'
 import TransactionHistoryView from './components/TransactionHistoryView.vue'
 import AccountsView from './components/AccountsView.vue'
 import CategoriesView from './components/CategoriesView.vue'
 import MerchantsView from './components/MerchantsView.vue'
+import ReconcileModal from './components/ReconcileModal.vue'
+import ReceivablesView from './components/ReceivablesView.vue'
+import DebtsView from './components/DebtsView.vue'
+import BudgetsView from './components/BudgetsView.vue'
+import RecurringView from './components/RecurringView.vue'
 
 const store = useCatatyDB()
 
 const activeTab = ref('beranda')
-const moreSubView = ref('menu') // 'menu' | 'accounts' | 'categories' | 'merchants'
+const moreSubView = ref('menu') // 'menu' | 'accounts' | 'categories' | 'merchants' | 'receivables' | 'debts' | 'budgets' | 'recurring'
 const txModalOpen = ref(false)
 const txModalType = ref('expense')
 const editingTx = ref(null)
 const editingTxItems = ref([])
+const reconcileTargetAcc = ref(null)
 const toastMessage = ref('')
 let toastTimer = null
 
@@ -171,6 +181,106 @@ const handleMerchantCreate = async ({ payload, onDone, onError }) => {
   } catch (err) {
     onError?.(err)
   }
+}
+
+const todayDate = getJakartaDateInput().slice(0, 10)
+const dueRecurringList = computed(() =>
+  store.recurringTransactions.value.filter(
+    (r) => r.is_active && r.next_due_date && r.next_due_date <= todayDate
+  )
+)
+
+const currentMonthExpenseBreakdown = computed(() => {
+  const monthPrefix = getMonthKey()
+  return store.getBreakdown({
+    type: 'expense',
+    startDate: `${monthPrefix}-01`,
+    endDate: `${monthPrefix}-31`
+  })
+})
+
+const handleReconcileSubmit = async ({ payload, onDone, onError }) => {
+  try {
+    await store.reconcileAccountBalance(payload)
+    showToast('Saldo akun berhasil dicocokkan.')
+    onDone?.()
+  } catch (err) {
+    onError?.(err)
+  }
+}
+
+const handleReceivableCreate = async ({ payload, onDone, onError }) => {
+  try {
+    await store.createReceivable(payload)
+    showToast('Piutang/talangan dicatat.')
+    onDone?.()
+  } catch (err) {
+    onError?.(err)
+  }
+}
+
+const handleReceivablePay = async ({ payload, onDone, onError }) => {
+  try {
+    await store.recordReceivablePayment(payload)
+    showToast('Pembayaran piutang dicatat.')
+    onDone?.()
+  } catch (err) {
+    onError?.(err)
+  }
+}
+
+const handleDebtCreate = async ({ payload, onDone, onError }) => {
+  try {
+    await store.createDebt(payload)
+    showToast('Utang dicatat.')
+    onDone?.()
+  } catch (err) {
+    onError?.(err)
+  }
+}
+
+const handleDebtPay = async ({ payload, onDone, onError }) => {
+  try {
+    await store.recordDebtPayment(payload)
+    showToast('Cicilan utang dicatat.')
+    onDone?.()
+  } catch (err) {
+    onError?.(err)
+  }
+}
+
+const handleBudgetUpsert = async ({ payload, onDone, onError }) => {
+  try {
+    await store.upsertBudget(payload)
+    showToast('Anggaran disimpan.')
+    onDone?.()
+  } catch (err) {
+    onError?.(err)
+  }
+}
+
+const handleRecurringCreate = async ({ payload, onDone, onError }) => {
+  try {
+    await store.createRecurring(payload)
+    showToast('Jadwal berulang disimpan.')
+    onDone?.()
+  } catch (err) {
+    onError?.(err)
+  }
+}
+
+const handleRecurringConfirm = async (id) => {
+  try {
+    await store.confirmRecurringTransaction(id)
+    showToast('Transaksi berulang dicatat.')
+  } catch (err) {
+    showToast(err?.message || 'Gagal mencatat transaksi berulang.')
+  }
+}
+
+const handleRecurringToggle = async ({ id, isActive }) => {
+  await store.toggleRecurring(id, isActive)
+  showToast(isActive ? 'Jadwal diaktifkan.' : 'Jadwal dijeda.')
 }
 </script>
 
@@ -325,6 +435,46 @@ const handleMerchantCreate = async ({ payload, onDone, onError }) => {
           </div>
         </section>
 
+        <!-- Pengingat Transaksi Berulang Jatuh Tempo -->
+        <section
+          v-if="dueRecurringList.length > 0"
+          aria-label="Pengingat Transaksi Berulang"
+          class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2"
+        >
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-amber-900">
+              {{ dueRecurringList.length }} Transaksi Berulang Jatuh Tempo
+            </p>
+            <button
+              type="button"
+              class="text-xs font-semibold text-sky-700 hover:underline"
+              @click="
+                activeTab = 'lainnya';
+                moreSubView = 'recurring'
+              "
+            >
+              Kelola
+            </button>
+          </div>
+          <div
+            v-for="due in dueRecurringList"
+            :key="due.id"
+            class="bg-white rounded-xl px-3 py-2 flex items-center justify-between gap-2"
+          >
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-slate-900 truncate">{{ due.title }}</p>
+              <p class="text-[11px] tabular-nums text-slate-500">{{ formatRupiah(due.amount) }}</p>
+            </div>
+            <button
+              type="button"
+              class="min-h-9 px-3 rounded-lg bg-sky-700 text-white text-xs font-semibold shrink-0"
+              @click="handleRecurringConfirm(due.id)"
+            >
+              Catat
+            </button>
+          </div>
+        </section>
+
         <!-- Transaksi Terbaru -->
         <section class="space-y-2">
           <div class="flex items-center justify-between">
@@ -475,6 +625,74 @@ const handleMerchantCreate = async ({ payload, onDone, onError }) => {
               </div>
               <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
             </button>
+
+            <button
+              type="button"
+              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+              @click="moreSubView = 'receivables'"
+            >
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                  <HandCoins class="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">Piutang &amp; Talangan</p>
+                  <p class="text-[11px] text-slate-500">Catat talangan &amp; cicilan masuk</p>
+                </div>
+              </div>
+              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+              @click="moreSubView = 'debts'"
+            >
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                  <CreditCard class="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">Utang &amp; Pinjaman</p>
+                  <p class="text-[11px] text-slate-500">Pisahkan pokok utang dan bunga</p>
+                </div>
+              </div>
+              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+              @click="moreSubView = 'budgets'"
+            >
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                  <Target class="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">Anggaran (Budget)</p>
+                  <p class="text-[11px] text-slate-500">Batas pengeluaran bulanan per kategori</p>
+                </div>
+              </div>
+              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+              @click="moreSubView = 'recurring'"
+            >
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                  <Repeat class="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">Transaksi Berulang</p>
+                  <p class="text-[11px] text-slate-500">Jadwal tagihan atau pemasukan rutin</p>
+                </div>
+              </div>
+              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+            </button>
           </div>
         </div>
 
@@ -484,7 +702,7 @@ const handleMerchantCreate = async ({ payload, onDone, onError }) => {
           :account-balances="store.accountBalances.value"
           @create="handleAccountCreate"
           @update="handleAccountUpdate"
-          @reconcile="() => showToast('Fitur Reconcile Saldo akan aktif di Fase 3.')"
+          @reconcile="(acc) => (reconcileTargetAcc = acc)"
         />
 
         <CategoriesView
@@ -498,6 +716,40 @@ const handleMerchantCreate = async ({ payload, onDone, onError }) => {
           v-else-if="moreSubView === 'merchants'"
           :merchants="store.merchants.value"
           @create="handleMerchantCreate"
+        />
+
+        <ReceivablesView
+          v-else-if="moreSubView === 'receivables'"
+          :receivables="store.receivables.value"
+          :accounts="store.accounts.value"
+          @create="handleReceivableCreate"
+          @pay="handleReceivablePay"
+        />
+
+        <DebtsView
+          v-else-if="moreSubView === 'debts'"
+          :debts="store.debts.value"
+          :accounts="store.accounts.value"
+          @create="handleDebtCreate"
+          @pay="handleDebtPay"
+        />
+
+        <BudgetsView
+          v-else-if="moreSubView === 'budgets'"
+          :budgets="store.budgets.value"
+          :categories="store.categories.value"
+          :expense-breakdown="currentMonthExpenseBreakdown"
+          @upsert="handleBudgetUpsert"
+        />
+
+        <RecurringView
+          v-else-if="moreSubView === 'recurring'"
+          :recurring-list="store.recurringTransactions.value"
+          :accounts="store.accounts.value"
+          :categories="store.categories.value"
+          @create="handleRecurringCreate"
+          @confirm="handleRecurringConfirm"
+          @toggle="handleRecurringToggle"
         />
       </template>
     </main>
@@ -515,6 +767,15 @@ const handleMerchantCreate = async ({ payload, onDone, onError }) => {
       @close="txModalOpen = false"
       @submit="handleSaveTransaction"
       @create-merchant="handleCreateMerchant"
+    />
+
+    <!-- Reconcile Balance Modal -->
+    <ReconcileModal
+      :open="Boolean(reconcileTargetAcc)"
+      :account="reconcileTargetAcc"
+      :system-balance="reconcileTargetAcc ? (store.accountBalances.value.get(reconcileTargetAcc.id) ?? 0) : 0"
+      @close="reconcileTargetAcc = null"
+      @submit="handleReconcileSubmit"
     />
 
     <!-- Bottom Navigation + FAB -->

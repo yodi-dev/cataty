@@ -1,0 +1,281 @@
+<script setup>
+import { ref, computed } from 'vue'
+import { Plus, HandCoins, CheckCircle2 } from '@lucide/vue'
+import CurrencyInput from './CurrencyInput.vue'
+import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
+
+const props = defineProps({
+  receivables: { type: Array, default: () => [] },
+  accounts: { type: Array, default: () => [] }
+})
+
+const emit = defineEmits(['create', 'pay'])
+
+const showForm = ref(false)
+const personName = ref('')
+const title = ref('')
+const accountId = ref('')
+const amount = ref(0)
+const dueDate = ref('')
+const errorMsg = ref('')
+
+const payingItem = ref(null)
+const payAccountId = ref('')
+const payAmount = ref(0)
+const payError = ref('')
+
+const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
+
+const openCreate = () => {
+  personName.value = ''
+  title.value = ''
+  accountId.value = activeAccounts.value[0]?.id || ''
+  amount.value = 0
+  dueDate.value = ''
+  errorMsg.value = ''
+  showForm.value = true
+}
+
+const openPay = (rec) => {
+  payingItem.value = rec
+  payAccountId.value = activeAccounts.value[0]?.id || ''
+  payAmount.value = rec.principal_amount - (rec.paid_amount || 0)
+  payError.value = ''
+}
+
+const handleCreate = () => {
+  errorMsg.value = ''
+  emit('create', {
+    payload: {
+      person_name: personName.value,
+      title: title.value || `Talangan ${personName.value}`,
+      account_id: accountId.value,
+      principal_amount: amount.value,
+      due_date: dueDate.value || null
+    },
+    onDone: () => {
+      showForm.value = false
+    },
+    onError: (err) => {
+      errorMsg.value = err?.message || 'Gagal mencatat piutang.'
+    }
+  })
+}
+
+const handlePay = () => {
+  payError.value = ''
+  emit('pay', {
+    payload: {
+      receivable_id: payingItem.value.id,
+      account_id: payAccountId.value,
+      amount: payAmount.value
+    },
+    onDone: () => {
+      payingItem.value = null
+    },
+    onError: (err) => {
+      payError.value = err?.message || 'Gagal mencatat pembayaran piutang.'
+    }
+  })
+}
+</script>
+
+<template>
+  <div class="space-y-4">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Piutang &amp; Talangan</h2>
+        <p class="text-xs text-slate-600">Tidak mengotori laporan pengeluaran pribadi</p>
+      </div>
+      <button
+        type="button"
+        class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5"
+        @click="openCreate"
+      >
+        <Plus class="w-4 h-4" aria-hidden="true" />
+        <span>Catat Talangan</span>
+      </button>
+    </div>
+
+    <form
+      v-if="showForm"
+      class="bg-white border border-sky-200 rounded-2xl p-4 space-y-3"
+      @submit.prevent="handleCreate"
+    >
+      <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-rose-50 text-xs text-rose-700">
+        {{ errorMsg }}
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-slate-700">Nama Peminjam</label>
+          <input
+            v-model="personName"
+            type="text"
+            required
+            placeholder="Contoh: Danu"
+            class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-slate-700">Keperluan</label>
+          <input
+            v-model="title"
+            type="text"
+            placeholder="Contoh: Talangan makan"
+            class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
+          />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-slate-700">Akun Sumber Dana</label>
+          <select
+            v-model="accountId"
+            required
+            class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
+          >
+            <option v-for="acc in activeAccounts" :key="acc.id" :value="acc.id">
+              {{ acc.name }}
+            </option>
+          </select>
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-slate-700">Nominal</label>
+          <CurrencyInput v-model="amount" required />
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <label class="text-xs font-semibold text-slate-700">Jatuh Tempo (Opsional)</label>
+        <input
+          v-model="dueDate"
+          type="date"
+          class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
+        />
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button
+          type="button"
+          class="min-h-10 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+          @click="showForm = false"
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          class="min-h-10 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold"
+        >
+          Simpan
+        </button>
+      </div>
+    </form>
+
+    <!-- Daftar Piutang -->
+    <div
+      v-if="receivables.length === 0"
+      class="bg-white border border-sky-100 rounded-2xl p-6 text-center text-xs text-slate-600"
+    >
+      Belum ada catatan piutang atau talangan.
+    </div>
+
+    <div v-else class="space-y-2">
+      <article
+        v-for="rec in receivables"
+        :key="rec.id"
+        class="bg-white border border-sky-100 rounded-2xl p-4 flex items-center justify-between gap-3"
+      >
+        <div class="min-w-0 space-y-1">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-bold text-slate-900">{{ rec.person_name }}</h3>
+            <span
+              class="px-2 py-0.5 rounded-full text-[10px] font-semibold"
+              :class="
+                rec.status === 'settled'
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-amber-50 text-amber-700'
+              "
+            >
+              {{ rec.status === 'settled' ? 'Lunas' : rec.status === 'partial' ? 'Cicil' : 'Belum Lunas' }}
+            </span>
+          </div>
+          <p class="text-xs text-slate-600">
+            {{ rec.title }}
+            <span v-if="rec.due_date"> • Tempo {{ formatTanggalSingkat(rec.due_date) }}</span>
+          </p>
+          <p class="text-xs tabular-nums text-slate-700">
+            Sisa:
+            <strong class="text-sky-800">
+              {{ formatRupiah(rec.principal_amount - (rec.paid_amount || 0)) }}
+            </strong>
+            <span class="text-slate-400"> / {{ formatRupiah(rec.principal_amount) }}</span>
+          </p>
+        </div>
+
+        <button
+          v-if="rec.status !== 'settled'"
+          type="button"
+          class="min-h-10 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1.5 shrink-0 hover:bg-sky-100"
+          @click="openPay(rec)"
+        >
+          <HandCoins class="w-4 h-4" aria-hidden="true" />
+          <span>Bayar</span>
+        </button>
+        <CheckCircle2 v-else class="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
+      </article>
+    </div>
+
+    <!-- Modal Pembayaran Piutang -->
+    <div
+      v-if="payingItem"
+      class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Catat Pengembalian Piutang"
+    >
+      <form
+        class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-xl"
+        @submit.prevent="handlePay"
+      >
+        <h3 class="text-base font-bold text-slate-900">
+          Pengembalian dari {{ payingItem.person_name }}
+        </h3>
+        <div v-if="payError" role="alert" class="p-2.5 rounded-xl bg-rose-50 text-xs text-rose-700">
+          {{ payError }}
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-slate-700">Masuk ke Akun</label>
+          <select
+            v-model="payAccountId"
+            required
+            class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
+          >
+            <option v-for="acc in activeAccounts" :key="acc.id" :value="acc.id">
+              {{ acc.name }}
+            </option>
+          </select>
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-slate-700">Nominal Diterima</label>
+          <CurrencyInput v-model="payAmount" required />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+            @click="payingItem = null"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold"
+          >
+            Simpan Pembayaran
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</template>

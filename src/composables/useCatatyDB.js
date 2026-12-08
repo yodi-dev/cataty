@@ -654,6 +654,65 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     return record
   }
 
+  const advanceDueDate = (dateStr, frequency) => {
+    const base = new Date(`${String(dateStr).slice(0, 10)}T00:00:00Z`)
+    if (Number.isNaN(base.getTime())) return String(dateStr).slice(0, 10)
+    if (frequency === 'weekly') base.setUTCDate(base.getUTCDate() + 7)
+    else if (frequency === 'yearly') base.setUTCFullYear(base.getUTCFullYear() + 1)
+    else base.setUTCMonth(base.getUTCMonth() + 1)
+    return base.toISOString().slice(0, 10)
+  }
+
+  const confirmRecurringTransaction = async (recurringId, customAmount = null) => {
+    const rec = await database.recurring_transactions.get(recurringId)
+    if (!rec) throw new LedgerValidationError('Jadwal transaksi berulang tidak ditemukan.')
+
+    const amount = customAmount ?? rec.amount
+    const now = getJakartaNowISO()
+
+    const payload =
+      rec.type === 'transfer'
+        ? {
+            type: 'transfer',
+            title: rec.title,
+            transaction_date: now,
+            from_account_id: rec.from_account_id,
+            to_account_id: rec.to_account_id,
+            total_amount: amount,
+            source_type: 'recurring',
+            source_id: rec.id
+          }
+        : {
+            type: rec.type,
+            title: rec.title,
+            transaction_date: now,
+            account_id: rec.account_id,
+            merchant_id: rec.merchant_id || null,
+            source_type: 'recurring',
+            source_id: rec.id,
+            items: [
+              {
+                description: rec.title,
+                category_id: rec.category_id,
+                amount
+              }
+            ]
+          }
+
+    await createTransaction(payload)
+    await database.recurring_transactions.update(rec.id, {
+      next_due_date: advanceDueDate(rec.next_due_date, rec.frequency)
+    })
+    await reloadAll()
+    notifyMutated()
+  }
+
+  const toggleRecurring = async (recurringId, isActive) => {
+    await database.recurring_transactions.update(recurringId, { is_active: Boolean(isActive) })
+    await reloadAll()
+    notifyMutated()
+  }
+
   const getBreakdown = (options) =>
     computeCategoryBreakdown({
       transactions: transactions.value,
@@ -705,6 +764,8 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     recordDebtPayment,
     upsertBudget,
     createRecurring,
+    confirmRecurringTransaction,
+    toggleRecurring,
     getBreakdown,
     suggestAutoFill
   }

@@ -9,6 +9,17 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [0.4.0] - 2026-12-08
+
+### Added
+- **Fase 3 — Modul Keuangan Lanjutan:**
+  - Modal pencocokan saldo aktual [src/components/ReconcileModal.vue](src/components/ReconcileModal.vue) yang menghasilkan transaksi `adjustment` auditable.
+  - Modul Piutang / Talangan [src/components/ReceivablesView.vue](src/components/ReceivablesView.vue) dan Utang / Pinjaman [src/components/DebtsView.vue](src/components/DebtsView.vue) (memisahkan pokok utang dan bunga ke kategori `Biaya Keuangan`).
+  - Modul Anggaran bulanan [src/components/BudgetsView.vue](src/components/BudgetsView.vue) dan Transaksi Berulang [src/components/RecurringView.vue](src/components/RecurringView.vue) dengan konfirmasi 1-tap serta pengingat jatuh tempo di Beranda.
+
+### Fixed
+- Perbaikan perhitungan tanggal jatuh tempo berikutnya (`advanceDueDate`) menggunakan UTC agar tidak bergeser 1 hari pada zona waktu `Asia/Jakarta`.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added

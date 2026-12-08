@@ -227,4 +227,33 @@ describe('CatatyDB Integration & Atomic Operations', () => {
       })
     ).rejects.toThrow(LedgerValidationError)
   })
+
+  it('Budget & Recurring: menyimpan anggaran dan mengonfirmasi transaksi berulang ke bulan berikutnya', async () => {
+    const mainAcc = store.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const internetCat = store.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Komunikasi & Internet'
+    )
+
+    await store.upsertBudget({
+      category_id: internetCat.id,
+      month_key: '2026-12',
+      limit_amount: 300000
+    })
+    expect(store.budgets.value).toHaveLength(1)
+
+    const rec = await store.createRecurring({
+      title: 'Wi-Fi Kos',
+      type: 'expense',
+      amount: 150000,
+      account_id: mainAcc.id,
+      category_id: internetCat.id,
+      frequency: 'monthly',
+      next_due_date: '2026-12-08'
+    })
+
+    await store.confirmRecurringTransaction(rec.id)
+    expect(store.accountBalances.value.get(mainAcc.id)).toBe(-150000)
+    const updatedRec = store.recurringTransactions.value.find((r) => r.id === rec.id)
+    expect(updatedRec.next_due_date).toBe('2027-01-08')
+  })
 })
