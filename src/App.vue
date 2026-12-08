@@ -32,6 +32,7 @@ import ReceivablesView from './components/ReceivablesView.vue'
 import DebtsView from './components/DebtsView.vue'
 import BudgetsView from './components/BudgetsView.vue'
 import RecurringView from './components/RecurringView.vue'
+import ReportsView from './components/ReportsView.vue'
 
 const store = useCatatyDB()
 
@@ -42,6 +43,7 @@ const txModalType = ref('expense')
 const editingTx = ref(null)
 const editingTxItems = ref([])
 const reconcileTargetAcc = ref(null)
+const historyPresetFilter = ref(null)
 const toastMessage = ref('')
 let toastTimer = null
 
@@ -198,6 +200,11 @@ const currentMonthExpenseBreakdown = computed(() => {
     endDate: `${monthPrefix}-31`
   })
 })
+
+const openCategoryHistory = (preset) => {
+  historyPresetFilter.value = { ...preset }
+  activeTab.value = 'riwayat'
+}
 
 const handleReconcileSubmit = async ({ payload, onDone, onError }) => {
   try {
@@ -544,20 +551,25 @@ const handleRecurringToggle = async ({ id, isActive }) => {
         :accounts="store.accounts.value"
         :categories="store.categories.value"
         :merchants="store.merchants.value"
+        :preset-filter="historyPresetFilter"
         @edit="openEditTransaction"
         @delete="handleDeleteTransaction"
       />
 
-      <!-- LAPORAN (Fase 4) -->
-      <section
+      <!-- LAPORAN -->
+      <ReportsView
         v-else-if="activeTab === 'laporan'"
-        class="bg-white border border-sky-100 rounded-2xl p-6 text-center space-y-1.5"
-      >
-        <h2 class="text-base font-semibold text-slate-900">Laporan &amp; Anggaran</h2>
-        <p class="text-xs text-slate-600">
-          Grafik breakdown kategori &amp; anggaran bulanan akan hadir di Fase 3 &amp; 4.
-        </p>
-      </section>
+        :accounts="store.accounts.value"
+        :account-balances="store.accountBalances.value"
+        :transactions="store.transactions.value"
+        :transaction-items="store.transactionItems.value"
+        :categories="store.categories.value"
+        :budgets="store.budgets.value"
+        :receivables="store.receivables.value"
+        :debts="store.debts.value"
+        @select-category="openCategoryHistory"
+        @upsert-budget="handleBudgetUpsert"
+      />
 
       <!-- LAINNYA -->
       <template v-else-if="activeTab === 'lainnya'">

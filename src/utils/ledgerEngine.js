@@ -366,3 +366,30 @@ export function getAutoFillSuggestions({
 
   return suggestions
 }
+
+export function computeMonthlyTrend({ transactions = [], months = 6, endMonthKey = null }) {
+  const baseDate = endMonthKey
+    ? new Date(`${endMonthKey}-01T00:00:00Z`)
+    : new Date()
+  const monthKeys = []
+
+  for (let i = months - 1; i >= 0; i -= 1) {
+    const d = new Date(Date.UTC(baseDate.getUTCFullYear(), baseDate.getUTCMonth() - i, 1))
+    monthKeys.push(d.toISOString().slice(0, 7))
+  }
+
+  const buckets = new Map(
+    monthKeys.map((key) => [key, { monthKey: key, income: 0, expense: 0 }])
+  )
+
+  for (const tx of transactions) {
+    if (tx.deleted_at || !['income', 'expense'].includes(tx.type)) continue
+    const mKey = String(tx.transaction_date || '').slice(0, 7)
+    if (!buckets.has(mKey)) continue
+    const b = buckets.get(mKey)
+    if (tx.type === 'income') b.income += tx.total_amount
+    else b.expense += tx.total_amount
+  }
+
+  return Array.from(buckets.values())
+}

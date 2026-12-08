@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import {
   Search,
   Filter,
@@ -17,7 +17,8 @@ const props = defineProps({
   transactionItems: { type: Array, default: () => [] },
   accounts: { type: Array, default: () => [] },
   categories: { type: Array, default: () => [] },
-  merchants: { type: Array, default: () => [] }
+  merchants: { type: Array, default: () => [] },
+  presetFilter: { type: Object, default: null }
 })
 
 const emit = defineEmits(['edit', 'delete'])
@@ -32,6 +33,19 @@ const filterStartDate = ref('')
 const filterEndDate = ref('')
 const visibleLimit = ref(30)
 const confirmDeleteTx = ref(null)
+
+watch(
+  () => props.presetFilter,
+  (preset) => {
+    if (!preset) return
+    filterType.value = preset.type || ''
+    filterCategoryId.value = preset.categoryId || ''
+    filterStartDate.value = preset.startDate || ''
+    filterEndDate.value = preset.endDate || ''
+    showFilters.value = true
+  },
+  { immediate: true }
+)
 
 const accountsMap = computed(() => new Map(props.accounts.map((a) => [a.id, a])))
 const categoriesMap = computed(() => new Map(props.categories.map((c) => [c.id, c])))

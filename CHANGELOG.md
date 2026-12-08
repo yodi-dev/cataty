@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [0.5.0] - 2026-12-08
+
+### Added
+- **Fase 4 — Laporan Keuangan & Tren Bulanan:**
+  - Halaman Laporan [src/components/ReportsView.vue](src/components/ReportsView.vue) dengan pemilih periode (*Bulan Ini*, *Bulan Lalu*, *Tahun Ini*, *Custom*), ringkasan Pemasukan/Pengeluaran/Arus Kas Bersih, breakdown kategori interaktif (klik kategori langsung memfilter Riwayat), tren 6 bulan terakhir, dan tab Anggaran.
+  - Fungsi `computeMonthlyTrend` di [src/utils/ledgerEngine.js](src/utils/ledgerEngine.js) beserta unit test di [src/__tests__/ledgerEngine.test.js](src/__tests__/ledgerEngine.test.js).
+  - Dukungan `presetFilter` pada [src/components/TransactionHistoryView.vue](src/components/TransactionHistoryView.vue) untuk *drill-down* dari laporan kategori.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added

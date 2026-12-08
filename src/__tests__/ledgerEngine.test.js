@@ -5,7 +5,8 @@ import {
   computeAccountBalances,
   computeSummaryMetrics,
   computeCategoryBreakdown,
-  getAutoFillSuggestions
+  getAutoFillSuggestions,
+  computeMonthlyTrend
 } from '../utils/ledgerEngine.js'
 
 const makeAccounts = () => [
@@ -255,5 +256,17 @@ describe('Ledger Engine & Financial Invariants', () => {
 
     expect(suggestions).toHaveLength(1)
     expect(suggestions[0].sourceTransactionId).toBe('tx-b')
+  })
+
+  it('menghitung tren bulanan Income vs Expense tanpa memasukkan Transfer', () => {
+    const transactions = [
+      { id: '1', type: 'income', transaction_date: '2026-11-10T10:00', total_amount: 500000, deleted_at: null },
+      { id: '2', type: 'expense', transaction_date: '2026-12-01T10:00', total_amount: 200000, deleted_at: null },
+      { id: '3', type: 'transfer', transaction_date: '2026-12-02T10:00', total_amount: 300000, deleted_at: null }
+    ]
+    const trend = computeMonthlyTrend({ transactions, months: 3, endMonthKey: '2026-12' })
+    expect(trend).toHaveLength(3)
+    expect(trend[1]).toEqual({ monthKey: '2026-11', income: 500000, expense: 0 })
+    expect(trend[2]).toEqual({ monthKey: '2026-12', income: 0, expense: 200000 })
   })
 })
