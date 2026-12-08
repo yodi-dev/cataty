@@ -1,19 +1,30 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { Plus, CreditCard, CheckCircle2 } from '@lucide/vue'
+import { Plus, CreditCard, CheckCircle2, Trash2, ChevronDown, ChevronUp } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
 import ReceivablesView from './ReceivablesView.vue'
 import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
 
 const props = defineProps({
   debts: { type: Array, default: () => [] },
+  debtPayments: { type: Array, default: () => [] },
   receivables: { type: Array, default: () => [] },
+  receivablePayments: { type: Array, default: () => [] },
   accounts: { type: Array, default: () => [] }
 })
 
-const emit = defineEmits(['create', 'pay', 'create-receivable', 'pay-receivable'])
+const emit = defineEmits([
+  'create',
+  'pay',
+  'delete',
+  'create-receivable',
+  'pay-receivable',
+  'delete-receivable'
+])
 
 const activeMode = ref('my_debts') // 'my_debts' | 'others_owe_me'
+const expandedDebtIds = ref(new Set())
+const confirmDeleteDebt = ref(null)
 
 const showForm = ref(false)
 const lenderName = ref('')
@@ -38,6 +49,28 @@ const totalMyDebts = computed(() =>
 const totalOthersOweMe = computed(() =>
   props.receivables.reduce((sum, r) => sum + Math.max(0, r.principal_amount - (r.paid_amount || 0)), 0)
 )
+
+const paymentsByDebt = computed(() => {
+  const map = new Map()
+  for (const p of props.debtPayments) {
+    if (!map.has(p.debt_id)) map.set(p.debt_id, [])
+    map.get(p.debt_id).push(p)
+  }
+  return map
+})
+
+const toggleExpandDebt = (id) => {
+  const next = new Set(expandedDebtIds.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  expandedDebtIds.value = next
+}
+
+const handleConfirmDeleteDebt = () => {
+  if (!confirmDeleteDebt.value) return
+  emit('delete', confirmDeleteDebt.value.id)
+  confirmDeleteDebt.value = null
+}
 
 const openCreate = () => {
   lenderName.value = ''
@@ -142,9 +175,11 @@ const handlePay = () => {
       v-if="activeMode === 'others_owe_me'"
       embedded
       :receivables="receivables"
+      :receivable-payments="receivablePayments"
       :accounts="accounts"
       @create="(e) => emit('create-receivable', e)"
       @pay="(e) => emit('pay-receivable', e)"
+      @delete="(id) => emit('delete-receivable', id)"
     />
 
     <template v-else>
@@ -278,20 +313,93 @@ const handlePay = () => {
             <span class="text-slate-400"> / {{ formatRupiah(debt.principal_amount) }}</span>
           </p>
 
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              v-if="debt.status !== 'settled'"
+              type="button"
+              class="min-h-10 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1.5 hover:bg-sky-100"
+              @click="openPay(debt)"
+            >
+              <CreditCard class="w-4 h-4" aria-hidden="true" />
+              <span>Bayar</span>
+            </button>
+            <CheckCircle2 v-else class="w-5 h-5 text-emerald-600" aria-hidden="true" />
+            <button
+              type="button"
+              class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
+              :aria-label="`Hapus utang ${debt.lender_name}`"
+              @click="confirmDeleteDebt = debt"
+            >
+              <Trash2 class="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div v-if="(paymentsByDebt.get(debt.id) || []).length > 0" class="pt-1">
           <button
-            v-if="debt.status !== 'settled'"
             type="button"
-            class="min-h-10 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1.5 shrink-0 hover:bg-sky-100"
-            @click="openPay(debt)"
+            class="text-[11px] font-semibold text-sky-700 flex items-center gap-1 hover:underline"
+            @click="toggleExpandDebt(debt.id)"
           >
-            <CreditCard class="w-4 h-4" aria-hidden="true" />
-            <span>Bayar</span>
+            <ChevronUp v-if="expandedDebtIds.has(debt.id)" class="w-3.5 h-3.5" aria-hidden="true" />
+            <ChevronDown v-else class="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Riwayat Cicilan ({{ (paymentsByDebt.get(debt.id) || []).length }})</span>
           </button>
-          <CheckCircle2 v-else class="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
+
+          <div
+            v-if="expandedDebtIds.has(debt.id)"
+            class="mt-2 p-2.5 rounded-xl bg-sky-50/70 border border-sky-100 space-y-1.5 text-[11px]"
+          >
+            <div
+              v-for="pay in paymentsByDebt.get(debt.id)"
+              :key="pay.id"
+              class="flex items-center justify-between gap-2"
+            >
+              <span class="text-slate-600">{{ formatTanggalSingkat(pay.paid_at) }}</span>
+              <span class="font-semibold tabular-nums text-slate-800">
+                Pokok {{ formatRupiah(pay.principal_paid) }}
+                <template v-if="pay.interest_paid > 0">
+                  + Bunga {{ formatRupiah(pay.interest_paid) }}
+                </template>
+              </span>
+            </div>
+          </div>
         </div>
       </article>
     </div>
     </template>
+
+    <!-- Confirm Delete Debt -->
+    <div
+      v-if="confirmDeleteDebt"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Konfirmasi hapus catatan utang"
+    >
+      <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
+        <h3 class="text-base font-bold text-slate-900">Hapus Catatan Utang?</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Catatan utang kepada <strong>{{ confirmDeleteDebt.lender_name }}</strong> beserta riwayat cicilannya akan dihapus dan saldo kas akan disesuaikan.
+        </p>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+            @click="confirmDeleteDebt = null"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-rose-700 text-white text-xs font-semibold"
+            @click="handleConfirmDeleteDebt"
+          >
+            Ya, Hapus
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- Modal Bayar Cicilan Utang -->
     <div

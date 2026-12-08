@@ -8,6 +8,7 @@ import {
   getAutoFillSuggestions,
   computeMonthlyTrend
 } from '../utils/ledgerEngine.js'
+import { getMonthEndDate, formatBulanSingkat } from '../utils/format.js'
 
 const makeAccounts = () => [
   {
@@ -268,5 +269,14 @@ describe('Ledger Engine & Financial Invariants', () => {
     expect(trend).toHaveLength(3)
     expect(trend[1]).toEqual({ monthKey: '2026-11', income: 500000, expense: 0 })
     expect(trend[2]).toEqual({ monthKey: '2026-12', income: 0, expense: 200000 })
+  })
+
+  it('getMonthEndDate dan formatBulanSingkat menghitung akhir bulan dan nama bulan Indonesia dengan akurat', () => {
+    expect(getMonthEndDate('2026-02')).toBe('2026-02-28')
+    expect(getMonthEndDate('2028-02')).toBe('2028-02-29')
+    expect(getMonthEndDate('2026-04')).toBe('2026-04-30')
+    expect(getMonthEndDate('2026-12')).toBe('2026-12-31')
+    expect(formatBulanSingkat('2026-08')).toBe('Agu')
+    expect(formatBulanSingkat('2026-12')).toBe('Des')
   })
 })

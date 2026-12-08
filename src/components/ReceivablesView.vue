@@ -1,16 +1,20 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { Plus, HandCoins, CheckCircle2 } from '@lucide/vue'
+import { Plus, HandCoins, CheckCircle2, Trash2, ChevronDown, ChevronUp } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
 import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
 
 const props = defineProps({
   receivables: { type: Array, default: () => [] },
+  receivablePayments: { type: Array, default: () => [] },
   accounts: { type: Array, default: () => [] },
   embedded: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['create', 'pay'])
+const emit = defineEmits(['create', 'pay', 'delete'])
+
+const expandedRecIds = ref(new Set())
+const confirmDeleteRec = ref(null)
 
 const showForm = ref(false)
 const personName = ref('')
@@ -26,6 +30,28 @@ const payAmount = ref(0)
 const payError = ref('')
 
 const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
+
+const paymentsByRec = computed(() => {
+  const map = new Map()
+  for (const p of props.receivablePayments) {
+    if (!map.has(p.receivable_id)) map.set(p.receivable_id, [])
+    map.get(p.receivable_id).push(p)
+  }
+  return map
+})
+
+const toggleExpandRec = (id) => {
+  const next = new Set(expandedRecIds.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  expandedRecIds.value = next
+}
+
+const handleConfirmDeleteRec = () => {
+  if (!confirmDeleteRec.value) return
+  emit('delete', confirmDeleteRec.value.id)
+  confirmDeleteRec.value = null
+}
 
 const openCreate = () => {
   personName.value = ''
@@ -219,18 +245,88 @@ const handlePay = () => {
             <span class="text-slate-400"> / {{ formatRupiah(rec.principal_amount) }}</span>
           </p>
 
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              v-if="rec.status !== 'settled'"
+              type="button"
+              class="min-h-10 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1.5 hover:bg-sky-100"
+              @click="openPay(rec)"
+            >
+              <HandCoins class="w-4 h-4" aria-hidden="true" />
+              <span>Terima Bayar</span>
+            </button>
+            <CheckCircle2 v-else class="w-5 h-5 text-emerald-600" aria-hidden="true" />
+            <button
+              type="button"
+              class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
+              :aria-label="`Hapus piutang ${rec.person_name}`"
+              @click="confirmDeleteRec = rec"
+            >
+              <Trash2 class="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div v-if="(paymentsByRec.get(rec.id) || []).length > 0" class="pt-1">
           <button
-            v-if="rec.status !== 'settled'"
             type="button"
-            class="min-h-10 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1.5 shrink-0 hover:bg-sky-100"
-            @click="openPay(rec)"
+            class="text-[11px] font-semibold text-sky-700 flex items-center gap-1 hover:underline"
+            @click="toggleExpandRec(rec.id)"
           >
-            <HandCoins class="w-4 h-4" aria-hidden="true" />
-            <span>Terima Bayar</span>
+            <ChevronUp v-if="expandedRecIds.has(rec.id)" class="w-3.5 h-3.5" aria-hidden="true" />
+            <ChevronDown v-else class="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Riwayat Cicilan ({{ (paymentsByRec.get(rec.id) || []).length }})</span>
           </button>
-          <CheckCircle2 v-else class="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
+
+          <div
+            v-if="expandedRecIds.has(rec.id)"
+            class="mt-2 p-2.5 rounded-xl bg-sky-50/70 border border-sky-100 space-y-1.5 text-[11px]"
+          >
+            <div
+              v-for="pay in paymentsByRec.get(rec.id)"
+              :key="pay.id"
+              class="flex items-center justify-between gap-2"
+            >
+              <span class="text-slate-600">{{ formatTanggalSingkat(pay.paid_at) }}</span>
+              <span class="font-semibold tabular-nums text-emerald-700">
+                +{{ formatRupiah(pay.amount) }}
+              </span>
+            </div>
+          </div>
         </div>
       </article>
+    </div>
+
+    <!-- Confirm Delete Receivable -->
+    <div
+      v-if="confirmDeleteRec"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Konfirmasi hapus catatan piutang"
+    >
+      <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
+        <h3 class="text-base font-bold text-slate-900">Hapus Catatan Utang Orang?</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Catatan utang <strong>{{ confirmDeleteRec.person_name }}</strong> beserta riwayat pembayarannya akan dihapus dan saldo kas akan disesuaikan.
+        </p>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+            @click="confirmDeleteRec = null"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-rose-700 text-white text-xs font-semibold"
+            @click="handleConfirmDeleteRec"
+          >
+            Ya, Hapus
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Modal Pembayaran Piutang -->

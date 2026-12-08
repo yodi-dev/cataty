@@ -1,46 +1,113 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { Plus, Trash2, ShieldCheck } from '@lucide/vue'
+import { Plus, Trash2, ShieldCheck, Pencil, RotateCcw } from '@lucide/vue'
 
 const props = defineProps({
   categories: { type: Array, default: () => [] }
 })
 
-const emit = defineEmits(['create', 'delete-or-archive'])
+const emit = defineEmits(['create', 'update', 'delete-or-archive'])
 
 const activeType = ref('expense')
 const showForm = ref(false)
+const editingCat = ref(null)
 const name = ref('')
 const parentId = ref('')
 const color = ref('#0369A1')
 const errorMsg = ref('')
 
-const filteredCategories = computed(() =>
+const activeForType = computed(() =>
   props.categories.filter((c) => c.type === activeType.value && c.is_active)
 )
 
-const parentOptions = computed(() =>
-  filteredCategories.value.filter((c) => !c.parent_id && !c.system_key)
+const filteredCategories = computed(() => {
+  const parents = activeForType.value.filter((c) => !c.parent_id)
+  const childrenByParent = new Map()
+  for (const cat of activeForType.value) {
+    if (!cat.parent_id) continue
+    if (!childrenByParent.has(cat.parent_id)) childrenByParent.set(cat.parent_id, [])
+    childrenByParent.get(cat.parent_id).push(cat)
+  }
+
+  const ordered = []
+  const placedIds = new Set()
+  for (const parent of parents) {
+    ordered.push(parent)
+    placedIds.add(parent.id)
+    for (const child of childrenByParent.get(parent.id) || []) {
+      ordered.push(child)
+      placedIds.add(child.id)
+    }
+  }
+  for (const cat of activeForType.value) {
+    if (!placedIds.has(cat.id)) ordered.push(cat)
+  }
+  return ordered
+})
+
+const archivedCategories = computed(() =>
+  props.categories.filter((c) => c.type === activeType.value && !c.is_active)
 )
 
-const handleCreate = () => {
+const parentOptions = computed(() =>
+  activeForType.value.filter(
+    (c) => !c.parent_id && !c.system_key && c.id !== editingCat.value?.id
+  )
+)
+
+const openCreate = () => {
+  editingCat.value = null
+  name.value = ''
+  parentId.value = ''
+  color.value = '#0369A1'
   errorMsg.value = ''
-  emit('create', {
-    payload: {
-      name: name.value,
-      type: activeType.value,
-      parent_id: parentId.value || null,
-      color: color.value
-    },
-    onDone: () => {
-      name.value = ''
-      parentId.value = ''
-      showForm.value = false
-    },
-    onError: (err) => {
-      errorMsg.value = err?.message || 'Gagal menambah kategori.'
-    }
-  })
+  showForm.value = true
+}
+
+const openEdit = (cat) => {
+  editingCat.value = cat
+  name.value = cat.name
+  parentId.value = cat.parent_id || ''
+  color.value = cat.color || '#0369A1'
+  errorMsg.value = ''
+  showForm.value = true
+}
+
+const handleSave = () => {
+  errorMsg.value = ''
+  const onDone = () => {
+    editingCat.value = null
+    name.value = ''
+    parentId.value = ''
+    showForm.value = false
+  }
+  const onError = (err) => {
+    errorMsg.value = err?.message || 'Gagal menyimpan kategori.'
+  }
+
+  if (editingCat.value) {
+    emit('update', {
+      id: editingCat.value.id,
+      patch: {
+        name: name.value,
+        parent_id: parentId.value || null,
+        color: color.value
+      },
+      onDone,
+      onError
+    })
+  } else {
+    emit('create', {
+      payload: {
+        name: name.value,
+        type: activeType.value,
+        parent_id: parentId.value || null,
+        color: color.value
+      },
+      onDone,
+      onError
+    })
+  }
 }
 </script>
 
@@ -54,7 +121,7 @@ const handleCreate = () => {
       <button
         type="button"
         class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-sky-800"
-        @click="showForm = !showForm"
+        @click="showForm && !editingCat ? (showForm = false) : openCreate()"
       >
         <Plus class="w-4 h-4" aria-hidden="true" />
         <span>Tambah</span>
@@ -81,12 +148,15 @@ const handleCreate = () => {
       </button>
     </div>
 
-    <!-- Form Tambah -->
+    <!-- Form Tambah / Edit -->
     <form
       v-if="showForm"
       class="bg-white border border-sky-200 rounded-2xl p-4 space-y-3"
-      @submit.prevent="handleCreate"
+      @submit.prevent="handleSave"
     >
+      <h3 class="text-sm font-bold text-slate-900">
+        {{ editingCat ? 'Edit Kategori' : 'Kategori Baru' }}
+      </h3>
       <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-rose-50 text-xs text-rose-700">
         {{ errorMsg }}
       </div>
@@ -162,15 +232,53 @@ const handleCreate = () => {
           </div>
         </div>
 
-        <button
-          v-if="!cat.is_system"
-          type="button"
-          class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
-          :aria-label="`Hapus atau arsipkan kategori ${cat.name}`"
-          @click="emit('delete-or-archive', cat.id)"
+        <div v-if="!cat.is_system" class="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            class="min-h-10 min-w-10 rounded-xl text-slate-600 hover:bg-sky-50 hover:text-sky-700 flex items-center justify-center"
+            :aria-label="`Edit kategori ${cat.name}`"
+            @click="openEdit(cat)"
+          >
+            <Pencil class="w-4 h-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
+            :aria-label="`Hapus atau arsipkan kategori ${cat.name}`"
+            @click="emit('delete-or-archive', cat.id)"
+          >
+            <Trash2 class="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kategori Diarsipkan -->
+    <div v-if="archivedCategories.length > 0" class="space-y-2 pt-1">
+      <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Diarsipkan</h3>
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl divide-y divide-slate-200">
+        <div
+          v-for="cat in archivedCategories"
+          :key="cat.id"
+          class="px-4 py-3 flex items-center justify-between gap-3"
         >
-          <Trash2 class="w-4 h-4" aria-hidden="true" />
-        </button>
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span
+              class="w-3 h-3 rounded-full shrink-0 opacity-70"
+              :style="{ backgroundColor: cat.color || '#64748B' }"
+              aria-hidden="true"
+            />
+            <p class="text-xs font-semibold text-slate-700 truncate">{{ cat.name }}</p>
+          </div>
+          <button
+            type="button"
+            class="min-h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-sky-700 flex items-center gap-1 shrink-0"
+            @click="emit('update', { id: cat.id, patch: { is_active: true } })"
+          >
+            <RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Aktifkan</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>

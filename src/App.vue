@@ -22,12 +22,13 @@ import {
 import db from './db/index.js'
 import { useCatatyDB } from './composables/useCatatyDB.js'
 import { useGoogleDrive } from './composables/useGoogleDrive.js'
+import { useClock } from './composables/useClock.js'
 import {
   exportDatabaseSnapshot,
   restoreDatabaseSnapshot,
   generateTransactionsCsv
 } from './utils/exportHelper.js'
-import { formatRupiah, formatTanggalSingkat, getJakartaDateInput, getMonthKey } from './utils/format.js'
+import { formatRupiah, formatTanggalSingkat, getJakartaDateInput, getMonthEndDate } from './utils/format.js'
 import TransactionFormModal from './components/TransactionFormModal.vue'
 import TransactionHistoryView from './components/TransactionHistoryView.vue'
 import AccountsView from './components/AccountsView.vue'
@@ -40,6 +41,7 @@ import RecurringView from './components/RecurringView.vue'
 import ReportsView from './components/ReportsView.vue'
 import BackupSettingsView from './components/BackupSettingsView.vue'
 
+const { todayDate, currentMonthKey, initClockWatchers } = useClock()
 const drive = useGoogleDrive(db)
 const store = useCatatyDB({
   onMutated: () => drive.scheduleAutoBackup()
@@ -66,6 +68,7 @@ const showToast = (msg) => {
 }
 
 onMounted(() => {
+  initClockWatchers()
   store.init()
   drive.initNetworkWatchers()
 })
@@ -173,6 +176,17 @@ const handleCategoryCreate = async ({ payload, onDone, onError }) => {
   }
 }
 
+const handleCategoryUpdate = async ({ id, patch, onDone, onError }) => {
+  try {
+    await store.updateCategory(id, patch)
+    showToast('Kategori diperbarui.')
+    onDone?.()
+  } catch (err) {
+    if (onError) onError(err)
+    else showToast(err?.message || 'Gagal memperbarui kategori.')
+  }
+}
+
 const handleCategoryDeleteOrArchive = async (id) => {
   try {
     const res = await store.deleteOrArchiveCategory(id)
@@ -196,19 +210,29 @@ const handleMerchantCreate = async ({ payload, onDone, onError }) => {
   }
 }
 
-const todayDate = getJakartaDateInput().slice(0, 10)
+const handleMerchantUpdate = async ({ id, patch, onDone, onError }) => {
+  try {
+    await store.updateMerchant(id, patch)
+    showToast('Merchant diperbarui.')
+    onDone?.()
+  } catch (err) {
+    if (onError) onError(err)
+    else showToast(err?.message || 'Gagal memperbarui merchant.')
+  }
+}
+
 const dueRecurringList = computed(() =>
   store.recurringTransactions.value.filter(
-    (r) => r.is_active && r.next_due_date && r.next_due_date <= todayDate
+    (r) => r.is_active && r.next_due_date && r.next_due_date <= todayDate.value
   )
 )
 
 const currentMonthExpenseBreakdown = computed(() => {
-  const monthPrefix = getMonthKey()
+  const monthPrefix = currentMonthKey.value
   return store.getBreakdown({
     type: 'expense',
     startDate: `${monthPrefix}-01`,
-    endDate: `${monthPrefix}-31`
+    endDate: getMonthEndDate(monthPrefix)
   })
 })
 
@@ -247,6 +271,15 @@ const handleReceivablePay = async ({ payload, onDone, onError }) => {
   }
 }
 
+const handleReceivableDelete = async (id) => {
+  try {
+    await store.deleteReceivable(id)
+    showToast('Catatan piutang dihapus.')
+  } catch (err) {
+    showToast(err?.message || 'Gagal menghapus piutang.')
+  }
+}
+
 const handleDebtCreate = async ({ payload, onDone, onError }) => {
   try {
     await store.createDebt(payload)
@@ -267,6 +300,15 @@ const handleDebtPay = async ({ payload, onDone, onError }) => {
   }
 }
 
+const handleDebtDelete = async (id) => {
+  try {
+    await store.deleteDebt(id)
+    showToast('Catatan utang dihapus.')
+  } catch (err) {
+    showToast(err?.message || 'Gagal menghapus utang.')
+  }
+}
+
 const handleBudgetUpsert = async ({ payload, onDone, onError }) => {
   try {
     await store.upsertBudget(payload)
@@ -277,6 +319,15 @@ const handleBudgetUpsert = async ({ payload, onDone, onError }) => {
   }
 }
 
+const handleBudgetDelete = async (id) => {
+  try {
+    await store.deleteBudget(id)
+    showToast('Anggaran dihapus.')
+  } catch (err) {
+    showToast(err?.message || 'Gagal menghapus anggaran.')
+  }
+}
+
 const handleRecurringCreate = async ({ payload, onDone, onError }) => {
   try {
     await store.createRecurring(payload)
@@ -284,6 +335,25 @@ const handleRecurringCreate = async ({ payload, onDone, onError }) => {
     onDone?.()
   } catch (err) {
     onError?.(err)
+  }
+}
+
+const handleRecurringUpdate = async ({ id, payload, onDone, onError }) => {
+  try {
+    await store.updateRecurring(id, payload)
+    showToast('Jadwal berulang diperbarui.')
+    onDone?.()
+  } catch (err) {
+    onError?.(err)
+  }
+}
+
+const handleRecurringDelete = async (id) => {
+  try {
+    await store.deleteRecurring(id)
+    showToast('Jadwal berulang dihapus.')
+  } catch (err) {
+    showToast(err?.message || 'Gagal menghapus jadwal berulang.')
   }
 }
 
@@ -641,6 +711,7 @@ const syncStatusLabel = computed(() => {
         :debts="store.debts.value"
         @select-category="openCategoryHistory"
         @upsert-budget="handleBudgetUpsert"
+        @delete-budget="handleBudgetDelete"
       />
 
       <!-- LAINNYA -->
@@ -782,6 +853,7 @@ const syncStatusLabel = computed(() => {
           v-else-if="moreSubView === 'categories'"
           :categories="store.categories.value"
           @create="handleCategoryCreate"
+          @update="handleCategoryUpdate"
           @delete-or-archive="handleCategoryDeleteOrArchive"
         />
 
@@ -789,17 +861,22 @@ const syncStatusLabel = computed(() => {
           v-else-if="moreSubView === 'merchants'"
           :merchants="store.merchants.value"
           @create="handleMerchantCreate"
+          @update="handleMerchantUpdate"
         />
 
         <DebtsView
           v-else-if="moreSubView === 'debts'"
           :debts="store.debts.value"
+          :debt-payments="store.debtPayments.value"
           :receivables="store.receivables.value"
+          :receivable-payments="store.receivablePayments.value"
           :accounts="store.accounts.value"
           @create="handleDebtCreate"
           @pay="handleDebtPay"
+          @delete="handleDebtDelete"
           @create-receivable="handleReceivableCreate"
           @pay-receivable="handleReceivablePay"
+          @delete-receivable="handleReceivableDelete"
         />
 
         <BudgetsView
@@ -808,6 +885,7 @@ const syncStatusLabel = computed(() => {
           :categories="store.categories.value"
           :expense-breakdown="currentMonthExpenseBreakdown"
           @upsert="handleBudgetUpsert"
+          @delete="handleBudgetDelete"
         />
 
         <RecurringView
@@ -816,6 +894,8 @@ const syncStatusLabel = computed(() => {
           :accounts="store.accounts.value"
           :categories="store.categories.value"
           @create="handleRecurringCreate"
+          @update="handleRecurringUpdate"
+          @delete="handleRecurringDelete"
           @confirm="handleRecurringConfirm"
           @toggle="handleRecurringToggle"
         />

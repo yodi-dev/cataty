@@ -1,7 +1,8 @@
 import { ref, computed } from 'vue'
 import defaultDb from '../db/index.js'
 import { seedInitialData } from '../db/seedData.js'
-import { getJakartaNowISO, getMonthKey } from '../utils/format.js'
+import { getJakartaNowISO, getMonthKey, getMonthEndDate } from '../utils/format.js'
+import { useClock } from './useClock.js'
 import {
   LedgerValidationError,
   assertNonNegativeInteger,
@@ -105,8 +106,10 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     })
   )
 
+  const { currentMonthKey } = useClock()
+
   const currentMonthSummary = computed(() => {
-    const monthPrefix = getMonthKey()
+    const monthPrefix = currentMonthKey.value
     return computeSummaryMetrics({
       accounts: accounts.value,
       accountBalances: accountBalances.value,
@@ -114,7 +117,7 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
       debts: debts.value,
       transactions: transactions.value,
       startDate: `${monthPrefix}-01`,
-      endDate: `${monthPrefix}-31`
+      endDate: getMonthEndDate(monthPrefix)
     })
   })
 
@@ -225,6 +228,62 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     return record
   }
 
+  const updateCategory = async (id, patch) => {
+    const existing = await database.categories.get(id)
+    if (!existing) throw new LedgerValidationError('Kategori tidak ditemukan.')
+
+    if (existing.system_key) {
+      if (patch.name !== undefined && String(patch.name).trim() !== existing.name) {
+        throw new LedgerValidationError('Nama kategori sistem tidak dapat diubah.')
+      }
+      if (patch.is_active === false) {
+        throw new LedgerValidationError('Kategori sistem tidak dapat diarsipkan.')
+      }
+    }
+
+    const nextName = patch.name !== undefined ? String(patch.name).trim() : existing.name
+    if (!nextName) throw new LedgerValidationError('Nama kategori wajib diisi.')
+
+    const duplicate = categories.value.find(
+      (c) =>
+        c.id !== id &&
+        c.type === existing.type &&
+        c.name.trim().toLowerCase() === nextName.toLowerCase()
+    )
+    if (duplicate) {
+      throw new LedgerValidationError(`Kategori "${nextName}" sudah ada pada tipe ${existing.type}.`)
+    }
+
+    let nextParentId = existing.parent_id
+    if (patch.parent_id !== undefined) {
+      nextParentId = patch.parent_id || null
+      if (nextParentId) {
+        if (nextParentId === id) {
+          throw new LedgerValidationError('Kategori tidak dapat menjadi induk dirinya sendiri.')
+        }
+        const parent = await database.categories.get(nextParentId)
+        if (!parent || parent.type !== existing.type) {
+          throw new LedgerValidationError('Kategori induk tidak valid.')
+        }
+        if (parent.parent_id) {
+          throw new LedgerValidationError('Subkategori maksimal 1 tingkat.')
+        }
+      }
+    }
+
+    const updated = {
+      ...existing,
+      name: nextName,
+      parent_id: nextParentId,
+      color: patch.color ?? existing.color,
+      is_active: patch.is_active ?? existing.is_active
+    }
+    await database.categories.put(updated)
+    await reloadAll()
+    notifyMutated()
+    return updated
+  }
+
   const deleteOrArchiveCategory = async (id) => {
     const cat = await database.categories.get(id)
     if (!cat) throw new LedgerValidationError('Kategori tidak ditemukan.')
@@ -267,6 +326,30 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     await reloadAll()
     notifyMutated()
     return record
+  }
+
+  const updateMerchant = async (id, patch) => {
+    const existing = await database.merchants.get(id)
+    if (!existing) throw new LedgerValidationError('Merchant tidak ditemukan.')
+
+    const nextName = patch.name !== undefined ? String(patch.name).trim() : existing.name
+    if (!nextName) throw new LedgerValidationError('Nama merchant wajib diisi.')
+
+    const duplicate = merchants.value.find(
+      (m) => m.id !== id && m.name.trim().toLowerCase() === nextName.toLowerCase()
+    )
+    if (duplicate) throw new LedgerValidationError(`Merchant "${nextName}" sudah ada.`)
+
+    const updated = {
+      ...existing,
+      name: nextName,
+      note: patch.note !== undefined ? patch.note || null : existing.note,
+      is_active: patch.is_active ?? existing.is_active
+    }
+    await database.merchants.put(updated)
+    await reloadAll()
+    notifyMutated()
+    return updated
   }
 
   // --- Transactions (Income, Expense, Transfer) ---
@@ -509,6 +592,23 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     return payment
   }
 
+  const deleteReceivable = async (id) => {
+    const existing = await database.receivables.get(id)
+    if (!existing) throw new LedgerValidationError('Data piutang tidak ditemukan.')
+
+    await database.transaction(
+      'rw',
+      [database.receivables, database.receivable_payments],
+      async () => {
+        await database.receivable_payments.where('receivable_id').equals(id).delete()
+        await database.receivables.delete(id)
+      }
+    )
+
+    await reloadAll()
+    notifyMutated()
+  }
+
   // --- Utang / Pinjaman ---
   const createDebt = async ({ lender_name, title, account_id, principal_amount, due_date, note }) => {
     if (!String(lender_name || '').trim()) {
@@ -621,6 +721,33 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     return { paymentId, expenseTxId }
   }
 
+  const deleteDebt = async (id) => {
+    const existing = await database.debts.get(id)
+    if (!existing) throw new LedgerValidationError('Data utang tidak ditemukan.')
+
+    const now = getJakartaNowISO()
+    await database.transaction(
+      'rw',
+      [database.debts, database.debt_payments, database.transactions],
+      async () => {
+        const payments = await database.debt_payments.where('debt_id').equals(id).toArray()
+        for (const pay of payments) {
+          if (pay.expense_transaction_id) {
+            await database.transactions.update(pay.expense_transaction_id, {
+              deleted_at: now,
+              updated_at: now
+            })
+          }
+        }
+        await database.debt_payments.where('debt_id').equals(id).delete()
+        await database.debts.delete(id)
+      }
+    )
+
+    await reloadAll()
+    notifyMutated()
+  }
+
   // --- Budgets ---
   const upsertBudget = async ({ category_id, month_key, limit_amount }) => {
     const cat = categoriesById.value.get(category_id)
@@ -650,8 +777,14 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     notifyMutated()
   }
 
+  const deleteBudget = async (id) => {
+    await database.budgets.delete(id)
+    await reloadAll()
+    notifyMutated()
+  }
+
   // --- Recurring Transactions ---
-  const createRecurring = async (payload) => {
+  const validateRecurringPayload = (payload) => {
     if (!String(payload.title || '').trim()) {
       throw new LedgerValidationError('Judul transaksi berulang wajib diisi.')
     }
@@ -670,7 +803,10 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
       if (payload.from_account_id === payload.to_account_id) {
         throw new LedgerValidationError('Akun asal dan akun tujuan transfer tidak boleh sama.')
       }
-      if (!accountsById.value.has(payload.from_account_id) || !accountsById.value.has(payload.to_account_id)) {
+      if (
+        !accountsById.value.has(payload.from_account_id) ||
+        !accountsById.value.has(payload.to_account_id)
+      ) {
         throw new LedgerValidationError('Akun asal atau tujuan tidak ditemukan.')
       }
     } else {
@@ -689,8 +825,7 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     }
 
     const amount = assertPositiveInteger(payload.amount, 'Nominal transaksi berulang')
-    const record = {
-      id: generateId(),
+    return {
       title: String(payload.title).trim(),
       type,
       amount,
@@ -700,13 +835,41 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
       category_id: type === 'transfer' ? null : payload.category_id,
       merchant_id: payload.merchant_id || null,
       frequency: payload.frequency || 'monthly',
-      next_due_date: String(payload.next_due_date).slice(0, 10),
+      next_due_date: String(payload.next_due_date).slice(0, 10)
+    }
+  }
+
+  const createRecurring = async (payload) => {
+    const validated = validateRecurringPayload(payload)
+    const record = {
+      id: generateId(),
+      ...validated,
       is_active: true
     }
     await database.recurring_transactions.add(record)
     await reloadAll()
     notifyMutated()
     return record
+  }
+
+  const updateRecurring = async (id, payload) => {
+    const existing = await database.recurring_transactions.get(id)
+    if (!existing) throw new LedgerValidationError('Jadwal transaksi berulang tidak ditemukan.')
+    const validated = validateRecurringPayload(payload)
+    const updated = {
+      ...existing,
+      ...validated
+    }
+    await database.recurring_transactions.put(updated)
+    await reloadAll()
+    notifyMutated()
+    return updated
+  }
+
+  const deleteRecurring = async (id) => {
+    await database.recurring_transactions.delete(id)
+    await reloadAll()
+    notifyMutated()
   }
 
   const advanceDueDate = (dateStr, frequency) => {
@@ -807,18 +970,25 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     createAccount,
     updateAccount,
     createCategory,
+    updateCategory,
     deleteOrArchiveCategory,
     createMerchant,
+    updateMerchant,
     createTransaction,
     updateTransaction,
     deleteTransaction,
     reconcileAccountBalance,
     createReceivable,
     recordReceivablePayment,
+    deleteReceivable,
     createDebt,
     recordDebtPayment,
+    deleteDebt,
     upsertBudget,
+    deleteBudget,
     createRecurring,
+    updateRecurring,
+    deleteRecurring,
     confirmRecurringTransaction,
     toggleRecurring,
     getBreakdown,

@@ -1,8 +1,9 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { Plus } from '@lucide/vue'
+import { Plus, Pencil, Trash2 } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
-import { formatRupiah, getMonthKey } from '../utils/format.js'
+import { formatRupiah } from '../utils/format.js'
+import { useClock } from '../composables/useClock.js'
 
 const props = defineProps({
   budgets: { type: Array, default: () => [] },
@@ -10,9 +11,9 @@ const props = defineProps({
   expenseBreakdown: { type: Array, default: () => [] }
 })
 
-const emit = defineEmits(['upsert'])
+const emit = defineEmits(['upsert', 'delete'])
 
-const currentMonth = getMonthKey()
+const { currentMonthKey } = useClock()
 const showForm = ref(false)
 const categoryId = ref('')
 const limitAmount = ref(0)
@@ -34,7 +35,7 @@ const spentByCategory = computed(() => {
 
 const currentBudgets = computed(() =>
   props.budgets
-    .filter((b) => b.month_key === currentMonth)
+    .filter((b) => b.month_key === currentMonthKey.value)
     .map((b) => {
       const spent = spentByCategory.value.get(b.category_id) || 0
       const pct = Math.min(100, Math.round((spent / b.limit_amount) * 100))
@@ -56,12 +57,19 @@ const openForm = () => {
   showForm.value = true
 }
 
+const openEdit = (budget) => {
+  categoryId.value = budget.category_id
+  limitAmount.value = budget.limit_amount
+  errorMsg.value = ''
+  showForm.value = true
+}
+
 const handleSave = () => {
   errorMsg.value = ''
   emit('upsert', {
     payload: {
       category_id: categoryId.value,
-      month_key: currentMonth,
+      month_key: currentMonthKey.value,
       limit_amount: limitAmount.value
     },
     onDone: () => {
@@ -78,7 +86,7 @@ const handleSave = () => {
   <div class="space-y-4">
     <div class="flex items-center justify-between">
       <div>
-        <h2 class="text-base font-bold text-slate-900">Anggaran Bulan {{ currentMonth }}</h2>
+        <h2 class="text-base font-bold text-slate-900">Anggaran Bulan {{ currentMonthKey }}</h2>
         <p class="text-xs text-slate-600">Pantau batas pengeluaran per kategori</p>
       </div>
       <button
@@ -145,16 +153,36 @@ const handleSave = () => {
       <article
         v-for="b in currentBudgets"
         :key="b.id"
-        class="bg-white border border-sky-100 rounded-2xl p-4 space-y-2"
+        class="bg-white border border-sky-100 rounded-2xl p-4 space-y-2.5"
       >
-        <div class="flex items-center justify-between text-xs">
-          <h3 class="font-bold text-slate-900">{{ b.categoryName }}</h3>
-          <span
-            class="font-semibold tabular-nums"
-            :class="b.isOver ? 'text-rose-700' : b.isWarning ? 'text-amber-700' : 'text-sky-800'"
-          >
-            {{ formatRupiah(b.spent) }} / {{ formatRupiah(b.limit_amount) }}
-          </span>
+        <div class="flex items-start justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <h3 class="font-bold text-slate-900 break-words">{{ b.categoryName }}</h3>
+            <span
+              class="font-semibold tabular-nums"
+              :class="b.isOver ? 'text-rose-700' : b.isWarning ? 'text-amber-700' : 'text-sky-800'"
+            >
+              {{ formatRupiah(b.spent) }} / {{ formatRupiah(b.limit_amount) }}
+            </span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              class="min-h-9 min-w-9 rounded-lg text-slate-600 hover:bg-sky-50 flex items-center justify-center"
+              :aria-label="`Edit anggaran ${b.categoryName}`"
+              @click="openEdit(b)"
+            >
+              <Pencil class="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="min-h-9 min-w-9 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
+              :aria-label="`Hapus anggaran ${b.categoryName}`"
+              @click="emit('delete', b.id)"
+            >
+              <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
         <div class="w-full h-2.5 rounded-full bg-sky-50 overflow-hidden">
           <div

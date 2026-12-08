@@ -8,7 +8,9 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ArrowLeftRight,
-  SlidersHorizontal
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronUp
 } from '@lucide/vue'
 import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
 
@@ -33,6 +35,19 @@ const filterStartDate = ref('')
 const filterEndDate = ref('')
 const visibleLimit = ref(30)
 const confirmDeleteTx = ref(null)
+const expandedTxIds = ref(new Set())
+
+const toggleExpand = (id) => {
+  const next = new Set(expandedTxIds.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  expandedTxIds.value = next
+}
+
+const canExpand = (tx) => {
+  const txItems = itemsByTx.value.get(tx.id) || []
+  return txItems.length > 1 || Boolean(tx.note) || tx.type === 'transfer'
+}
 
 watch(
   () => props.presetFilter,
@@ -264,47 +279,91 @@ const confirmDelete = () => {
       </p>
     </div>
 
-    <div v-else class="space-y-2">
+    <div v-else class="space-y-2.5">
       <article
         v-for="tx in visibleTransactions"
         :key="tx.id"
-        class="bg-white border border-sky-100 rounded-2xl p-3.5 flex items-center justify-between gap-3"
+        class="bg-white border border-sky-100 rounded-2xl p-4 space-y-2.5"
       >
-        <div class="flex items-center gap-3 min-w-0">
-          <div
-            class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-            :class="
-              tx.type === 'income'
-                ? 'bg-emerald-50 text-emerald-700'
-                : tx.type === 'expense'
-                  ? 'bg-rose-50 text-rose-700'
-                  : tx.type === 'transfer'
-                    ? 'bg-sky-50 text-sky-700'
-                    : 'bg-amber-50 text-amber-700'
-            "
-            aria-hidden="true"
-          >
-            <ArrowDownLeft v-if="tx.type === 'income'" class="w-5 h-5" />
-            <ArrowUpRight v-else-if="tx.type === 'expense'" class="w-5 h-5" />
-            <ArrowLeftRight v-else-if="tx.type === 'transfer'" class="w-5 h-5" />
-            <SlidersHorizontal v-else class="w-5 h-5" />
+        <div class="flex items-start justify-between gap-2.5">
+          <div class="flex items-start gap-3 min-w-0 flex-1">
+            <div
+              class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+              :class="
+                tx.type === 'income'
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : tx.type === 'expense'
+                    ? 'bg-rose-50 text-rose-700'
+                    : tx.type === 'transfer'
+                      ? 'bg-sky-50 text-sky-700'
+                      : 'bg-amber-50 text-amber-700'
+              "
+              aria-hidden="true"
+            >
+              <ArrowDownLeft v-if="tx.type === 'income'" class="w-5 h-5" />
+              <ArrowUpRight v-else-if="tx.type === 'expense'" class="w-5 h-5" />
+              <ArrowLeftRight v-else-if="tx.type === 'transfer'" class="w-5 h-5" />
+              <SlidersHorizontal v-else class="w-5 h-5" />
+            </div>
+
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <h3 class="text-sm font-bold text-slate-900 leading-snug break-words">
+                {{ tx.title }}
+              </h3>
+              <p class="text-[11px] text-slate-600 leading-relaxed">
+                {{ formatTanggalSingkat(tx.transaction_date) }} • {{ getCategorySummary(tx) }}
+                <template v-if="tx.merchant_id && merchantsMap.get(tx.merchant_id)">
+                  • {{ merchantsMap.get(tx.merchant_id).name }}
+                </template>
+              </p>
+            </div>
           </div>
 
-          <div class="min-w-0">
-            <h3 class="text-sm font-semibold text-slate-900 truncate">{{ tx.title }}</h3>
-            <p class="text-[11px] text-slate-600 truncate">
-              {{ formatTanggalSingkat(tx.transaction_date) }} • {{ getCategorySummary(tx) }}
-              <template v-if="tx.merchant_id && merchantsMap.get(tx.merchant_id)">
-                • {{ merchantsMap.get(tx.merchant_id).name }}
-              </template>
-            </p>
-          </div>
+          <button
+            v-if="canExpand(tx)"
+            type="button"
+            class="min-h-10 min-w-10 -mr-1 rounded-xl text-slate-500 hover:bg-sky-50 hover:text-sky-700 flex items-center justify-center shrink-0"
+            :aria-expanded="expandedTxIds.has(tx.id)"
+            :aria-label="`Rincian transaksi ${tx.title}`"
+            @click="toggleExpand(tx.id)"
+          >
+            <ChevronUp v-if="expandedTxIds.has(tx.id)" class="w-4 h-4" aria-hidden="true" />
+            <ChevronDown v-else class="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-          <div class="text-right mr-1">
+        <!-- Expandable Multi-Item / Transfer / Note Detail -->
+        <div
+          v-if="expandedTxIds.has(tx.id)"
+          class="p-3 rounded-xl bg-sky-50/60 border border-sky-100 space-y-1.5 text-xs"
+        >
+          <div
+            v-for="item in itemsByTx.get(tx.id) || []"
+            :key="item.id"
+            class="flex items-center justify-between gap-2"
+          >
+            <div class="min-w-0">
+              <p class="font-medium text-slate-800 break-words">{{ item.description }}</p>
+              <p class="text-[10px] text-slate-500">
+                {{ categoriesMap.get(item.category_id)?.name || '-' }}
+              </p>
+            </div>
+            <span class="font-semibold tabular-nums text-slate-800 shrink-0">
+              {{ formatRupiah(item.amount) }}
+            </span>
+          </div>
+          <p v-if="tx.type === 'transfer'" class="text-[11px] text-sky-800 font-medium">
+            Rute: {{ getCategorySummary(tx) }}
+          </p>
+          <p v-if="tx.note" class="text-[11px] text-slate-600 italic">
+            Catatan: {{ tx.note }}
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-sky-50">
+          <div class="min-w-0">
             <p
-              class="text-sm font-bold tabular-nums"
+              class="text-base font-bold tabular-nums"
               :class="
                 tx.type === 'income'
                   ? 'text-emerald-700'
@@ -323,29 +382,32 @@ const confirmDelete = () => {
                     : formatRupiah(tx.total_amount, { withSign: tx.type === 'adjustment' })
               }}
             </p>
-            <p v-if="tx.account_id" class="text-[10px] text-slate-500">
+            <p v-if="tx.account_id" class="text-[11px] text-slate-500 truncate">
               {{ accountsMap.get(tx.account_id)?.name }}
             </p>
           </div>
 
-          <button
+          <div
             v-if="tx.type !== 'adjustment' && tx.source_type !== 'debt'"
-            type="button"
-            class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-sky-50 hover:text-sky-700 flex items-center justify-center"
-            :aria-label="`Edit transaksi ${tx.title}`"
-            @click="emit('edit', { transaction: tx, items: itemsByTx.get(tx.id) || [] })"
+            class="flex items-center gap-1 shrink-0"
           >
-            <Pencil class="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button
-            v-if="tx.type !== 'adjustment' && tx.source_type !== 'debt'"
-            type="button"
-            class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
-            :aria-label="`Hapus transaksi ${tx.title}`"
-            @click="confirmDeleteTx = tx"
-          >
-            <Trash2 class="w-4 h-4" aria-hidden="true" />
-          </button>
+            <button
+              type="button"
+              class="min-h-10 min-w-10 rounded-xl text-slate-600 hover:bg-sky-50 hover:text-sky-700 flex items-center justify-center"
+              :aria-label="`Edit transaksi ${tx.title}`"
+              @click="emit('edit', { transaction: tx, items: itemsByTx.get(tx.id) || [] })"
+            >
+              <Pencil class="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
+              :aria-label="`Hapus transaksi ${tx.title}`"
+              @click="confirmDeleteTx = tx"
+            >
+              <Trash2 class="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </article>
 

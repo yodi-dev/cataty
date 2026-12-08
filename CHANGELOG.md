@@ -9,6 +9,17 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.0] - 2026-12-09
+
+### Added
+- **Audit Batch 2 — Tanggal Dinamis, UX Mobile iPhone 8 & Kelengkapan CRUD:**
+  - Composable [src/composables/useClock.js](src/composables/useClock.js) serta helper `getMonthEndDate` dan `formatBulanSingkat` di [src/utils/format.js](src/utils/format.js) agar tanggal aktif & akhir bulan selalu akurat lintas hari/bulan termasuk Februari/tahun kabisat.
+  - CRUD lengkap di [src/composables/useCatatyDB.js](src/composables/useCatatyDB.js): `updateCategory`, `updateMerchant`, `deleteBudget`, `updateRecurring`, `deleteRecurring`, `deleteReceivable`, dan `deleteDebt` (menghapus riwayat cicilan & soft-delete transaksi bunga terkait secara atomik).
+  - Rincian item yang dapat diperluas (expandable) untuk transaksi multi-item, transfer, dan catatan di [src/components/TransactionHistoryView.vue](src/components/TransactionHistoryView.vue) dengan layout kartu 2 baris.
+  - Riwayat cicilan (*expandable*) dan hapus catatan di [src/components/DebtsView.vue](src/components/DebtsView.vue) serta [src/components/ReceivablesView.vue](src/components/ReceivablesView.vue).
+  - Pengelompokan hierarkis subkategori di bawah induknya, edit kategori, serta daftar arsip (*Aktifkan*) di [src/components/CategoriesView.vue](src/components/CategoriesView.vue) dan [src/components/MerchantsView.vue](src/components/MerchantsView.vue).
+  - Edit & hapus anggaran di [src/components/BudgetsView.vue](src/components/BudgetsView.vue), edit & hapus jadwal di [src/components/RecurringView.vue](src/components/RecurringView.vue), serta kartu ringkasan non-truncate & grafik tren 6 bulan yang bisa di-tap di [src/components/ReportsView.vue](src/components/ReportsView.vue).
+
 ## [1.1.0] - 2026-12-09
 
 ### Fixed

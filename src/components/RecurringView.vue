@@ -1,8 +1,9 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { Plus, Repeat, Check, Pause, Play } from '@lucide/vue'
+import { Plus, Repeat, Check, Pause, Play, Pencil, Trash2 } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
-import { formatRupiah, formatTanggalSingkat, getJakartaDateInput } from '../utils/format.js'
+import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
+import { useClock } from '../composables/useClock.js'
 
 const props = defineProps({
   recurringList: { type: Array, default: () => [] },
@@ -10,9 +11,12 @@ const props = defineProps({
   categories: { type: Array, default: () => [] }
 })
 
-const emit = defineEmits(['create', 'confirm', 'toggle'])
+const emit = defineEmits(['create', 'update', 'delete', 'confirm', 'toggle'])
 
+const { todayDate } = useClock()
 const showForm = ref(false)
+const editingRec = ref(null)
+const confirmDeleteRec = ref(null)
 const title = ref('')
 const txType = ref('expense')
 const amount = ref(0)
@@ -21,14 +25,19 @@ const fromAccountId = ref('')
 const toAccountId = ref('')
 const categoryId = ref('')
 const frequency = ref('monthly')
-const nextDueDate = ref(getJakartaDateInput().slice(0, 10))
+const nextDueDate = ref(todayDate.value)
 const errorMsg = ref('')
+
+const frequencyLabels = {
+  weekly: 'Mingguan',
+  monthly: 'Bulanan',
+  yearly: 'Tahunan'
+}
 
 const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
 const categoriesByType = computed(() =>
   props.categories.filter((c) => c.type === txType.value && c.is_active)
 )
-const todayDate = getJakartaDateInput().slice(0, 10)
 
 watch(txType, (nextType) => {
   if (nextType === 'transfer') return
@@ -39,6 +48,7 @@ watch(txType, (nextType) => {
 })
 
 const openCreate = () => {
+  editingRec.value = null
   title.value = ''
   txType.value = 'expense'
   amount.value = 0
@@ -47,32 +57,58 @@ const openCreate = () => {
   toAccountId.value = activeAccounts.value[1]?.id || activeAccounts.value[0]?.id || ''
   categoryId.value = categoriesByType.value[0]?.id || ''
   frequency.value = 'monthly'
-  nextDueDate.value = todayDate
+  nextDueDate.value = todayDate.value
+  errorMsg.value = ''
+  showForm.value = true
+}
+
+const openEdit = (rec) => {
+  editingRec.value = rec
+  title.value = rec.title
+  txType.value = rec.type
+  amount.value = rec.amount
+  accountId.value = rec.account_id || activeAccounts.value[0]?.id || ''
+  fromAccountId.value = rec.from_account_id || activeAccounts.value[0]?.id || ''
+  toAccountId.value = rec.to_account_id || activeAccounts.value[1]?.id || activeAccounts.value[0]?.id || ''
+  categoryId.value = rec.category_id || ''
+  frequency.value = rec.frequency || 'monthly'
+  nextDueDate.value = rec.next_due_date || todayDate.value
   errorMsg.value = ''
   showForm.value = true
 }
 
 const handleSave = () => {
   errorMsg.value = ''
-  emit('create', {
-    payload: {
-      title: title.value,
-      type: txType.value,
-      amount: amount.value,
-      account_id: txType.value === 'transfer' ? null : accountId.value,
-      from_account_id: txType.value === 'transfer' ? fromAccountId.value : null,
-      to_account_id: txType.value === 'transfer' ? toAccountId.value : null,
-      category_id: txType.value === 'transfer' ? null : categoryId.value,
-      frequency: frequency.value,
-      next_due_date: nextDueDate.value
-    },
-    onDone: () => {
-      showForm.value = false
-    },
-    onError: (err) => {
-      errorMsg.value = err?.message || 'Gagal membuat jadwal berulang.'
-    }
-  })
+  const payload = {
+    title: title.value,
+    type: txType.value,
+    amount: amount.value,
+    account_id: txType.value === 'transfer' ? null : accountId.value,
+    from_account_id: txType.value === 'transfer' ? fromAccountId.value : null,
+    to_account_id: txType.value === 'transfer' ? toAccountId.value : null,
+    category_id: txType.value === 'transfer' ? null : categoryId.value,
+    frequency: frequency.value,
+    next_due_date: nextDueDate.value
+  }
+  const onDone = () => {
+    showForm.value = false
+    editingRec.value = null
+  }
+  const onError = (err) => {
+    errorMsg.value = err?.message || 'Gagal menyimpan jadwal berulang.'
+  }
+
+  if (editingRec.value) {
+    emit('update', { id: editingRec.value.id, payload, onDone, onError })
+  } else {
+    emit('create', { payload, onDone, onError })
+  }
+}
+
+const handleConfirmDelete = () => {
+  if (!confirmDeleteRec.value) return
+  emit('delete', confirmDeleteRec.value.id)
+  confirmDeleteRec.value = null
 }
 </script>
 
@@ -98,6 +134,9 @@ const handleSave = () => {
       class="bg-white border border-sky-200 rounded-2xl p-4 space-y-3"
       @submit.prevent="handleSave"
     >
+      <h3 class="text-sm font-bold text-slate-900">
+        {{ editingRec ? 'Edit Jadwal Berulang' : 'Jadwal Berulang Baru' }}
+      </h3>
       <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-rose-50 text-xs text-rose-700">
         {{ errorMsg }}
       </div>
@@ -207,49 +246,118 @@ const handleSave = () => {
       Belum ada jadwal transaksi berulang.
     </div>
 
-    <div v-else class="space-y-2">
+    <div v-else class="space-y-2.5">
       <article
         v-for="rec in recurringList"
         :key="rec.id"
-        class="bg-white border border-sky-100 rounded-2xl p-4 flex items-center justify-between gap-3"
+        class="bg-white border border-sky-100 rounded-2xl p-4 space-y-2.5"
       >
-        <div class="min-w-0 space-y-0.5">
-          <div class="flex items-center gap-2">
-            <Repeat class="w-3.5 h-3.5 text-sky-700 shrink-0" aria-hidden="true" />
-            <h3 class="text-sm font-bold text-slate-900 truncate">{{ rec.title }}</h3>
+        <div class="space-y-1.5">
+          <div class="flex items-start gap-2">
+            <Repeat class="w-4 h-4 text-sky-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <h3 class="text-sm font-bold text-slate-900 leading-snug break-words">
+              {{ rec.title }}
+            </h3>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-800">
+              {{ frequencyLabels[rec.frequency] || rec.frequency }}
+            </span>
             <span
               v-if="rec.is_active && rec.next_due_date <= todayDate"
               class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700"
             >
               Jatuh Tempo
             </span>
+            <span
+              v-if="!rec.is_active"
+              class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600"
+            >
+              Dijeda
+            </span>
           </div>
-          <p class="text-xs text-slate-600 tabular-nums">
-            {{ formatRupiah(rec.amount) }} • Berikutnya: {{ formatTanggalSingkat(rec.next_due_date) }}
-          </p>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button
-            v-if="rec.is_active"
-            type="button"
-            class="min-h-10 px-3 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center gap-1"
-            @click="emit('confirm', rec.id)"
-          >
-            <Check class="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Catat</span>
-          </button>
-          <button
-            type="button"
-            class="min-h-10 min-w-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"
-            :aria-label="rec.is_active ? 'Jeda jadwal' : 'Aktifkan jadwal'"
-            @click="emit('toggle', { id: rec.id, isActive: !rec.is_active })"
-          >
-            <Pause v-if="rec.is_active" class="w-4 h-4" aria-hidden="true" />
-            <Play v-else class="w-4 h-4" aria-hidden="true" />
-          </button>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-sky-50">
+          <div class="min-w-0">
+            <p class="text-base font-bold tabular-nums text-slate-900">
+              {{ formatRupiah(rec.amount) }}
+            </p>
+            <p class="text-[11px] text-slate-500">
+              Berikutnya: {{ formatTanggalSingkat(rec.next_due_date) }}
+            </p>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button
+              v-if="rec.is_active"
+              type="button"
+              class="min-h-10 px-3 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center gap-1"
+              @click="emit('confirm', rec.id)"
+            >
+              <Check class="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Catat</span>
+            </button>
+            <button
+              type="button"
+              class="min-h-10 min-w-10 rounded-xl text-slate-600 hover:bg-sky-50 flex items-center justify-center"
+              :aria-label="`Edit jadwal ${rec.title}`"
+              @click="openEdit(rec)"
+            >
+              <Pencil class="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="min-h-10 min-w-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"
+              :aria-label="rec.is_active ? 'Jeda jadwal' : 'Aktifkan jadwal'"
+              @click="emit('toggle', { id: rec.id, isActive: !rec.is_active })"
+            >
+              <Pause v-if="rec.is_active" class="w-4 h-4" aria-hidden="true" />
+              <Play v-else class="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
+              :aria-label="`Hapus jadwal ${rec.title}`"
+              @click="confirmDeleteRec = rec"
+            >
+              <Trash2 class="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </article>
+    </div>
+
+    <!-- Confirm Delete Recurring -->
+    <div
+      v-if="confirmDeleteRec"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Konfirmasi hapus jadwal berulang"
+    >
+      <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
+        <h3 class="text-base font-bold text-slate-900">Hapus Jadwal Berulang?</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Jadwal <strong>{{ confirmDeleteRec.title }}</strong> akan dihapus. Transaksi yang sudah tercatat sebelumnya tetap aman.
+        </p>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+            @click="confirmDeleteRec = null"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-rose-700 text-white text-xs font-semibold"
+            @click="handleConfirmDelete"
+          >
+            Ya, Hapus
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>

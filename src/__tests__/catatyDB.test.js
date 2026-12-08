@@ -339,4 +339,80 @@ describe('CatatyDB Integration & Atomic Operations', () => {
       })
     ).rejects.toThrow(LedgerValidationError)
   })
+
+  it('Batch 2 Audit: CRUD lengkap kategori, merchant, budget, recurring, serta hapus utang/piutang secara atomik', async () => {
+    const mainAcc = store.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const foodCat = store.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+
+    // Update category & protect system category
+    const customCat = await store.createCategory({ name: 'Jajan', type: 'expense' })
+    const renamedCat = await store.updateCategory(customCat.id, { name: 'Jajan Sore' })
+    expect(renamedCat.name).toBe('Jajan Sore')
+
+    const uncat = store.categories.value.find((c) => c.system_key === 'uncategorized')
+    await expect(store.updateCategory(uncat.id, { name: 'Ubah' })).rejects.toThrow(LedgerValidationError)
+
+    // Update merchant
+    const m = await store.createMerchant({ name: 'Warung A' })
+    const m2 = await store.updateMerchant(m.id, { name: 'Warung Baru', is_active: false })
+    expect(m2.name).toBe('Warung Baru')
+    expect(m2.is_active).toBe(false)
+
+    // Delete budget
+    await store.upsertBudget({ category_id: foodCat.id, month_key: '2026-12', limit_amount: 500000 })
+    expect(store.budgets.value).toHaveLength(1)
+    await store.deleteBudget(store.budgets.value[0].id)
+    expect(store.budgets.value).toHaveLength(0)
+
+    // Update & delete recurring
+    const rec = await store.createRecurring({
+      title: 'Kos',
+      type: 'expense',
+      amount: 1000000,
+      account_id: mainAcc.id,
+      category_id: foodCat.id,
+      next_due_date: '2026-12-10'
+    })
+    const updatedRec = await store.updateRecurring(rec.id, {
+      title: 'Kos Baru',
+      type: 'expense',
+      amount: 1200000,
+      account_id: mainAcc.id,
+      category_id: foodCat.id,
+      frequency: 'monthly',
+      next_due_date: '2026-12-15'
+    })
+    expect(updatedRec.amount).toBe(1200000)
+    await store.deleteRecurring(rec.id)
+    expect(store.recurringTransactions.value).toHaveLength(0)
+
+    // Delete receivable restores balance
+    const recv = await store.createReceivable({
+      person_name: 'Raka',
+      account_id: mainAcc.id,
+      principal_amount: 100000
+    })
+    expect(store.accountBalances.value.get(mainAcc.id)).toBe(-100000)
+    await store.deleteReceivable(recv.id)
+    expect(store.accountBalances.value.get(mainAcc.id)).toBe(0)
+
+    // Delete debt restores balance and soft-deletes interest expense
+    const debt = await store.createDebt({
+      lender_name: 'Bank X',
+      account_id: mainAcc.id,
+      principal_amount: 200000
+    })
+    await store.recordDebtPayment({
+      debt_id: debt.id,
+      account_id: mainAcc.id,
+      principal_paid: 50000,
+      interest_paid: 10000
+    })
+    expect(store.accountBalances.value.get(mainAcc.id)).toBe(140000)
+    await store.deleteDebt(debt.id)
+    expect(store.accountBalances.value.get(mainAcc.id)).toBe(0)
+    expect(store.currentMonthSummary.value.periodExpense).toBe(0)
+  })
 })

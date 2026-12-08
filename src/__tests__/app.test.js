@@ -5,6 +5,8 @@ import App from '../App.vue'
 import AccountsView from '../components/AccountsView.vue'
 import DebtsView from '../components/DebtsView.vue'
 import ReconcileModal from '../components/ReconcileModal.vue'
+import CategoriesView from '../components/CategoriesView.vue'
+import TransactionHistoryView from '../components/TransactionHistoryView.vue'
 
 describe('Cataty App Shell & Fase 2 Flows', () => {
   it('merender identitas Cataty, Available Balance, dan navigasi utama', () => {
@@ -93,5 +95,60 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
       account_id: 'a1',
       actual_balance: 0
     })
+  })
+
+  it('CategoriesView mengelompokkan subkategori di bawah induknya dan menampilkan bagian Diarsipkan', () => {
+    const categories = [
+      { id: 'c1', name: 'Makan & Minum', type: 'expense', parent_id: null, is_system: true, is_active: true },
+      { id: 'c2', name: 'Transportasi', type: 'expense', parent_id: null, is_system: true, is_active: true },
+      { id: 'c3', name: 'Kopi', type: 'expense', parent_id: 'c1', is_system: false, is_active: true },
+      { id: 'c4', name: 'Arsip Lama', type: 'expense', parent_id: null, is_system: false, is_active: false }
+    ]
+
+    const wrapper = mount(CategoriesView, { props: { categories } })
+    const text = wrapper.text()
+    expect(text).toContain('Diarsipkan')
+    expect(text).toContain('Arsip Lama')
+    expect(text.indexOf('Kopi')).toBeGreaterThan(text.indexOf('Makan & Minum'))
+    expect(text.indexOf('Kopi')).toBeLessThan(text.indexOf('Transportasi'))
+  })
+
+  it('TransactionHistoryView dapat memperluas detail transaksi multi-item', async () => {
+    const wrapper = mount(TransactionHistoryView, {
+      props: {
+        accounts: [{ id: 'a1', name: 'BCA' }],
+        categories: [
+          { id: 'c1', name: 'Makan & Minum', type: 'expense' },
+          { id: 'c2', name: 'Kebutuhan Rumah', type: 'expense' }
+        ],
+        merchants: [{ id: 'm1', name: 'Mirota' }],
+        transactions: [
+          {
+            id: 'tx1',
+            type: 'expense',
+            title: 'Belanja Bulanan',
+            transaction_date: '2026-12-08T10:00',
+            total_amount: 90000,
+            account_id: 'a1',
+            merchant_id: 'm1',
+            note: 'Stok kos',
+            deleted_at: null
+          }
+        ],
+        transactionItems: [
+          { id: 'i1', transaction_id: 'tx1', description: 'Beras', category_id: 'c1', amount: 65000 },
+          { id: 'i2', transaction_id: 'tx1', description: 'Sabun', category_id: 'c2', amount: 25000 }
+        ]
+      }
+    })
+
+    expect(wrapper.text()).toContain('Multi-item (2)')
+    expect(wrapper.text()).not.toContain('Beras')
+
+    const expandBtn = wrapper.find('button[aria-label="Rincian transaksi Belanja Bulanan"]')
+    await expandBtn.trigger('click')
+    expect(wrapper.text()).toContain('Beras')
+    expect(wrapper.text()).toContain('Sabun')
+    expect(wrapper.text()).toContain('Catatan: Stok kos')
   })
 })

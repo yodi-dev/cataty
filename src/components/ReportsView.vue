@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { ChevronRight } from '@lucide/vue'
-import { formatRupiah, getMonthKey } from '../utils/format.js'
+import { formatRupiah, getMonthEndDate, formatBulanSingkat } from '../utils/format.js'
+import { useClock } from '../composables/useClock.js'
 import {
   computeSummaryMetrics,
   computeCategoryBreakdown,
@@ -20,25 +21,37 @@ const props = defineProps({
   debts: { type: Array, default: () => [] }
 })
 
-const emit = defineEmits(['select-category', 'upsert-budget'])
+const emit = defineEmits(['select-category', 'upsert-budget', 'delete-budget'])
 
+const { currentMonthKey } = useClock()
 const reportTab = ref('summary') // 'summary' | 'budgets'
 const periodPreset = ref('this_month') // 'this_month' | 'last_month' | 'this_year' | 'custom'
 const breakdownType = ref('expense')
 
-const currentMonth = getMonthKey()
-const customStart = ref(`${currentMonth}-01`)
-const customEnd = ref(`${currentMonth}-31`)
+const customStart = ref(`${currentMonthKey.value}-01`)
+const customEnd = ref(getMonthEndDate(currentMonthKey.value))
+const selectedTrendMonth = ref(currentMonthKey.value)
+
+watch(currentMonthKey, (nextKey, prevKey) => {
+  if (customStart.value === `${prevKey}-01`) {
+    customStart.value = `${nextKey}-01`
+    customEnd.value = getMonthEndDate(nextKey)
+  }
+  if (selectedTrendMonth.value === prevKey) {
+    selectedTrendMonth.value = nextKey
+  }
+})
 
 const dateRange = computed(() => {
-  const [y, m] = currentMonth.split('-').map(Number)
+  const activeKey = currentMonthKey.value
+  const [y, m] = activeKey.split('-').map(Number)
   if (periodPreset.value === 'this_month') {
-    return { startDate: `${currentMonth}-01`, endDate: `${currentMonth}-31` }
+    return { startDate: `${activeKey}-01`, endDate: getMonthEndDate(activeKey) }
   }
   if (periodPreset.value === 'last_month') {
     const prev = new Date(Date.UTC(y, m - 2, 1))
     const prevKey = prev.toISOString().slice(0, 7)
-    return { startDate: `${prevKey}-01`, endDate: `${prevKey}-31` }
+    return { startDate: `${prevKey}-01`, endDate: getMonthEndDate(prevKey) }
   }
   if (periodPreset.value === 'this_year') {
     return { startDate: `${y}-01-01`, endDate: `${y}-12-31` }
@@ -79,8 +92,8 @@ const currentMonthExpenseBreakdown = computed(() =>
     transactionItems: props.transactionItems,
     categories: props.categories,
     type: 'expense',
-    startDate: `${currentMonth}-01`,
-    endDate: `${currentMonth}-31`
+    startDate: `${currentMonthKey.value}-01`,
+    endDate: getMonthEndDate(currentMonthKey.value)
   })
 )
 
@@ -88,8 +101,15 @@ const monthlyTrend = computed(() =>
   computeMonthlyTrend({
     transactions: props.transactions,
     months: 6,
-    endMonthKey: currentMonth
+    endMonthKey: currentMonthKey.value
   })
+)
+
+const selectedTrendRow = computed(
+  () =>
+    monthlyTrend.value.find((m) => m.monthKey === selectedTrendMonth.value) ||
+    monthlyTrend.value[monthlyTrend.value.length - 1] ||
+    null
 )
 
 const maxTrendValue = computed(() => {
@@ -165,24 +185,26 @@ const maxTrendValue = computed(() => {
         </div>
       </div>
 
-      <!-- Summary Cards -->
-      <div class="grid grid-cols-3 gap-2">
-        <div class="bg-white border border-sky-100 rounded-2xl p-3">
-          <p class="text-[10px] font-semibold text-slate-500">Pemasukan</p>
-          <p class="text-xs sm:text-sm font-bold tabular-nums text-emerald-700 mt-0.5 truncate">
-            {{ formatRupiah(summary.periodIncome) }}
-          </p>
+      <!-- Summary Cards (2 kolom + 1 penuh agar angka jutaan tidak terpotong di 375px) -->
+      <div class="space-y-2">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
+            <p class="text-[11px] font-semibold text-slate-500">Pemasukan</p>
+            <p class="text-sm font-bold tabular-nums text-emerald-700 mt-0.5">
+              {{ formatRupiah(summary.periodIncome) }}
+            </p>
+          </div>
+          <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
+            <p class="text-[11px] font-semibold text-slate-500">Pengeluaran</p>
+            <p class="text-sm font-bold tabular-nums text-rose-700 mt-0.5">
+              {{ formatRupiah(summary.periodExpense) }}
+            </p>
+          </div>
         </div>
-        <div class="bg-white border border-sky-100 rounded-2xl p-3">
-          <p class="text-[10px] font-semibold text-slate-500">Pengeluaran</p>
-          <p class="text-xs sm:text-sm font-bold tabular-nums text-rose-700 mt-0.5 truncate">
-            {{ formatRupiah(summary.periodExpense) }}
-          </p>
-        </div>
-        <div class="bg-white border border-sky-100 rounded-2xl p-3">
-          <p class="text-[10px] font-semibold text-slate-500">Arus Kas Bersih</p>
+        <div class="bg-white border border-sky-100 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-slate-600">Arus Kas Bersih</p>
           <p
-            class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 truncate"
+            class="text-sm font-bold tabular-nums"
             :class="summary.netCashFlow >= 0 ? 'text-sky-700' : 'text-rose-700'"
           >
             {{ formatRupiah(summary.netCashFlow, { withSign: true }) }}
@@ -277,25 +299,69 @@ const maxTrendValue = computed(() => {
           </div>
         </div>
 
-        <div class="grid grid-cols-6 gap-2 items-end h-32 pt-2">
-          <div
+        <div class="grid grid-cols-6 gap-1.5 items-end h-32 pt-2">
+          <button
             v-for="m in monthlyTrend"
             :key="m.monthKey"
-            class="flex flex-col items-center justify-end h-full gap-1.5"
+            type="button"
+            class="flex flex-col items-center justify-end h-full gap-1.5 p-1 rounded-xl transition-colors"
+            :class="
+              selectedTrendRow?.monthKey === m.monthKey
+                ? 'bg-sky-50 ring-1 ring-sky-200'
+                : 'hover:bg-slate-50'
+            "
+            :aria-label="`Lihat detail tren ${formatBulanSingkat(m.monthKey)} ${m.monthKey.slice(0, 4)}`"
+            @click="selectedTrendMonth = m.monthKey"
           >
             <div class="w-full flex items-end justify-center gap-1 flex-1">
               <div
                 class="w-2.5 rounded-t bg-emerald-500 transition-all"
                 :style="{ height: `${Math.max(4, Math.round((m.income / maxTrendValue) * 100))}%` }"
-                :title="`Masuk: ${formatRupiah(m.income)}`"
               />
               <div
                 class="w-2.5 rounded-t bg-rose-500 transition-all"
                 :style="{ height: `${Math.max(4, Math.round((m.expense / maxTrendValue) * 100))}%` }"
-                :title="`Keluar: ${formatRupiah(m.expense)}`"
               />
             </div>
-            <span class="text-[10px] font-medium text-slate-600">{{ m.monthKey.slice(5) }}</span>
+            <span class="text-[10px] font-semibold text-slate-700">
+              {{ formatBulanSingkat(m.monthKey) }}
+            </span>
+          </button>
+        </div>
+
+        <div
+          v-if="selectedTrendRow"
+          class="p-3 rounded-xl bg-sky-50/70 border border-sky-100 grid grid-cols-3 gap-2 text-[11px]"
+        >
+          <div>
+            <p class="text-slate-500">
+              {{ formatBulanSingkat(selectedTrendRow.monthKey) }} {{ selectedTrendRow.monthKey.slice(0, 4) }}
+            </p>
+            <p class="font-bold text-slate-800">Masuk</p>
+            <p class="font-bold tabular-nums text-emerald-700 truncate">
+              {{ formatRupiah(selectedTrendRow.income) }}
+            </p>
+          </div>
+          <div>
+            <p class="text-slate-500">&nbsp;</p>
+            <p class="font-bold text-slate-800">Keluar</p>
+            <p class="font-bold tabular-nums text-rose-700 truncate">
+              {{ formatRupiah(selectedTrendRow.expense) }}
+            </p>
+          </div>
+          <div>
+            <p class="text-slate-500">&nbsp;</p>
+            <p class="font-bold text-slate-800">Selisih</p>
+            <p
+              class="font-bold tabular-nums truncate"
+              :class="
+                selectedTrendRow.income - selectedTrendRow.expense >= 0
+                  ? 'text-sky-700'
+                  : 'text-rose-700'
+              "
+            >
+              {{ formatRupiah(selectedTrendRow.income - selectedTrendRow.expense, { withSign: true }) }}
+            </p>
           </div>
         </div>
       </section>
@@ -307,6 +373,7 @@ const maxTrendValue = computed(() => {
       :categories="categories"
       :expense-breakdown="currentMonthExpenseBreakdown"
       @upsert="(e) => emit('upsert-budget', e)"
+      @delete="(id) => emit('delete-budget', id)"
     />
   </div>
 </template>

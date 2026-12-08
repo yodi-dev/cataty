@@ -46,6 +46,36 @@ export function getMonthKey(dateStr) {
   return String(dateStr).slice(0, 7)
 }
 
+export function getMonthEndDate(monthKey) {
+  const safeKey = String(monthKey || getMonthKey()).slice(0, 7)
+  const [y, m] = safeKey.split('-').map(Number)
+  if (!y || !m) return `${safeKey}-28`
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return `${safeKey}-${String(lastDay).padStart(2, '0')}`
+}
+
+const BULAN_SINGKAT_ID = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des'
+]
+
+export function formatBulanSingkat(monthKey) {
+  const parts = String(monthKey || '').split('-')
+  const m = Number(parts[1])
+  if (!m || m < 1 || m > 12) return String(monthKey || '')
+  return BULAN_SINGKAT_ID[m - 1]
+}
+
 export function formatTanggalSingkat(dateStr) {
   if (!dateStr) return '-'
   const date = new Date(dateStr)
