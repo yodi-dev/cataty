@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.7] - 2026-12-09
+
+### Changed
+- **Transisi Halus Ala Native PWA & Feedback Taktil (`110–220ms`):**
+  - Menambahkan token motion (`--ease-enter`, `--ease-exit`), *tactile tap feedback* halus pada tombol (`scale(0.98)` saat ditekan dan `-webkit-tap-highlight-color: transparent`), serta kelas transisi GPU (`transform` & `opacity`) di [style.css](file:///d:/web/cataty/src/style.css) dengan dukungan penuh `prefers-reduced-motion`.
+  - Menambahkan transisi perpindahan tab/sub-halaman (`page-fade`, `mode="out-in"`) beserta auto scroll-to-top saat berpindah halaman dan animasi toast (`toast-pop`) di [App.vue](file:///d:/web/cataty/src/App.vue).
+  - Menambahkan animasi modal/bottom-sheet (`sheet-modal`) pada [TransactionFormModal.vue](file:///d:/web/cataty/src/components/TransactionFormModal.vue), [ReconcileModal.vue](file:///d:/web/cataty/src/components/ReconcileModal.vue), dan dialog konfirmasi di [BackupSettingsView.vue](file:///d:/web/cataty/src/components/BackupSettingsView.vue), serta animasi buka-tutup panel (`collapse-fade`) di panel filter [TransactionHistoryView.vue](file:///d:/web/cataty/src/components/TransactionHistoryView.vue) dan `Opsi Lanjutan`.
+
 ## [1.2.6] - 2026-12-09
 
 ### Changed

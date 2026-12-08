@@ -12,6 +12,8 @@
 :root {
   color-scheme: light;
   accent-color: var(--color-sky-bold, #0369a1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
 html {
@@ -30,11 +32,30 @@ body {
 
 @layer base {
   button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
   a,
   select,
   input,
   textarea {
     touch-action: manipulation;
+  }
+
+  button:not(:disabled) {
+    transition:
+      transform 100ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      opacity 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.98);
   }
 
   select:not([multiple]):not([size]) {
@@ -135,6 +156,119 @@ select:not([multiple]):not([size]) {
   }
 }
 
+/* Page & Sub-view Transitions */
+.page-fade-enter-active {
+  transition:
+    opacity 190ms var(--ease-enter),
+    transform 190ms var(--ease-enter);
+}
+
+.page-fade-leave-active {
+  transition:
+    opacity 110ms var(--ease-exit),
+    transform 110ms var(--ease-exit);
+}
+
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* Modal & Bottom-Sheet Transitions */
+.sheet-modal-enter-active {
+  transition: opacity 220ms var(--ease-enter);
+}
+
+.sheet-modal-leave-active {
+  transition: opacity 150ms var(--ease-exit);
+}
+
+.sheet-modal-enter-active .modal-panel {
+  transition:
+    transform 220ms var(--ease-enter),
+    opacity 220ms var(--ease-enter);
+}
+
+.sheet-modal-leave-active .modal-panel {
+  transition:
+    transform 150ms var(--ease-exit),
+    opacity 150ms var(--ease-exit);
+}
+
+.sheet-modal-enter-from,
+.sheet-modal-leave-to {
+  opacity: 0;
+}
+
+.sheet-modal-enter-from .modal-panel {
+  opacity: 0.7;
+  transform: translateY(24px);
+}
+
+.sheet-modal-leave-to .modal-panel {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+@media (min-width: 640px) {
+  .sheet-modal-enter-from .modal-panel {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+
+  .sheet-modal-leave-to .modal-panel {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+/* Toast Notification Transition */
+.toast-pop-enter-active {
+  transition:
+    opacity 200ms var(--ease-enter),
+    transform 200ms var(--ease-enter);
+}
+
+.toast-pop-leave-active {
+  transition:
+    opacity 140ms var(--ease-exit),
+    transform 140ms var(--ease-exit);
+}
+
+.toast-pop-enter-from {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.96);
+}
+
+.toast-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.97);
+}
+
+/* Expandable Panel Transition */
+.collapse-fade-enter-active {
+  transition:
+    opacity 170ms var(--ease-enter),
+    transform 170ms var(--ease-enter);
+}
+
+.collapse-fade-leave-active {
+  transition:
+    opacity 110ms var(--ease-exit),
+    transform 110ms var(--ease-exit);
+}
+
+.collapse-fade-enter-from,
+.collapse-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -143,5 +277,9 @@ select:not([multiple]):not([size]) {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  button:not(:disabled):active {
+    transform: none !important;
   }
 }

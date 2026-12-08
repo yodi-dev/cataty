@@ -270,17 +270,18 @@ const handleSubmit = () => {
 </script>
 
 <template>
-  <div
-    v-if="open"
-    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-xs"
-    role="dialog"
-    aria-modal="true"
-    :aria-label="editTransaction ? 'Edit Transaksi' : 'Catat Transaksi Baru'"
-    @click.self="emit('close')"
-  >
+  <Transition name="sheet-modal">
     <div
-      class="w-full sm:max-w-lg max-h-[92dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden"
+      v-if="open"
+      class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="editTransaction ? 'Edit Transaksi' : 'Catat Transaksi Baru'"
+      @click.self="emit('close')"
     >
+      <div
+        class="modal-panel w-full sm:max-w-lg max-h-[92dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden"
+      >
       <!-- Modal Header -->
       <div class="px-5 py-4 border-b border-sky-100 flex items-center justify-between bg-sky-50/60">
         <h2 class="text-base font-bold text-slate-900">
@@ -594,6 +595,7 @@ const handleSubmit = () => {
           </button>
         </div>
       </form>
+      </div>
     </div>
-  </div>
+  </Transition>
 </template>

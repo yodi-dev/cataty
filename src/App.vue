@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import {
   Cloud,
   Home,
@@ -92,6 +92,16 @@ const recentTransactions = computed(() =>
     .sort((a, b) => String(b.transaction_date).localeCompare(String(a.transaction_date)))
     .slice(0, 6)
 )
+
+const activeViewKey = computed(() =>
+  activeTab.value === 'lainnya' ? `lainnya-${moreSubView.value}` : activeTab.value
+)
+
+watch(activeViewKey, () => {
+  if (typeof window !== 'undefined' && window.scrollY > 16) {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+})
 
 const switchTab = (tabId) => {
   activeTab.value = tabId
@@ -430,16 +440,18 @@ const syncStatusLabel = computed(() => {
 <template>
   <div class="min-h-dvh flex flex-col">
     <!-- Toast Notification -->
-    <div
-      v-if="toastMessage"
-      role="status"
-      aria-live="polite"
-      class="fixed top-16 inset-x-0 z-50 flex justify-center px-4 pointer-events-none"
-    >
-      <div class="px-4 py-2.5 rounded-xl bg-sky-900 text-white text-xs font-semibold shadow-lg">
-        {{ toastMessage }}
+    <Transition name="toast-pop">
+      <div
+        v-if="toastMessage"
+        role="status"
+        aria-live="polite"
+        class="fixed top-16 inset-x-0 z-50 flex justify-center px-4 pointer-events-none"
+      >
+        <div class="px-4 py-2.5 rounded-xl bg-sky-900 text-white text-xs font-semibold shadow-lg">
+          {{ toastMessage }}
+        </div>
       </div>
-    </div>
+    </Transition>
 
     <!-- Top App Bar -->
     <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-sky-100">
@@ -486,8 +498,10 @@ const syncStatusLabel = computed(() => {
 
     <!-- Main Content -->
     <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 pb-28 space-y-4">
-      <!-- BERANDA -->
-      <template v-if="activeTab === 'beranda'">
+      <Transition name="page-fade" mode="out-in">
+        <div :key="activeViewKey" class="space-y-4">
+          <!-- BERANDA -->
+          <template v-if="activeTab === 'beranda'">
         <!-- Hero Available Balance Card -->
         <section
           aria-label="Ringkasan Saldo"
@@ -918,6 +932,8 @@ const syncStatusLabel = computed(() => {
           @toast="showToast"
         />
       </template>
+        </div>
+      </Transition>
 
       <footer class="pt-4 pb-2 text-center text-[11px] text-slate-500 space-y-0.5">
         <p class="font-medium text-slate-600 tabular-nums">Cataty v{{ appVersion }}</p>

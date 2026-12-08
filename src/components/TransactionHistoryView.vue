@@ -209,7 +209,8 @@ const confirmDelete = () => {
       </div>
 
       <!-- Expanded Filter Panel -->
-      <div v-if="showFilters" class="pt-2 border-t border-sky-100 space-y-2.5">
+      <Transition name="collapse-fade">
+        <div v-if="showFilters" class="pt-2 border-t border-sky-100 space-y-2.5">
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <select
             v-model="filterType"
@@ -277,6 +278,7 @@ const confirmDelete = () => {
           </button>
         </div>
       </div>
+      </Transition>
     </div>
 
     <!-- Transaction List -->

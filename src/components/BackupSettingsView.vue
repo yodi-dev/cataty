@@ -345,10 +345,11 @@ const confirmImportJson = () => {
               />
             </button>
 
-            <div
-              v-if="showAdvanced"
-              class="mt-2.5 p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3"
-            >
+            <Transition name="collapse-fade">
+              <div
+                v-if="showAdvanced"
+                class="mt-2.5 p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3"
+              >
               <div class="space-y-1.5">
                 <button
                   type="button"
@@ -415,6 +416,7 @@ const confirmImportJson = () => {
                 </div>
               </div>
             </div>
+            </Transition>
           </div>
         </template>
       </template>
@@ -463,15 +465,16 @@ const confirmImportJson = () => {
     </section>
 
     <!-- Sync Conflict Choice Modal -->
-    <div
-      v-if="showSyncChoiceModal"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Pilihan sinkronisasi Google Drive"
-      @click.self="showSyncChoiceModal = false"
-    >
-      <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
+    <Transition name="sheet-modal">
+      <div
+        v-if="showSyncChoiceModal"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pilihan sinkronisasi Google Drive"
+        @click.self="showSyncChoiceModal = false"
+      >
+        <div class="modal-panel w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
         <div class="flex items-start gap-2.5">
           <AlertTriangle class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
           <div class="space-y-1">
@@ -510,18 +513,20 @@ const confirmImportJson = () => {
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </Transition>
 
     <!-- Confirm Restore Drive -->
-    <div
-      v-if="confirmRestoreDrive"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Konfirmasi pulihkan data Google Drive"
-      @click.self="confirmRestoreDrive = false"
-    >
-      <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
+    <Transition name="sheet-modal">
+      <div
+        v-if="confirmRestoreDrive"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Konfirmasi pulihkan data Google Drive"
+        @click.self="confirmRestoreDrive = false"
+      >
+        <div class="modal-panel w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
         <h3 class="text-base font-bold text-slate-900">Pulihkan dari Google Drive?</h3>
         <p class="text-xs text-slate-600 leading-relaxed">
           Seluruh data lokal saat ini akan diganti dengan data dari file
@@ -544,18 +549,20 @@ const confirmImportJson = () => {
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </Transition>
 
     <!-- Confirm Force Overwrite Drive -->
-    <div
-      v-if="confirmForceOverwrite"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Konfirmasi timpa cadangan Google Drive"
-      @click.self="confirmForceOverwrite = false"
-    >
-      <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
+    <Transition name="sheet-modal">
+      <div
+        v-if="confirmForceOverwrite"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Konfirmasi timpa cadangan Google Drive"
+        @click.self="confirmForceOverwrite = false"
+      >
+        <div class="modal-panel w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
         <h3 class="text-base font-bold text-rose-700">Timpa Cadangan di Google Drive?</h3>
         <p class="text-xs text-slate-600 leading-relaxed">
           Data yang ada di Google Drive saat ini akan ditimpa dengan data lokal di perangkat ini.
@@ -578,18 +585,20 @@ const confirmImportJson = () => {
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </Transition>
 
     <!-- Confirm Restore Specific Revision -->
-    <div
-      v-if="pendingRevisionRestore"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Konfirmasi pulihkan versi Google Drive"
-      @click.self="pendingRevisionRestore = null"
-    >
-      <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
+    <Transition name="sheet-modal">
+      <div
+        v-if="pendingRevisionRestore"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Konfirmasi pulihkan versi Google Drive"
+        @click.self="pendingRevisionRestore = null"
+      >
+        <div class="modal-panel w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
         <h3 class="text-base font-bold text-slate-900">Pulihkan Versi Ini?</h3>
         <p class="text-xs text-slate-600 leading-relaxed">
           Data lokal akan diganti dengan cadangan dari
@@ -613,18 +622,20 @@ const confirmImportJson = () => {
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </Transition>
 
     <!-- Confirm Import JSON -->
-    <div
-      v-if="pendingJsonSnapshot"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Konfirmasi impor file JSON"
-      @click.self="pendingJsonSnapshot = null"
-    >
-      <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
+    <Transition name="sheet-modal">
+      <div
+        v-if="pendingJsonSnapshot"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Konfirmasi impor file JSON"
+        @click.self="pendingJsonSnapshot = null"
+      >
+        <div class="modal-panel w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
         <h3 class="text-base font-bold text-slate-900">Impor Cadangan JSON?</h3>
         <p class="text-xs text-slate-600 leading-relaxed">
           Data lokal saat ini akan diganti dengan isi file cadangan yang dipilih.
@@ -646,6 +657,7 @@ const confirmImportJson = () => {
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </Transition>
   </div>
 </template>
