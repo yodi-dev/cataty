@@ -9,6 +9,13 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.4] - 2026-12-09
+
+### Added
+- **Tag Versi Aplikasi & Footer:**
+  - Menampilkan badge versi aplikasi (`v1.2.4`, otomatis mengikuti versi dari `package.json` via `__APP_VERSION__`) di Top App Bar di samping logo/judul **Cataty**.
+  - Menambahkan footer minimalis di bagian bawah konten utama bertuliskan `Cataty v1.2.4` dan `Crafted with love by Awanbeo` dengan tautan ke `https://awanbeo.my.id` serta ikon hati Lucide (`<Heart />`) dan teks aksesibilitas `sr-only`.
+
 ## [1.2.3] - 2026-12-09
 
 ### Fixed

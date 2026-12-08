@@ -17,7 +17,8 @@ import {
   CreditCard,
   Target,
   Repeat,
-  HardDriveDownload
+  HardDriveDownload,
+  Heart
 } from '@lucide/vue'
 import db from './db/index.js'
 import { useCatatyDB } from './composables/useCatatyDB.js'
@@ -41,6 +42,7 @@ import RecurringView from './components/RecurringView.vue'
 import ReportsView from './components/ReportsView.vue'
 import BackupSettingsView from './components/BackupSettingsView.vue'
 
+const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'
 const { todayDate, currentMonthKey, initClockWatchers } = useClock()
 const drive = useGoogleDrive(db)
 const store = useCatatyDB({
@@ -450,7 +452,14 @@ const syncStatusLabel = computed(() => {
             <Cloud class="w-5 h-5" :stroke-width="2" />
           </div>
           <div>
-            <h1 class="text-base font-bold text-slate-900 leading-tight">Cataty</h1>
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-base font-bold text-slate-900 leading-tight">Cataty</h1>
+              <span
+                class="px-1.5 py-0.5 rounded-md bg-sky-50 border border-sky-100 text-[10px] font-semibold text-sky-700 leading-none tabular-nums"
+              >
+                v{{ appVersion }}
+              </span>
+            </div>
             <p class="text-[11px] text-slate-600 leading-tight">Keuangan Pribadi</p>
           </div>
         </div>
@@ -909,6 +918,24 @@ const syncStatusLabel = computed(() => {
           @toast="showToast"
         />
       </template>
+
+      <footer class="pt-4 pb-2 text-center text-[11px] text-slate-500 space-y-0.5">
+        <p class="font-medium text-slate-600 tabular-nums">Cataty v{{ appVersion }}</p>
+        <p class="flex items-center justify-center gap-1">
+          <span>Crafted with</span>
+          <Heart class="w-3.5 h-3.5 text-rose-500 fill-rose-500 inline" aria-hidden="true" />
+          <span class="sr-only">love</span>
+          <span>by</span>
+          <a
+            href="https://awanbeo.my.id"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-semibold text-sky-700 hover:underline"
+          >
+            Awanbeo
+          </a>
+        </p>
+      </footer>
     </main>
 
     <!-- Transaction Form Modal -->

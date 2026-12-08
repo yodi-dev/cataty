@@ -183,4 +183,18 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(txWrapper.emitted('close')).toHaveLength(2)
     txWrapper.unmount()
   })
+
+  it('menampilkan tag versi aplikasi dan footer Crafted with love by Awanbeo', () => {
+    const wrapper = mount(App)
+
+    expect(wrapper.text()).toContain('v1.2.4')
+    expect(wrapper.text()).toContain('Crafted with')
+    expect(wrapper.text()).toContain('love')
+    expect(wrapper.text()).toContain('Awanbeo')
+
+    const authorLink = wrapper.find('footer a[href="https://awanbeo.my.id"]')
+    expect(authorLink.exists()).toBe(true)
+    expect(authorLink.attributes('target')).toBe('_blank')
+    expect(authorLink.attributes('rel')).toBe('noopener noreferrer')
+  })
 })
