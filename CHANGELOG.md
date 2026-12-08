@@ -9,6 +9,11 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.0.2] - 2026-12-08
+
+### Fixed
+- Mengubah `og:image` dan `twitter:image` menjadi file PNG [public/og-image.png](public/og-image.png) (`1200×630`) dengan URL absolut HTTPS agar *link preview* muncul di WhatsApp, Telegram, dan media sosial (WhatsApp tidak mendukung SVG untuk `og:image`).
+
 ## [1.0.1] - 2026-12-08
 
 ### Added

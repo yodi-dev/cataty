@@ -5,6 +5,14 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+const siteUrl = (process.env.VITE_SITE_URL || process.env.CF_PAGES_URL || 'https://cataty.pages.dev').replace(/\/$/, '')
+
+const ogUrlPlugin = () => ({
+  name: 'cataty-og-url',
+  transformIndexHtml(html) {
+    return html.replaceAll('https://cataty.pages.dev', siteUrl)
+  }
+})
 
 export default defineConfig({
   define: {
@@ -35,6 +43,7 @@ export default defineConfig({
     }
   },
   plugins: [
+    ogUrlPlugin(),
     vue(),
     tailwindcss(),
     VitePWA({
@@ -65,7 +74,8 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 3500000,
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}']
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+        globIgnores: ['**/og-image.png', '**/og-image.svg']
       }
     })
   ]
