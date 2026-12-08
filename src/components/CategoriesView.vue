@@ -1,0 +1,177 @@
+<script setup>
+import { ref, computed } from 'vue'
+import { Plus, Trash2, ShieldCheck } from '@lucide/vue'
+
+const props = defineProps({
+  categories: { type: Array, default: () => [] }
+})
+
+const emit = defineEmits(['create', 'delete-or-archive'])
+
+const activeType = ref('expense')
+const showForm = ref(false)
+const name = ref('')
+const parentId = ref('')
+const color = ref('#0369A1')
+const errorMsg = ref('')
+
+const filteredCategories = computed(() =>
+  props.categories.filter((c) => c.type === activeType.value && c.is_active)
+)
+
+const parentOptions = computed(() =>
+  filteredCategories.value.filter((c) => !c.parent_id && !c.system_key)
+)
+
+const handleCreate = () => {
+  errorMsg.value = ''
+  emit('create', {
+    payload: {
+      name: name.value,
+      type: activeType.value,
+      parent_id: parentId.value || null,
+      color: color.value
+    },
+    onDone: () => {
+      name.value = ''
+      parentId.value = ''
+      showForm.value = false
+    },
+    onError: (err) => {
+      errorMsg.value = err?.message || 'Gagal menambah kategori.'
+    }
+  })
+}
+</script>
+
+<template>
+  <div class="space-y-4">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Kelola Kategori</h2>
+        <p class="text-xs text-slate-600">Mendukung subkategori &amp; arsip aman</p>
+      </div>
+      <button
+        type="button"
+        class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-sky-800"
+        @click="showForm = !showForm"
+      >
+        <Plus class="w-4 h-4" aria-hidden="true" />
+        <span>Tambah</span>
+      </button>
+    </div>
+
+    <!-- Tab Expense / Income -->
+    <div class="grid grid-cols-2 gap-1.5 p-1 bg-sky-50 border border-sky-100 rounded-xl">
+      <button
+        type="button"
+        class="min-h-10 rounded-lg text-xs font-semibold transition-colors"
+        :class="activeType === 'expense' ? 'bg-sky-700 text-white' : 'text-slate-600'"
+        @click="activeType = 'expense'"
+      >
+        Pengeluaran
+      </button>
+      <button
+        type="button"
+        class="min-h-10 rounded-lg text-xs font-semibold transition-colors"
+        :class="activeType === 'income' ? 'bg-sky-700 text-white' : 'text-slate-600'"
+        @click="activeType = 'income'"
+      >
+        Pemasukan
+      </button>
+    </div>
+
+    <!-- Form Tambah -->
+    <form
+      v-if="showForm"
+      class="bg-white border border-sky-200 rounded-2xl p-4 space-y-3"
+      @submit.prevent="handleCreate"
+    >
+      <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-rose-50 text-xs text-rose-700">
+        {{ errorMsg }}
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-slate-700">Nama Kategori</label>
+          <input
+            v-model="name"
+            type="text"
+            required
+            placeholder="Contoh: Kopi, Langganan AI"
+            class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-slate-700">Induk (Opsional / Subkategori)</label>
+          <select
+            v-model="parentId"
+            class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
+          >
+            <option value="">-- Kategori Utama --</option>
+            <option v-for="p in parentOptions" :key="p.id" :value="p.id">
+              {{ p.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-1">
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+          <span>Warna:</span>
+          <input v-model="color" type="color" class="w-8 h-8 rounded border-0 cursor-pointer" />
+        </label>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            class="min-h-10 px-3 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+            @click="showForm = false"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="min-h-10 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold"
+          >
+            Simpan
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- List Kategori -->
+    <div class="bg-white border border-sky-100 rounded-2xl divide-y divide-sky-50">
+      <div
+        v-for="cat in filteredCategories"
+        :key="cat.id"
+        class="px-4 py-3 flex items-center justify-between gap-3"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <span
+            class="w-3.5 h-3.5 rounded-full shrink-0"
+            :style="{ backgroundColor: cat.color || '#0369A1' }"
+            aria-hidden="true"
+          />
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-slate-900 truncate">
+              <span v-if="cat.parent_id" class="text-slate-400 mr-1">↳</span>{{ cat.name }}
+            </p>
+            <p v-if="cat.is_system" class="text-[10px] text-slate-500 flex items-center gap-1">
+              <ShieldCheck class="w-3 h-3 text-sky-600" aria-hidden="true" />
+              <span>Kategori bawaan</span>
+            </p>
+          </div>
+        </div>
+
+        <button
+          v-if="!cat.is_system"
+          type="button"
+          class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
+          :aria-label="`Hapus atau arsipkan kategori ${cat.name}`"
+          @click="emit('delete-or-archive', cat.id)"
+        >
+          <Trash2 class="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  </div>
+</template>

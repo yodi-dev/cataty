@@ -9,6 +9,16 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [0.3.0] - 2026-12-08
+
+### Added
+- **Fase 2 — UI Transaksi, Riwayat, Akun, Kategori & Merchant:**
+  - Komponen input nominal Rupiah [src/components/CurrencyInput.vue](src/components/CurrencyInput.vue) (`inputmode="numeric"`, pemisah ribuan, output integer).
+  - Modal/Sheet input & edit transaksi [src/components/TransactionFormModal.vue](src/components/TransactionFormModal.vue) mendukung Pengeluaran, Pemasukan, Transfer, mode Single-Item & Multi-Item, tambah Merchant cepat, dan rekomendasi *Auto-fill* berbasis histori.
+  - Halaman Riwayat Transaksi [src/components/TransactionHistoryView.vue](src/components/TransactionHistoryView.vue) dengan pencarian (`title`, item, `merchant`), filter lengkap (tipe, akun, kategori, merchant, rentang tanggal), pagination, edit, dan konfirmasi hapus.
+  - Halaman manajemen data master: [src/components/AccountsView.vue](src/components/AccountsView.vue), [src/components/CategoriesView.vue](src/components/CategoriesView.vue) (mendukung subkategori & arsip aman), dan [src/components/MerchantsView.vue](src/components/MerchantsView.vue).
+  - Integrasi live data ke Beranda & navigasi di [src/App.vue](src/App.vue).
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
