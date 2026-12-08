@@ -420,7 +420,7 @@ const handleExportCsv = () => {
 
 const syncStatusLabel = computed(() => {
   if (!drive.isOnline.value) return 'Offline'
-  if (drive.isBackingUp.value) return 'Menyimpan...'
+  if (drive.isSyncing?.value || drive.isBackingUp.value) return 'Menyinkronkan...'
   if (!drive.isConnected.value) return 'Offline Ready'
   if (drive.hasPendingBackup.value) return 'Pending Sync'
   return 'Tersinkron'

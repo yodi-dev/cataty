@@ -39,6 +39,7 @@ const isLoadingRevisions = ref(false)
 const autoBackupEnabled = ref(localStorage.getItem('cataty_auto_backup') !== 'false')
 const hasPendingBackup = ref(localStorage.getItem('cataty_pending_backup') === 'true')
 const isConnecting = ref(false)
+const isCheckingSync = ref(false)
 const isBackingUp = ref(false)
 const isRestoring = ref(false)
 const statusMessage = ref('')
@@ -50,6 +51,7 @@ let listenersAttached = false
 export function useGoogleDrive(database = defaultDb) {
   const isConnected = computed(() => Boolean(userProfile.value))
   const isConfigured = computed(() => Boolean(CLIENT_ID))
+  const isSyncing = computed(() => isCheckingSync.value || isBackingUp.value || isRestoring.value)
 
   const clearTokenOnly = () => {
     accessToken.value = null
@@ -379,11 +381,45 @@ export function useGoogleDrive(database = defaultDb) {
         await onRestored()
       }
       statusMessage.value =
-        'Versi cadangan berhasil dipulihkan! Tekan Backup Sekarang untuk menjadikannya versi terbaru.'
+        'Versi cadangan berhasil dipulihkan! Tekan Sinkronkan Sekarang untuk menyinkronkannya.'
       return true
     } finally {
       isRestoring.value = false
     }
+  }
+
+  const syncNow = async () => {
+    if (isSyncing.value) return { status: 'busy' }
+    if (!isOnline.value) {
+      markPending(true)
+      statusMessage.value = 'Sedang offline — cadangan menunggu koneksi.'
+      return { status: 'offline' }
+    }
+
+    isCheckingSync.value = true
+    let conflictFile = null
+    try {
+      const token = await ensureToken(true)
+      const existingFile = await findBackupFileId(token)
+      if (
+        existingFile &&
+        (!lastKnownRemoteMtime.value || existingFile.modifiedTime !== lastKnownRemoteMtime.value)
+      ) {
+        remoteConflictFile.value = existingFile
+        statusMessage.value =
+          'Cadangan di Google Drive lebih baru atau belum disinkronkan di perangkat ini.'
+        conflictFile = existingFile
+      }
+    } finally {
+      isCheckingSync.value = false
+    }
+
+    if (conflictFile) {
+      return { status: 'conflict', remoteFile: conflictFile }
+    }
+
+    const ok = await backupNow({ interactive: true })
+    return { status: ok ? 'backed_up' : 'skipped' }
   }
 
   const scheduleAutoBackup = () => {
@@ -444,12 +480,14 @@ export function useGoogleDrive(database = defaultDb) {
     autoBackupEnabled,
     hasPendingBackup,
     isConnecting,
+    isSyncing,
     isBackingUp,
     isRestoring,
     statusMessage,
     setAutoBackupEnabled,
     connect,
     disconnect,
+    syncNow,
     backupNow,
     restoreFromDrive,
     listBackupRevisions,

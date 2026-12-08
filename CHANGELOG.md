@@ -9,6 +9,15 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.5] - 2026-12-09
+
+### Changed
+- **Penyatuan Tombol Sinkronisasi Google Drive (`Sinkronkan Sekarang`):**
+  - Mengganti dua tombol terpisah (`Backup Sekarang` dan `Pulihkan Drive`) di [BackupSettingsView.vue](file:///d:/web/cataty/src/components/BackupSettingsView.vue) menjadi satu tombol utama **Sinkronkan Sekarang** melalui `syncNow()` di [useGoogleDrive.js](file:///d:/web/cataty/src/composables/useGoogleDrive.js).
+  - Saat ditekan, aplikasi otomatis mengecek `cataty-backup.json` di Drive: jika aman langsung mencadangkan data lokal, dan jika mendeteksi cadangan yang lebih baru atau berbeda di Drive, otomatis memunculkan dialog pilihan (**Pulihkan dari Drive** atau **Timpa Drive dengan Data Perangkat Ini**).
+- **Pelipatan Opsi Lanjutan:**
+  - Memindahkan tombol manual **Pulihkan Data Terbaru dari Drive** dan bagian **Riwayat Versi Google Drive** ke dalam panel lipat **Opsi Lanjutan** (tertutup secara default) agar tampilan lebih ringkas dan aman dari salah tekan.
+
 ## [1.2.4] - 2026-12-09
 
 ### Added

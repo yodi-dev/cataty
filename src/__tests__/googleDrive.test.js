@@ -236,4 +236,66 @@ describe('useGoogleDrive Conflict Guard & Revisions Recovery', () => {
     expect(drive.hasPendingBackup.value).toBe(true)
     expect(drive.lastKnownRemoteMtime.value).toBe('2026-12-08T18:25:00.000Z')
   })
+
+  it('syncNow mendeteksi konflik sebelum backup dan mengunggah jika Drive sudah sinkron', async () => {
+    const mainAcc = remoteStore.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const foodCat = remoteStore.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+    await remoteStore.createTransaction({
+      type: 'expense',
+      title: 'Kopi Susu',
+      transaction_date: '2026-12-08T14:00',
+      account_id: mainAcc.id,
+      items: [{ description: 'Kopi', category_id: foodCat.id, amount: 22000 }]
+    })
+    const remoteSnapshot = await exportDatabaseSnapshot(remoteDb)
+
+    let currentMtime = '2026-12-08T19:00:00.000Z'
+    const fetchMock = vi.fn(async (url, opts) => {
+      if (url.includes('/oauth2/v3/userinfo')) {
+        return new Response(JSON.stringify({ name: 'Yodi', email: 'yodi@example.com' }), {
+          status: 200
+        })
+      }
+      if (url.includes('/drive/v3/files?q=')) {
+        return new Response(
+          JSON.stringify({
+            files: [
+              { id: 'file-123', name: 'cataty-backup.json', modifiedTime: currentMtime, size: '2048' }
+            ]
+          }),
+          { status: 200 }
+        )
+      }
+      if (url.includes('/drive/v3/files/file-123?alt=media')) {
+        return new Response(JSON.stringify(remoteSnapshot), { status: 200 })
+      }
+      if (url.includes('/upload/drive/v3/files/file-123') && opts?.method === 'PATCH') {
+        currentMtime = '2026-12-08T19:05:00.000Z'
+        return new Response(
+          JSON.stringify({ id: 'file-123', modifiedTime: currentMtime, size: '2200' }),
+          { status: 200 }
+        )
+      }
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const drive = useGoogleDrive(db)
+    await drive.connect()
+
+    const conflictRes = await drive.syncNow()
+    expect(conflictRes.status).toBe('conflict')
+    expect(conflictRes.remoteFile).toMatchObject({ id: 'file-123' })
+    expect(drive.remoteConflictFile.value).toMatchObject({ id: 'file-123' })
+    expect(
+      fetchMock.mock.calls.filter(([u]) => String(u).includes('/upload/drive/v3/files'))
+    ).toHaveLength(0)
+
+    await drive.restoreFromDrive(() => store.reloadAll())
+    const syncRes = await drive.syncNow()
+    expect(syncRes.status).toBe('backed_up')
+    expect(drive.lastKnownRemoteMtime.value).toBe('2026-12-08T19:05:00.000Z')
+  })
 })

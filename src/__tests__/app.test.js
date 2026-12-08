@@ -1,6 +1,8 @@
 import 'fake-indexeddb/auto'
-import { describe, it, expect } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, it, expect, vi } from 'vitest'
+import { ref } from 'vue'
+import { mount, flushPromises } from '@vue/test-utils'
+import pkg from '../../package.json'
 import App from '../App.vue'
 import AccountsView from '../components/AccountsView.vue'
 import DebtsView from '../components/DebtsView.vue'
@@ -8,6 +10,7 @@ import ReconcileModal from '../components/ReconcileModal.vue'
 import CategoriesView from '../components/CategoriesView.vue'
 import TransactionHistoryView from '../components/TransactionHistoryView.vue'
 import TransactionFormModal from '../components/TransactionFormModal.vue'
+import BackupSettingsView from '../components/BackupSettingsView.vue'
 
 describe('Cataty App Shell & Fase 2 Flows', () => {
   it('merender identitas Cataty, Available Balance, dan navigasi utama', () => {
@@ -187,7 +190,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
   it('menampilkan tag versi aplikasi dan footer Crafted with love by Awanbeo', () => {
     const wrapper = mount(App)
 
-    expect(wrapper.text()).toContain('v1.2.4')
+    expect(wrapper.text()).toContain(`v${pkg.version}`)
     expect(wrapper.text()).toContain('Crafted with')
     expect(wrapper.text()).toContain('love')
     expect(wrapper.text()).toContain('Awanbeo')
@@ -196,5 +199,63 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(authorLink.exists()).toBe(true)
     expect(authorLink.attributes('target')).toBe('_blank')
     expect(authorLink.attributes('rel')).toBe('noopener noreferrer')
+  })
+
+  it('BackupSettingsView menyatukan tombol Sinkronkan Sekarang dan melipat Opsi Lanjutan', async () => {
+    const remoteConflictFile = ref(null)
+    const syncNow = vi.fn(async () => {
+      const file = { id: 'f1', modifiedTime: '2026-12-08T18:00:00.000Z', size: '4096' }
+      remoteConflictFile.value = file
+      return { status: 'conflict', remoteFile: file }
+    })
+
+    const mockDrive = {
+      isOnline: ref(true),
+      isConfigured: ref(true),
+      isConnected: ref(true),
+      userProfile: ref({ email: 'yodi@example.com' }),
+      lastBackupTime: ref(null),
+      remoteConflictFile,
+      revisions: ref([]),
+      isLoadingRevisions: ref(false),
+      autoBackupEnabled: ref(true),
+      hasPendingBackup: ref(false),
+      isConnecting: ref(false),
+      isSyncing: ref(false),
+      isBackingUp: ref(false),
+      isRestoring: ref(false),
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      setAutoBackupEnabled: vi.fn(),
+      syncNow,
+      backupNow: vi.fn(),
+      restoreFromDrive: vi.fn(),
+      listBackupRevisions: vi.fn(async () => []),
+      restoreFromRevision: vi.fn()
+    }
+
+    const wrapper = mount(BackupSettingsView, {
+      props: { drive: mockDrive }
+    })
+
+    expect(wrapper.text()).toContain('Sinkronkan Sekarang')
+    expect(wrapper.text()).not.toContain('Riwayat Versi Google Drive')
+    expect(wrapper.text()).not.toContain('Pulihkan Data Terbaru dari Drive')
+
+    const advBtn = wrapper.findAll('button').find((b) => b.text().includes('Opsi Lanjutan'))
+    expect(advBtn).toBeDefined()
+    await advBtn.trigger('click')
+
+    expect(wrapper.text()).toContain('Pulihkan Data Terbaru dari Drive')
+    expect(wrapper.text()).toContain('Riwayat Versi Google Drive')
+
+    const syncBtn = wrapper.findAll('button').find((b) => b.text().includes('Sinkronkan Sekarang'))
+    await syncBtn.trigger('click')
+    await flushPromises()
+
+    expect(syncNow).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('Data Google Drive Berbeda')
+    expect(wrapper.text()).toContain('Pulihkan dari Drive')
+    expect(wrapper.text()).toContain('Timpa Drive dengan Data Perangkat Ini')
   })
 })
