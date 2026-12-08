@@ -32,6 +32,10 @@ const getInitialToken = () => {
 const accessToken = ref(getInitialToken())
 const userProfile = ref(loadJson('cataty_gdrive_user', null))
 const lastBackupTime = ref(localStorage.getItem('cataty_gdrive_last_backup') || null)
+const lastKnownRemoteMtime = ref(localStorage.getItem('cataty_gdrive_remote_mtime') || '')
+const remoteConflictFile = ref(null)
+const revisions = ref([])
+const isLoadingRevisions = ref(false)
 const autoBackupEnabled = ref(localStorage.getItem('cataty_auto_backup') !== 'false')
 const hasPendingBackup = ref(localStorage.getItem('cataty_pending_backup') === 'true')
 const isConnecting = ref(false)
@@ -51,6 +55,16 @@ export function useGoogleDrive(database = defaultDb) {
     accessToken.value = null
     localStorage.removeItem('cataty_gdrive_token')
     localStorage.removeItem('cataty_gdrive_token_expires')
+  }
+
+  const setRemoteMtime = (mtime) => {
+    const val = mtime || ''
+    lastKnownRemoteMtime.value = val
+    if (val) {
+      localStorage.setItem('cataty_gdrive_remote_mtime', val)
+    } else {
+      localStorage.removeItem('cataty_gdrive_remote_mtime')
+    }
   }
 
   const markPending = (flag) => {
@@ -136,8 +150,20 @@ export function useGoogleDrive(database = defaultDb) {
     isConnecting.value = true
     statusMessage.value = ''
     try {
-      await ensureToken(true)
+      const token = await ensureToken(true)
       statusMessage.value = 'Terhubung ke Google Drive.'
+      try {
+        const existingFile = await findBackupFileId(token)
+        if (existingFile && existingFile.modifiedTime !== lastKnownRemoteMtime.value) {
+          remoteConflictFile.value = existingFile
+          statusMessage.value =
+            'Cadangan ditemukan di Google Drive! Pulihkan data terlebih dahulu sebelum backup.'
+        } else {
+          remoteConflictFile.value = null
+        }
+      } catch {
+        // Jangan gagalkan proses connect bila pengecekan metadata sementara gagal
+      }
     } finally {
       isConnecting.value = false
     }
@@ -154,6 +180,9 @@ export function useGoogleDrive(database = defaultDb) {
       // Abaikan kegagalan revoke saat offline
     }
     clearTokenOnly()
+    setRemoteMtime('')
+    remoteConflictFile.value = null
+    revisions.value = []
     userProfile.value = null
     localStorage.removeItem('cataty_gdrive_user')
     statusMessage.value = 'Koneksi Google Drive diputus.'
@@ -162,7 +191,7 @@ export function useGoogleDrive(database = defaultDb) {
   const findBackupFileId = async (token) => {
     const q = encodeURIComponent(`name='${BACKUP_FILENAME}' and trashed=false`)
     const res = await fetch(
-      `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&spaces=drive`,
+      `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime,size)&spaces=drive`,
       { headers: { Authorization: `Bearer ${token}` } }
     )
     if (res.status === 401) {
@@ -174,7 +203,7 @@ export function useGoogleDrive(database = defaultDb) {
     return json.files?.[0] || null
   }
 
-  const backupNow = async ({ interactive = true } = {}) => {
+  const backupNow = async ({ interactive = true, force = false } = {}) => {
     if (isBackingUp.value) return false
     if (!isOnline.value) {
       markPending(true)
@@ -185,9 +214,25 @@ export function useGoogleDrive(database = defaultDb) {
     isBackingUp.value = true
     try {
       const token = await ensureToken(interactive)
-      const snapshot = await exportDatabaseSnapshot(database)
       const existingFile = await findBackupFileId(token)
 
+      if (
+        existingFile &&
+        !force &&
+        (!lastKnownRemoteMtime.value || existingFile.modifiedTime !== lastKnownRemoteMtime.value)
+      ) {
+        remoteConflictFile.value = existingFile
+        statusMessage.value =
+          'Backup dibatalkan demi keamanan: Google Drive memiliki cadangan yang belum disinkronkan di perangkat ini.'
+        if (interactive) {
+          throw new Error(
+            'Google Drive sudah memiliki cadangan yang lebih baru atau belum dipulihkan di perangkat ini. Pilih "Pulihkan Drive" terlebih dahulu agar data lama tidak tertimpa.'
+          )
+        }
+        return false
+      }
+
+      const snapshot = await exportDatabaseSnapshot(database)
       const metadata = {
         name: BACKUP_FILENAME,
         mimeType: 'application/json'
@@ -201,8 +246,8 @@ export function useGoogleDrive(database = defaultDb) {
         `--${boundary}--`
 
       const url = existingFile
-        ? `https://www.googleapis.com/upload/drive/v3/files/${existingFile.id}?uploadType=multipart`
-        : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart'
+        ? `https://www.googleapis.com/upload/drive/v3/files/${existingFile.id}?uploadType=multipart&fields=id,modifiedTime,size`
+        : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime,size'
 
       const uploadRes = await fetch(url, {
         method: existingFile ? 'PATCH' : 'POST',
@@ -220,6 +265,12 @@ export function useGoogleDrive(database = defaultDb) {
       if (!uploadRes.ok) {
         throw new Error('Gagal mengunggah cadangan ke Google Drive.')
       }
+
+      const uploaded = await uploadRes.json().catch(() => ({}))
+      if (uploaded?.modifiedTime) {
+        setRemoteMtime(uploaded.modifiedTime)
+      }
+      remoteConflictFile.value = null
 
       const nowIso = new Date().toISOString()
       lastBackupTime.value = nowIso
@@ -258,6 +309,8 @@ export function useGoogleDrive(database = defaultDb) {
 
       const snapshot = await dlRes.json()
       await restoreDatabaseSnapshot(database, snapshot)
+      setRemoteMtime(existingFile.modifiedTime || '')
+      remoteConflictFile.value = null
       markPending(false)
       if (typeof onRestored === 'function') {
         await onRestored()
@@ -269,13 +322,82 @@ export function useGoogleDrive(database = defaultDb) {
     }
   }
 
+  const listBackupRevisions = async () => {
+    isLoadingRevisions.value = true
+    try {
+      const token = await ensureToken(true)
+      const existingFile = await findBackupFileId(token)
+      if (!existingFile) {
+        revisions.value = []
+        return []
+      }
+
+      const res = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${existingFile.id}/revisions?fields=revisions(id,modifiedTime,size)`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
+      if (res.status === 401) {
+        clearTokenOnly()
+        throw new Error('Sesi Google Drive berakhir. Silakan hubungkan ulang.')
+      }
+      if (!res.ok) throw new Error('Gagal memuat riwayat versi Google Drive.')
+
+      const json = await res.json()
+      const list = (json.revisions || [])
+        .map((r) => ({ ...r, fileId: existingFile.id }))
+        .sort((a, b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)))
+      revisions.value = list
+      return list
+    } finally {
+      isLoadingRevisions.value = false
+    }
+  }
+
+  const restoreFromRevision = async (fileId, revisionId, onRestored) => {
+    isRestoring.value = true
+    try {
+      const token = await ensureToken(true)
+      const dlRes = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${fileId}/revisions/${revisionId}?alt=media`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
+      if (dlRes.status === 401) {
+        clearTokenOnly()
+        throw new Error('Sesi Google Drive berakhir. Silakan hubungkan ulang.')
+      }
+      if (!dlRes.ok) throw new Error('Gagal mengunduh versi cadangan dari Google Drive.')
+
+      const snapshot = await dlRes.json()
+      await restoreDatabaseSnapshot(database, snapshot)
+
+      const latestMeta = await findBackupFileId(token)
+      setRemoteMtime(latestMeta?.modifiedTime || '')
+      remoteConflictFile.value = null
+      markPending(true)
+
+      if (typeof onRestored === 'function') {
+        await onRestored()
+      }
+      statusMessage.value =
+        'Versi cadangan berhasil dipulihkan! Tekan Backup Sekarang untuk menjadikannya versi terbaru.'
+      return true
+    } finally {
+      isRestoring.value = false
+    }
+  }
+
   const scheduleAutoBackup = () => {
     markPending(true)
-    if (!autoBackupEnabled.value || !isConnected.value) return
+    if (!autoBackupEnabled.value || !isConnected.value || remoteConflictFile.value) return
     if (autoBackupTimer) clearTimeout(autoBackupTimer)
 
     autoBackupTimer = setTimeout(() => {
-      if (isOnline.value && isConnected.value && hasPendingBackup.value) {
+      if (
+        isOnline.value &&
+        isConnected.value &&
+        hasPendingBackup.value &&
+        !remoteConflictFile.value
+      ) {
         backupNow({ interactive: false })
       }
     }, AUTO_BACKUP_DEBOUNCE_MS)
@@ -315,6 +437,10 @@ export function useGoogleDrive(database = defaultDb) {
     isConnected,
     userProfile,
     lastBackupTime,
+    lastKnownRemoteMtime,
+    remoteConflictFile,
+    revisions,
+    isLoadingRevisions,
     autoBackupEnabled,
     hasPendingBackup,
     isConnecting,
@@ -326,6 +452,8 @@ export function useGoogleDrive(database = defaultDb) {
     disconnect,
     backupNow,
     restoreFromDrive,
+    listBackupRevisions,
+    restoreFromRevision,
     scheduleAutoBackup,
     initNetworkWatchers
   }

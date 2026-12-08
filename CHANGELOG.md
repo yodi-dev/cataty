@@ -9,6 +9,15 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.3] - 2026-12-09
+
+### Fixed
+- **Pencadangan Google Drive — Proteksi Timpa Data & Pemulihan Riwayat Versi:**
+  - Menambahkan pelacakan `lastKnownRemoteMtime` (`cataty_gdrive_remote_mtime`) dan penjaga konflik di [src/composables/useGoogleDrive.js](src/composables/useGoogleDrive.js) agar perangkat/PWA baru **tidak dapat menimpa** `cataty-backup.json` yang sudah ada di Google Drive secara diam-diam maupun manual sebelum dipulihkan (*Restore*) atau dikonfirmasi paksa (`force: true`).
+  - Pengecekan cadangan Drive otomatis saat `connect()` serta banner peringatan konflik (**Pulihkan dari Drive** / **Tetap Timpa Drive**) di [src/components/BackupSettingsView.vue](src/components/BackupSettingsView.vue).
+  - Fitur **Riwayat Versi Google Drive (Pemulihan Darurat)** (`listBackupRevisions` & `restoreFromRevision`) untuk memulihkan versi `cataty-backup.json` sebelumnya langsung dari aplikasi jika data sempat tertimpa.
+  - Menambahkan 3 unit test Google Drive di [src/__tests__/googleDrive.test.js](src/__tests__/googleDrive.test.js).
+
 ## [1.2.2] - 2026-12-09
 
 ### Fixed

@@ -1,0 +1,239 @@
+import 'fake-indexeddb/auto'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import Dexie from 'dexie'
+import { createCatatyStore } from '../composables/useCatatyDB.js'
+import { exportDatabaseSnapshot } from '../utils/exportHelper.js'
+
+function createTestDb(name) {
+  const testDb = new Dexie(name)
+  testDb.version(1).stores({
+    accounts:
+      'id, name, type, include_in_available_balance, show_balance_on_dashboard, is_active, created_at',
+    categories: 'id, name, type, parent_id, is_system, is_active',
+    merchants: 'id, name, is_active',
+    transactions:
+      'id, type, title, transaction_date, account_id, from_account_id, to_account_id, merchant_id, source_type, source_id, deleted_at, created_at',
+    transaction_items: 'id, transaction_id, category_id',
+    reconciliations: 'id, account_id, transaction_id, reconciled_at',
+    receivables: 'id, person_name, account_id, status, due_date, created_at',
+    receivable_payments: 'id, receivable_id, account_id, transaction_id, paid_at',
+    debts: 'id, lender_name, account_id, status, due_date, created_at',
+    debt_payments: 'id, debt_id, account_id, transaction_id, paid_at',
+    budgets: 'id, category_id, month_key, &[category_id+month_key]',
+    recurring_transactions: 'id, type, next_due_date, is_active'
+  })
+  return testDb
+}
+
+describe('useGoogleDrive Conflict Guard & Revisions Recovery', () => {
+  let db
+  let store
+  let remoteDb
+  let remoteStore
+  let useGoogleDrive
+
+  beforeEach(async () => {
+    vi.resetModules()
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client-id')
+    localStorage.clear()
+
+    window.google = {
+      accounts: {
+        oauth2: {
+          initTokenClient: ({ callback }) => ({
+            requestAccessToken: () =>
+              callback({ access_token: 'mock-access-token', expires_in: 3600 })
+          }),
+          revoke: vi.fn((_t, cb) => cb?.())
+        }
+      }
+    }
+
+    const suffix = `${Date.now()}-${Math.random()}`
+    db = createTestDb(`cataty-gd-local-${suffix}`)
+    store = createCatatyStore(db)
+    await store.init()
+
+    remoteDb = createTestDb(`cataty-gd-remote-${suffix}`)
+    remoteStore = createCatatyStore(remoteDb)
+    await remoteStore.init()
+
+    const mod = await import('../composables/useGoogleDrive.js')
+    useGoogleDrive = mod.useGoogleDrive
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  it('mencegah penimpaan cadangan Drive pada PWA baru dan memunculkan konflik saat connect', async () => {
+    const remoteFile = {
+      id: 'file-123',
+      name: 'cataty-backup.json',
+      modifiedTime: '2026-12-08T18:00:00.000Z',
+      size: '4096'
+    }
+
+    const fetchMock = vi.fn(async (url, opts) => {
+      if (url.includes('/oauth2/v3/userinfo')) {
+        return new Response(JSON.stringify({ name: 'Yodi', email: 'yodi@example.com' }), {
+          status: 200
+        })
+      }
+      if (url.includes('/drive/v3/files?q=')) {
+        return new Response(JSON.stringify({ files: [remoteFile] }), { status: 200 })
+      }
+      if (url.includes('/upload/drive/v3/files')) {
+        throw new Error(`Upload should NOT be called on conflict (${opts?.method})`)
+      }
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const drive = useGoogleDrive(db)
+    await drive.connect()
+
+    expect(drive.isConnected.value).toBe(true)
+    expect(drive.remoteConflictFile.value).toMatchObject({ id: 'file-123' })
+
+    // Auto-backup non-interactive harus dibatalkan (return false) tanpa mengunggah
+    const silentRes = await drive.backupNow({ interactive: false })
+    expect(silentRes).toBe(false)
+
+    // Backup interaktif tanpa force harus melempar error agar tidak menimpa
+    await expect(drive.backupNow({ interactive: true })).rejects.toThrow('Pulihkan Drive')
+
+    const uploadCalls = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes('/upload/drive/v3/files')
+    )
+    expect(uploadCalls).toHaveLength(0)
+  })
+
+  it('mengizinkan backup setelah restoreFromDrive menyinkronkan modifiedTime atau saat force: true', async () => {
+    const mainAcc = remoteStore.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const foodCat = remoteStore.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+    await remoteStore.createTransaction({
+      type: 'expense',
+      title: 'Soto Ayam',
+      transaction_date: '2026-12-08T12:00',
+      account_id: mainAcc.id,
+      items: [{ description: 'Soto', category_id: foodCat.id, amount: 18000 }]
+    })
+    const remoteSnapshot = await exportDatabaseSnapshot(remoteDb)
+
+    let currentMtime = '2026-12-08T18:00:00.000Z'
+    const fetchMock = vi.fn(async (url, opts) => {
+      if (url.includes('/oauth2/v3/userinfo')) {
+        return new Response(JSON.stringify({ name: 'Yodi', email: 'yodi@example.com' }), {
+          status: 200
+        })
+      }
+      if (url.includes('/drive/v3/files?q=')) {
+        return new Response(
+          JSON.stringify({
+            files: [{ id: 'file-123', name: 'cataty-backup.json', modifiedTime: currentMtime, size: '2048' }]
+          }),
+          { status: 200 }
+        )
+      }
+      if (url.includes('/drive/v3/files/file-123?alt=media')) {
+        return new Response(JSON.stringify(remoteSnapshot), { status: 200 })
+      }
+      if (url.includes('/upload/drive/v3/files/file-123') && opts?.method === 'PATCH') {
+        currentMtime = '2026-12-08T18:10:00.000Z'
+        return new Response(
+          JSON.stringify({ id: 'file-123', modifiedTime: currentMtime, size: '2100' }),
+          { status: 200 }
+        )
+      }
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const drive = useGoogleDrive(db)
+    await drive.connect()
+    expect(drive.remoteConflictFile.value).not.toBeNull()
+
+    await drive.restoreFromDrive(() => store.reloadAll())
+    expect(drive.remoteConflictFile.value).toBeNull()
+    expect(drive.lastKnownRemoteMtime.value).toBe('2026-12-08T18:00:00.000Z')
+    expect(store.transactions.value.some((t) => t.title === 'Soto Ayam')).toBe(true)
+
+    // Sekarang backup harus berhasil PATCH karena mtime sudah cocok
+    const ok = await drive.backupNow({ interactive: true })
+    expect(ok).toBe(true)
+    expect(drive.lastKnownRemoteMtime.value).toBe('2026-12-08T18:10:00.000Z')
+  })
+
+  it('listBackupRevisions dan restoreFromRevision dapat memulihkan versi cadangan lama', async () => {
+    const mainAcc = remoteStore.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const foodCat = remoteStore.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+    await remoteStore.createTransaction({
+      type: 'expense',
+      title: 'Data Lama Sebelum Ketimpa',
+      transaction_date: '2026-12-08T09:00',
+      account_id: mainAcc.id,
+      items: [{ description: 'Item Lama', category_id: foodCat.id, amount: 45000 }]
+    })
+    const oldSnapshot = await exportDatabaseSnapshot(remoteDb)
+
+    const fetchMock = vi.fn(async (url) => {
+      if (url.includes('/oauth2/v3/userinfo')) {
+        return new Response(JSON.stringify({ name: 'Yodi', email: 'yodi@example.com' }), {
+          status: 200
+        })
+      }
+      if (url.includes('/drive/v3/files?q=')) {
+        return new Response(
+          JSON.stringify({
+            files: [
+              {
+                id: 'file-123',
+                name: 'cataty-backup.json',
+                modifiedTime: '2026-12-08T18:25:00.000Z',
+                size: '500'
+              }
+            ]
+          }),
+          { status: 200 }
+        )
+      }
+      if (url.includes('/drive/v3/files/file-123/revisions?fields=')) {
+        return new Response(
+          JSON.stringify({
+            revisions: [
+              { id: 'rev-1', modifiedTime: '2026-12-08T17:00:00.000Z', size: '4096' },
+              { id: 'rev-2', modifiedTime: '2026-12-08T18:25:00.000Z', size: '500' }
+            ]
+          }),
+          { status: 200 }
+        )
+      }
+      if (url.includes('/drive/v3/files/file-123/revisions/rev-1?alt=media')) {
+        return new Response(JSON.stringify(oldSnapshot), { status: 200 })
+      }
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const drive = useGoogleDrive(db)
+    await drive.connect()
+
+    const revs = await drive.listBackupRevisions()
+    expect(revs).toHaveLength(2)
+    expect(revs[0].id).toBe('rev-2')
+    expect(revs[1].id).toBe('rev-1')
+
+    await drive.restoreFromRevision('file-123', 'rev-1', () => store.reloadAll())
+    expect(store.transactions.value.some((t) => t.title === 'Data Lama Sebelum Ketimpa')).toBe(
+      true
+    )
+    expect(drive.hasPendingBackup.value).toBe(true)
+    expect(drive.lastKnownRemoteMtime.value).toBe('2026-12-08T18:25:00.000Z')
+  })
+})

@@ -7,7 +7,9 @@ import {
   Download,
   Upload,
   FileSpreadsheet,
-  LogOut
+  LogOut,
+  AlertTriangle,
+  History
 } from '@lucide/vue'
 import { formatTanggalSingkat } from '../utils/format.js'
 import { useModalBehavior } from '../composables/useModalBehavior.js'
@@ -20,15 +22,45 @@ const emit = defineEmits(['export-json', 'import-json', 'export-csv', 'toast'])
 
 const fileInputRef = ref(null)
 const confirmRestoreDrive = ref(false)
+const confirmForceOverwrite = ref(false)
+const pendingRevisionRestore = ref(null)
 const pendingJsonSnapshot = ref(null)
 
 useModalBehavior(
-  () => Boolean(confirmRestoreDrive.value || pendingJsonSnapshot.value),
+  () =>
+    Boolean(
+      confirmRestoreDrive.value ||
+        confirmForceOverwrite.value ||
+        pendingRevisionRestore.value ||
+        pendingJsonSnapshot.value
+    ),
   () => {
     confirmRestoreDrive.value = false
+    confirmForceOverwrite.value = false
+    pendingRevisionRestore.value = null
     pendingJsonSnapshot.value = null
   }
 )
+
+const formatDateTimeJakarta = (isoStr) => {
+  if (!isoStr) return '-'
+  const date = new Date(isoStr)
+  if (Number.isNaN(date.getTime())) return String(isoStr)
+  return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(date)
+}
+
+const formatSizeKb = (bytes) => {
+  const num = Number(bytes)
+  if (!Number.isFinite(num) || num <= 0) return '-'
+  return `${Math.max(1, Math.round(num / 1024))} KB`
+}
 
 const handleConnect = async () => {
   try {
@@ -55,6 +87,39 @@ const handleRestoreDrive = async () => {
     emit('toast', 'Data berhasil dipulihkan dari Google Drive.')
   } catch (err) {
     emit('toast', err?.message || 'Gagal memulihkan dari Google Drive.')
+  }
+}
+
+const handleForceOverwrite = async () => {
+  confirmForceOverwrite.value = false
+  try {
+    const ok = await props.drive.backupNow({ interactive: true, force: true })
+    if (ok) emit('toast', 'Cadangan Google Drive berhasil diperbarui.')
+  } catch (err) {
+    emit('toast', err?.message || 'Gagal mencadangkan ke Google Drive.')
+  }
+}
+
+const handleLoadRevisions = async () => {
+  try {
+    const list = await props.drive.listBackupRevisions()
+    if (list.length === 0) {
+      emit('toast', 'Belum ada riwayat versi cadangan di Google Drive.')
+    }
+  } catch (err) {
+    emit('toast', err?.message || 'Gagal memuat riwayat versi.')
+  }
+}
+
+const handleRestoreRevision = async () => {
+  const rev = pendingRevisionRestore.value
+  if (!rev) return
+  pendingRevisionRestore.value = null
+  try {
+    await props.drive.restoreFromRevision(rev.fileId, rev.id, props.drive.onRestoredCallback)
+    emit('toast', 'Versi cadangan dipulihkan! Silakan tekan Backup Sekarang untuk menyinkronkannya.')
+  } catch (err) {
+    emit('toast', err?.message || 'Gagal memulihkan versi cadangan.')
   }
 }
 
@@ -140,6 +205,41 @@ const confirmImportJson = () => {
         </button>
 
         <template v-else>
+          <!-- Banner Konflik / Cadangan Ditemukan di Drive -->
+          <div
+            v-if="drive.remoteConflictFile.value"
+            role="alert"
+            class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5"
+          >
+            <div class="flex items-start gap-2.5">
+              <AlertTriangle class="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+              <div class="space-y-1 text-xs text-amber-950">
+                <p class="font-bold">Cadangan Google Drive Ditemukan!</p>
+                <p class="text-[11px] leading-relaxed">
+                  File <code>cataty-backup.json</code> ({{ formatSizeKb(drive.remoteConflictFile.value.size) }})
+                  terakhir diubah {{ formatDateTimeJakarta(drive.remoteConflictFile.value.modifiedTime) }}.
+                  Auto-backup dijeda agar data lamamu tidak tertimpa oleh database kosong.
+                </p>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                class="min-h-10 px-3 rounded-xl bg-sky-700 text-white text-xs font-semibold"
+                @click="confirmRestoreDrive = true"
+              >
+                Pulihkan dari Drive
+              </button>
+              <button
+                type="button"
+                class="min-h-10 px-3 rounded-xl bg-white border border-amber-300 text-rose-700 text-xs font-semibold"
+                @click="confirmForceOverwrite = true"
+              >
+                Tetap Timpa Drive
+              </button>
+            </div>
+          </div>
+
           <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-sky-50/70 cursor-pointer">
             <div>
               <p class="text-xs font-semibold text-slate-900">Auto-Backup Cerdas</p>
@@ -186,6 +286,55 @@ const confirmImportJson = () => {
               <CloudDownload class="w-4 h-4" aria-hidden="true" />
               <span>{{ drive.isRestoring.value ? 'Memulihkan...' : 'Pulihkan Drive' }}</span>
             </button>
+          </div>
+
+          <!-- Riwayat Versi Google Drive (Pemulihan Darurat) -->
+          <div class="pt-3 border-t border-sky-100 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <History class="w-4 h-4 text-sky-700" aria-hidden="true" />
+                <p class="text-xs font-bold text-slate-900">Riwayat Versi Google Drive</p>
+              </div>
+              <button
+                type="button"
+                :disabled="drive.isLoadingRevisions.value"
+                class="min-h-9 px-3 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-semibold disabled:opacity-60"
+                @click="handleLoadRevisions"
+              >
+                {{ drive.isLoadingRevisions.value ? 'Memuat...' : 'Muat Riwayat Versi' }}
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500">
+              Jika data sempat tertimpa, kamu dapat memulihkan versi cadangan sebelumnya dari sini.
+            </p>
+
+            <div
+              v-if="drive.revisions.value.length > 0"
+              class="rounded-xl border border-sky-100 divide-y divide-sky-50 bg-sky-50/40"
+            >
+              <div
+                v-for="rev in drive.revisions.value"
+                :key="rev.id"
+                class="px-3 py-2.5 flex items-center justify-between gap-2"
+              >
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-slate-800 truncate">
+                    {{ formatDateTimeJakarta(rev.modifiedTime) }}
+                  </p>
+                  <p class="text-[10px] text-slate-500">
+                    Versi #{{ rev.id }} • {{ formatSizeKb(rev.size) }}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  :disabled="drive.isRestoring.value"
+                  class="min-h-9 px-3 rounded-lg bg-white border border-sky-200 text-[11px] font-semibold text-sky-800 shrink-0 hover:bg-sky-50"
+                  @click="pendingRevisionRestore = rev"
+                >
+                  Pulihkan Versi Ini
+                </button>
+              </div>
+            </div>
           </div>
         </template>
       </template>
@@ -260,6 +409,75 @@ const confirmImportJson = () => {
             type="button"
             class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold"
             @click="handleRestoreDrive"
+          >
+            Ya, Pulihkan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Force Overwrite Drive -->
+    <div
+      v-if="confirmForceOverwrite"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Konfirmasi timpa cadangan Google Drive"
+      @click.self="confirmForceOverwrite = false"
+    >
+      <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
+        <h3 class="text-base font-bold text-rose-700">Timpa Cadangan di Google Drive?</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Data yang ada di Google Drive saat ini akan ditimpa dengan data lokal di perangkat ini.
+          Pastikan kamu memang ingin memakai data lokal saat ini.
+        </p>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+            @click="confirmForceOverwrite = false"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-rose-700 text-white text-xs font-semibold"
+            @click="handleForceOverwrite"
+          >
+            Ya, Timpa Drive
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Restore Specific Revision -->
+    <div
+      v-if="pendingRevisionRestore"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Konfirmasi pulihkan versi Google Drive"
+      @click.self="pendingRevisionRestore = null"
+    >
+      <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
+        <h3 class="text-base font-bold text-slate-900">Pulihkan Versi Ini?</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Data lokal akan diganti dengan cadangan dari
+          <strong>{{ formatDateTimeJakarta(pendingRevisionRestore.modifiedTime) }}</strong>
+          ({{ formatSizeKb(pendingRevisionRestore.size) }}).
+        </p>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+            @click="pendingRevisionRestore = null"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold"
+            @click="handleRestoreRevision"
           >
             Ya, Pulihkan
           </button>
