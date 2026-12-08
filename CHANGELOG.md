@@ -9,6 +9,16 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.0.0] - 2026-12-08
+
+### Added
+- **Fase 5 — Pencadangan Google Drive, Ekspor/Impor & Cloudflare Pages Ready:**
+  - Helper snapshot & ekspor [src/utils/exportHelper.js](src/utils/exportHelper.js) (ekspor/pulihkan seluruh 12 tabel JSON secara atomik + ekspor CSV transaksi).
+  - Composable [src/composables/useGoogleDrive.js](src/composables/useGoogleDrive.js) dengan Google Identity Services (`drive.file`), *Smart Debounced Auto-Backup* (20 detik), antrean *pending* otomatis saat offline, dan pemulihan dari `cataty-backup.json`.
+  - Halaman [src/components/BackupSettingsView.vue](src/components/BackupSettingsView.vue) serta indikator status sinkronisasi langsung di Top Bar [src/App.vue](src/App.vue).
+  - Konfigurasi deployment Cloudflare Pages: [public/_redirects](public/_redirects) dan [.env.example](.env.example).
+  - Unit test snapshot & CSV di [src/__tests__/exportHelper.test.js](src/__tests__/exportHelper.test.js) (total 19 test di 4 file lulus).
+
 ## [0.5.0] - 2026-12-08
 
 ### Added

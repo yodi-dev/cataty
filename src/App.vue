@@ -18,9 +18,17 @@ import {
   HandCoins,
   CreditCard,
   Target,
-  Repeat
+  Repeat,
+  HardDriveDownload
 } from '@lucide/vue'
+import db from './db/index.js'
 import { useCatatyDB } from './composables/useCatatyDB.js'
+import { useGoogleDrive } from './composables/useGoogleDrive.js'
+import {
+  exportDatabaseSnapshot,
+  restoreDatabaseSnapshot,
+  generateTransactionsCsv
+} from './utils/exportHelper.js'
 import { formatRupiah, formatTanggalSingkat, getJakartaDateInput, getMonthKey } from './utils/format.js'
 import TransactionFormModal from './components/TransactionFormModal.vue'
 import TransactionHistoryView from './components/TransactionHistoryView.vue'
@@ -33,8 +41,13 @@ import DebtsView from './components/DebtsView.vue'
 import BudgetsView from './components/BudgetsView.vue'
 import RecurringView from './components/RecurringView.vue'
 import ReportsView from './components/ReportsView.vue'
+import BackupSettingsView from './components/BackupSettingsView.vue'
 
-const store = useCatatyDB()
+const drive = useGoogleDrive(db)
+const store = useCatatyDB({
+  onMutated: () => drive.scheduleAutoBackup()
+})
+drive.onRestoredCallback = () => store.reloadAll()
 
 const activeTab = ref('beranda')
 const moreSubView = ref('menu') // 'menu' | 'accounts' | 'categories' | 'merchants' | 'receivables' | 'debts' | 'budgets' | 'recurring'
@@ -57,6 +70,7 @@ const showToast = (msg) => {
 
 onMounted(() => {
   store.init()
+  drive.initNetworkWatchers()
 })
 
 const navItems = [
@@ -289,6 +303,59 @@ const handleRecurringToggle = async ({ id, isActive }) => {
   await store.toggleRecurring(id, isActive)
   showToast(isActive ? 'Jadwal diaktifkan.' : 'Jadwal dijeda.')
 }
+
+const downloadBlob = (content, filename, mimeType) => {
+  const blob = new Blob([content], { type: mimeType })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+const handleExportJson = async () => {
+  const snapshot = await exportDatabaseSnapshot(db)
+  const datePart = getJakartaDateInput().slice(0, 10)
+  downloadBlob(
+    JSON.stringify(snapshot, null, 2),
+    `cataty-backup-${datePart}.json`,
+    'application/json'
+  )
+  showToast('File JSON cadangan berhasil diunduh.')
+}
+
+const handleImportJson = async ({ snapshot, onDone }) => {
+  try {
+    await restoreDatabaseSnapshot(db, snapshot)
+    await store.reloadAll()
+    onDone?.()
+    showToast('Data berhasil dipulihkan dari file JSON.')
+  } catch (err) {
+    showToast(err?.message || 'Gagal mengimpor file JSON.')
+  }
+}
+
+const handleExportCsv = () => {
+  const csv = generateTransactionsCsv({
+    transactions: store.transactions.value,
+    transactionItems: store.transactionItems.value,
+    accounts: store.accounts.value,
+    categories: store.categories.value,
+    merchants: store.merchants.value
+  })
+  const datePart = getJakartaDateInput().slice(0, 10)
+  downloadBlob(`\uFEFF${csv}`, `cataty-transaksi-${datePart}.csv`, 'text/csv;charset=utf-8;')
+  showToast('File CSV transaksi berhasil diunduh.')
+}
+
+const syncStatusLabel = computed(() => {
+  if (!drive.isOnline.value) return 'Offline'
+  if (drive.isBackingUp.value) return 'Menyimpan...'
+  if (!drive.isConnected.value) return 'Offline Ready'
+  if (drive.hasPendingBackup.value) return 'Pending Sync'
+  return 'Tersinkron'
+})
 </script>
 
 <template>
@@ -323,12 +390,20 @@ const handleRecurringToggle = async ({ id, isActive }) => {
 
         <button
           type="button"
-          class="min-h-11 px-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-800 text-xs font-medium flex items-center gap-1.5 hover:bg-sky-100 transition-colors"
+          class="min-h-11 px-3 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors"
+          :class="
+            !drive.isOnline.value || drive.hasPendingBackup.value
+              ? 'bg-amber-50 border-amber-200 text-amber-800'
+              : 'bg-sky-50 border-sky-100 text-sky-800 hover:bg-sky-100'
+          "
           aria-label="Status cadangan Google Drive"
-          @click="switchTab('lainnya')"
+          @click="
+            activeTab = 'lainnya';
+            moreSubView = 'backup'
+          "
         >
-          <Cloud class="w-4 h-4 text-sky-600" aria-hidden="true" />
-          <span>Offline Ready</span>
+          <Cloud class="w-4 h-4" aria-hidden="true" />
+          <span>{{ syncStatusLabel }}</span>
         </button>
       </div>
     </header>
@@ -705,6 +780,23 @@ const handleRecurringToggle = async ({ id, isActive }) => {
               </div>
               <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
             </button>
+
+            <button
+              type="button"
+              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+              @click="moreSubView = 'backup'"
+            >
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                  <HardDriveDownload class="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">Pencadangan &amp; Ekspor Data</p>
+                  <p class="text-[11px] text-slate-500">Google Drive auto-backup, JSON &amp; CSV</p>
+                </div>
+              </div>
+              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+            </button>
           </div>
         </div>
 
@@ -762,6 +854,15 @@ const handleRecurringToggle = async ({ id, isActive }) => {
           @create="handleRecurringCreate"
           @confirm="handleRecurringConfirm"
           @toggle="handleRecurringToggle"
+        />
+
+        <BackupSettingsView
+          v-else-if="moreSubView === 'backup'"
+          :drive="drive"
+          @export-json="handleExportJson"
+          @import-json="handleImportJson"
+          @export-csv="handleExportCsv"
+          @toast="showToast"
         />
       </template>
     </main>
