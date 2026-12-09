@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.10] - 2026-12-09
+
+### Added
+- **Transaksi Berulang Harian & Validasi Saldo Cukup:**
+  - Menambahkan dukungan frekuensi **Harian (`daily`)** pada `validateRecurringPayload` dan `advanceDueDate` di [useCatatyDB.js](file:///d:/web/cataty/src/composables/useCatatyDB.js) serta opsi **Harian** pada formulir dan label di [RecurringView.vue](file:///d:/web/cataty/src/components/RecurringView.vue).
+  - Menambahkan validasi ketat pada `confirmRecurringTransaction` di [useCatatyDB.js](file:///d:/web/cataty/src/composables/useCatatyDB.js): transaksi berulang bertipe `expense` atau `transfer` akan diblokir jika saldo akun sumber tidak mencukupi (jadwal tidak maju dan saldo tidak berubah).
+  - Menambahkan toast error merah (`role="alert"`, 4,5 detik) dan keterangan *"Saldo akun tidak cukup"* pada pengingat Beranda di [App.vue](file:///d:/web/cataty/src/App.vue), serta badge **Saldo kurang** di [RecurringView.vue](file:///d:/web/cataty/src/components/RecurringView.vue).
+
 ## [1.2.9] - 2026-12-09
 
 ### Added

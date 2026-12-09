@@ -11,6 +11,7 @@ import CategoriesView from '../components/CategoriesView.vue'
 import TransactionHistoryView from '../components/TransactionHistoryView.vue'
 import TransactionFormModal from '../components/TransactionFormModal.vue'
 import BackupSettingsView from '../components/BackupSettingsView.vue'
+import RecurringView from '../components/RecurringView.vue'
 
 describe('Cataty App Shell & Fase 2 Flows', () => {
   it('merender identitas Cataty, Available Balance, ringkasan harian, dan navigasi utama tanpa section Akun Aktif', async () => {
@@ -330,5 +331,89 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
       expect(ctrl.classes()).toContain('min-w-0')
       expect(ctrl.classes()).toContain('min-h-11')
     }
+  })
+
+  it('RecurringView mendukung frekuensi Harian (daily) pada daftar dan formulir tambah jadwal', async () => {
+    const wrapper = mount(RecurringView, {
+      props: {
+        accounts: [{ id: 'a1', name: 'Dompet Tunai', is_active: true }],
+        categories: [{ id: 'c1', name: 'Makan & Minum', type: 'expense', is_active: true }],
+        recurringList: [
+          {
+            id: 'r1',
+            title: 'Sarapan',
+            type: 'expense',
+            amount: 15000,
+            account_id: 'a1',
+            category_id: 'c1',
+            frequency: 'daily',
+            next_due_date: '2026-12-09',
+            is_active: true
+          }
+        ]
+      }
+    })
+
+    expect(wrapper.text()).toContain('Sarapan')
+    expect(wrapper.text()).toContain('Harian')
+
+    const addBtn = wrapper.findAll('button').find((b) => b.text().includes('Tambah Jadwal'))
+    await addBtn.trigger('click')
+
+    const freqSelect = wrapper.find('#rec-freq')
+    const options = freqSelect.findAll('option').map((o) => ({
+      value: o.element.value,
+      text: o.text()
+    }))
+    expect(options).toContainEqual({ value: 'daily', text: 'Harian' })
+
+    await wrapper.find('#rec-title').setValue('Parkir Harian')
+    await wrapper.find('input[inputmode="numeric"]').setValue('5000')
+    await freqSelect.setValue('daily')
+    await wrapper.find('form').trigger('submit')
+
+    const emitted = wrapper.emitted('create')
+    expect(emitted).toBeDefined()
+    expect(emitted[0][0].payload).toMatchObject({
+      title: 'Parkir Harian',
+      amount: 5000,
+      frequency: 'daily'
+    })
+  })
+
+  it('RecurringView menampilkan badge Saldo kurang hanya saat saldo akun tidak mencukupi', () => {
+    const recurringList = [
+      {
+        id: 'r1',
+        title: 'Listrik',
+        type: 'expense',
+        amount: 100000,
+        account_id: 'a1',
+        category_id: 'c1',
+        frequency: 'monthly',
+        next_due_date: '2026-12-09',
+        is_active: true
+      }
+    ]
+
+    const insufficientWrapper = mount(RecurringView, {
+      props: {
+        accounts: [{ id: 'a1', name: 'BCA', is_active: true }],
+        accountBalances: new Map([['a1', 50000]]),
+        categories: [{ id: 'c1', name: 'Tempat Tinggal', type: 'expense', is_active: true }],
+        recurringList
+      }
+    })
+    expect(insufficientWrapper.text()).toContain('Saldo kurang')
+
+    const sufficientWrapper = mount(RecurringView, {
+      props: {
+        accounts: [{ id: 'a1', name: 'BCA', is_active: true }],
+        accountBalances: new Map([['a1', 150000]]),
+        categories: [{ id: 'c1', name: 'Tempat Tinggal', type: 'expense', is_active: true }],
+        recurringList
+      }
+    })
+    expect(sufficientWrapper.text()).not.toContain('Saldo kurang')
   })
 })

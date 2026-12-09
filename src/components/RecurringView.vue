@@ -9,6 +9,7 @@ import { useModalBehavior } from '../composables/useModalBehavior.js'
 const props = defineProps({
   recurringList: { type: Array, default: () => [] },
   accounts: { type: Array, default: () => [] },
+  accountBalances: { type: Object, default: () => new Map() },
   categories: { type: Array, default: () => [] }
 })
 
@@ -37,9 +38,17 @@ const nextDueDate = ref(todayDate.value)
 const errorMsg = ref('')
 
 const frequencyLabels = {
+  daily: 'Harian',
   weekly: 'Mingguan',
   monthly: 'Bulanan',
   yearly: 'Tahunan'
+}
+
+const isInsufficientBalance = (rec) => {
+  if (!rec?.is_active || (rec.type !== 'expense' && rec.type !== 'transfer')) return false
+  const sourceId = rec.type === 'transfer' ? rec.from_account_id : rec.account_id
+  if (!sourceId || !props.accountBalances?.has?.(sourceId)) return false
+  return (props.accountBalances.get(sourceId) ?? 0) < rec.amount
 }
 
 const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
@@ -226,6 +235,7 @@ const handleConfirmDelete = () => {
           aria-label="Frekuensi transaksi berulang"
           class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
         >
+          <option value="daily">Harian</option>
           <option value="weekly">Mingguan</option>
           <option value="monthly">Bulanan</option>
           <option value="yearly">Tahunan</option>
@@ -286,6 +296,12 @@ const handleConfirmDelete = () => {
               class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700"
             >
               Jatuh Tempo
+            </span>
+            <span
+              v-if="isInsufficientBalance(rec)"
+              class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700"
+            >
+              Saldo kurang
             </span>
             <span
               v-if="!rec.is_active"

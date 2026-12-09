@@ -231,9 +231,18 @@ describe('CatatyDB Integration & Atomic Operations', () => {
 
   it('Budget & Recurring: menyimpan anggaran dan mengonfirmasi transaksi berulang ke bulan berikutnya', async () => {
     const mainAcc = store.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const salaryCat = store.categories.value.find((c) => c.type === 'income' && c.name === 'Gaji')
     const internetCat = store.categories.value.find(
       (c) => c.type === 'expense' && c.name === 'Komunikasi & Internet'
     )
+
+    await store.createTransaction({
+      type: 'income',
+      title: 'Gaji',
+      transaction_date: '2026-12-01T08:00',
+      account_id: mainAcc.id,
+      items: [{ description: 'Gaji', category_id: salaryCat.id, amount: 500000 }]
+    })
 
     await store.upsertBudget({
       category_id: internetCat.id,
@@ -253,7 +262,7 @@ describe('CatatyDB Integration & Atomic Operations', () => {
     })
 
     await store.confirmRecurringTransaction(rec.id)
-    expect(store.accountBalances.value.get(mainAcc.id)).toBe(-150000)
+    expect(store.accountBalances.value.get(mainAcc.id)).toBe(350000)
     const updatedRec = store.recurringTransactions.value.find((r) => r.id === rec.id)
     expect(updatedRec.next_due_date).toBe('2027-01-08')
   })
@@ -466,5 +475,116 @@ describe('CatatyDB Integration & Atomic Operations', () => {
     expect(store.todaySummary.value.availableBalance).toBe(495000)
     expect(store.todaySummary.value.totalTrackedAssets).toBe(495000)
     expect(store.todaySummary.value.netWorth).toBe(495000)
+  })
+
+  it('Recurring Harian: memajukan next_due_date 1 hari (lintas bulan/tahun) dan menolak frekuensi tidak valid', async () => {
+    const mainAcc = store.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const salaryCat = store.categories.value.find((c) => c.type === 'income' && c.name === 'Gaji')
+    const foodCat = store.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+
+    await store.createTransaction({
+      type: 'income',
+      title: 'Saldo Awal Harian',
+      transaction_date: '2026-12-30T08:00',
+      account_id: mainAcc.id,
+      items: [{ description: 'Saldo', category_id: salaryCat.id, amount: 100000 }]
+    })
+
+    const dailyRec = await store.createRecurring({
+      title: 'Kopi Pagi',
+      type: 'expense',
+      amount: 20000,
+      account_id: mainAcc.id,
+      category_id: foodCat.id,
+      frequency: 'daily',
+      next_due_date: '2026-12-31'
+    })
+
+    await store.confirmRecurringTransaction(dailyRec.id)
+    expect(store.accountBalances.value.get(mainAcc.id)).toBe(80000)
+    const updatedRec = store.recurringTransactions.value.find((r) => r.id === dailyRec.id)
+    expect(updatedRec.next_due_date).toBe('2027-01-01')
+
+    await expect(
+      store.createRecurring({
+        title: 'Tidak Valid',
+        type: 'expense',
+        amount: 10000,
+        account_id: mainAcc.id,
+        category_id: foodCat.id,
+        frequency: 'hourly',
+        next_due_date: '2026-12-31'
+      })
+    ).rejects.toThrow(LedgerValidationError)
+  })
+
+  it('Recurring Saldo Tidak Cukup: memblokir expense & transfer tanpa memajukan jadwal, sementara income tetap diizinkan', async () => {
+    const mainAcc = store.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const cashAcc = store.accounts.value.find((a) => a.name === 'Dompet Tunai')
+    const salaryCat = store.categories.value.find((c) => c.type === 'income' && c.name === 'Gaji')
+    const foodCat = store.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+
+    await store.createTransaction({
+      type: 'income',
+      title: 'Uang Awal',
+      transaction_date: '2026-12-09T07:00',
+      account_id: mainAcc.id,
+      items: [{ description: 'Awal', category_id: salaryCat.id, amount: 10000 }]
+    })
+
+    const expRec = await store.createRecurring({
+      title: 'Langganan Musik',
+      type: 'expense',
+      amount: 50000,
+      account_id: mainAcc.id,
+      category_id: foodCat.id,
+      frequency: 'monthly',
+      next_due_date: '2026-12-09'
+    })
+
+    await expect(store.confirmRecurringTransaction(expRec.id)).rejects.toThrow(/Saldo.*tidak cukup/)
+    expect(store.accountBalances.value.get(mainAcc.id)).toBe(10000)
+    expect(store.transactions.value).toHaveLength(1)
+    expect(store.recurringTransactions.value.find((r) => r.id === expRec.id).next_due_date).toBe(
+      '2026-12-09'
+    )
+
+    const tfRec = await store.createRecurring({
+      title: 'Topup Tunai',
+      type: 'transfer',
+      amount: 25000,
+      from_account_id: mainAcc.id,
+      to_account_id: cashAcc.id,
+      frequency: 'weekly',
+      next_due_date: '2026-12-09'
+    })
+
+    await expect(store.confirmRecurringTransaction(tfRec.id)).rejects.toThrow(/Saldo.*tidak cukup/)
+    expect(store.accountBalances.value.get(mainAcc.id)).toBe(10000)
+    expect(store.accountBalances.value.get(cashAcc.id)).toBe(0)
+    expect(store.transactions.value).toHaveLength(1)
+    expect(store.recurringTransactions.value.find((r) => r.id === tfRec.id).next_due_date).toBe(
+      '2026-12-09'
+    )
+
+    const incRec = await store.createRecurring({
+      title: 'Uang Saku',
+      type: 'income',
+      amount: 30000,
+      account_id: cashAcc.id,
+      category_id: salaryCat.id,
+      frequency: 'daily',
+      next_due_date: '2026-12-09'
+    })
+
+    await store.confirmRecurringTransaction(incRec.id)
+    expect(store.accountBalances.value.get(cashAcc.id)).toBe(30000)
+    expect(store.recurringTransactions.value.find((r) => r.id === incRec.id).next_due_date).toBe(
+      '2026-12-10'
+    )
   })
 })

@@ -61,6 +61,7 @@ const editingTxItems = ref([])
 const reconcileTargetAcc = ref(null)
 const historyPresetFilter = ref(null)
 const toastMessage = ref('')
+const toastTone = ref('info')
 let toastTimer = null
 
 const ASSET_PRIVACY_STORAGE_KEY = 'cataty_hide_asset_metrics'
@@ -86,12 +87,13 @@ const toggleAssetMetricsVisibility = () => {
   }
 }
 
-const showToast = (msg) => {
+const showToast = (msg, { tone = 'info' } = {}) => {
+  toastTone.value = tone
   toastMessage.value = msg
   if (toastTimer) clearTimeout(toastTimer)
   toastTimer = setTimeout(() => {
     toastMessage.value = ''
-  }, 3000)
+  }, tone === 'error' ? 4500 : 3000)
 }
 
 onMounted(() => {
@@ -390,12 +392,18 @@ const handleRecurringDelete = async (id) => {
   }
 }
 
+const isRecurringInsufficient = (rec) => {
+  if (!rec || (rec.type !== 'expense' && rec.type !== 'transfer')) return false
+  const sourceId = rec.type === 'transfer' ? rec.from_account_id : rec.account_id
+  return (store.accountBalances.value.get(sourceId) ?? 0) < rec.amount
+}
+
 const handleRecurringConfirm = async (id) => {
   try {
     await store.confirmRecurringTransaction(id)
     showToast('Transaksi berulang dicatat.')
   } catch (err) {
-    showToast(err?.message || 'Gagal mencatat transaksi berulang.')
+    showToast(err?.message || 'Gagal mencatat transaksi berulang.', { tone: 'error' })
   }
 }
 
@@ -464,11 +472,14 @@ const syncStatusLabel = computed(() => {
     <Transition name="toast-pop">
       <div
         v-if="toastMessage"
-        role="status"
-        aria-live="polite"
+        :role="toastTone === 'error' ? 'alert' : 'status'"
+        :aria-live="toastTone === 'error' ? 'assertive' : 'polite'"
         class="fixed top-16 inset-x-0 z-50 flex justify-center px-4 pointer-events-none"
       >
-        <div class="px-4 py-2.5 rounded-xl bg-sky-900 text-white text-xs font-semibold shadow-lg">
+        <div
+          class="px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg text-center max-w-md"
+          :class="toastTone === 'error' ? 'bg-rose-700 text-white' : 'bg-sky-900 text-white'"
+        >
           {{ toastMessage }}
         </div>
       </div>
@@ -656,6 +667,9 @@ const syncStatusLabel = computed(() => {
             <div class="min-w-0">
               <p class="text-xs font-semibold text-slate-900 truncate">{{ due.title }}</p>
               <p class="text-[11px] tabular-nums text-slate-500">{{ formatRupiah(due.amount) }}</p>
+              <p v-if="isRecurringInsufficient(due)" class="text-[11px] font-medium text-rose-700">
+                Saldo akun tidak cukup
+              </p>
             </div>
             <button
               type="button"
@@ -935,6 +949,7 @@ const syncStatusLabel = computed(() => {
           v-else-if="moreSubView === 'recurring'"
           :recurring-list="store.recurringTransactions.value"
           :accounts="store.accounts.value"
+          :account-balances="store.accountBalances.value"
           :categories="store.categories.value"
           @create="handleRecurringCreate"
           @update="handleRecurringUpdate"

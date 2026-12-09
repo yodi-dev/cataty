@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue'
 import defaultDb from '../db/index.js'
 import { seedInitialData } from '../db/seedData.js'
-import { getJakartaNowISO, getMonthKey, getMonthEndDate } from '../utils/format.js'
+import { formatRupiah, getJakartaNowISO, getMonthKey, getMonthEndDate } from '../utils/format.js'
 import { useClock } from './useClock.js'
 import {
   LedgerValidationError,
@@ -837,6 +837,13 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
       }
     }
 
+    const frequency = payload.frequency || 'monthly'
+    if (!['daily', 'weekly', 'monthly', 'yearly'].includes(frequency)) {
+      throw new LedgerValidationError(
+        'Frekuensi transaksi berulang harus daily, weekly, monthly, atau yearly.'
+      )
+    }
+
     const amount = assertPositiveInteger(payload.amount, 'Nominal transaksi berulang')
     return {
       title: String(payload.title).trim(),
@@ -847,7 +854,7 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
       to_account_id: type === 'transfer' ? payload.to_account_id : null,
       category_id: type === 'transfer' ? null : payload.category_id,
       merchant_id: payload.merchant_id || null,
-      frequency: payload.frequency || 'monthly',
+      frequency,
       next_due_date: String(payload.next_due_date).slice(0, 10)
     }
   }
@@ -888,7 +895,8 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
   const advanceDueDate = (dateStr, frequency) => {
     const base = new Date(`${String(dateStr).slice(0, 10)}T00:00:00Z`)
     if (Number.isNaN(base.getTime())) return String(dateStr).slice(0, 10)
-    if (frequency === 'weekly') base.setUTCDate(base.getUTCDate() + 7)
+    if (frequency === 'daily') base.setUTCDate(base.getUTCDate() + 1)
+    else if (frequency === 'weekly') base.setUTCDate(base.getUTCDate() + 7)
     else if (frequency === 'yearly') base.setUTCFullYear(base.getUTCFullYear() + 1)
     else base.setUTCMonth(base.getUTCMonth() + 1)
     return base.toISOString().slice(0, 10)
@@ -898,7 +906,20 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     const rec = await database.recurring_transactions.get(recurringId)
     if (!rec) throw new LedgerValidationError('Jadwal transaksi berulang tidak ditemukan.')
 
-    const amount = customAmount ?? rec.amount
+    const amount = assertPositiveInteger(customAmount ?? rec.amount, 'Nominal transaksi berulang')
+
+    if (rec.type === 'expense' || rec.type === 'transfer') {
+      const sourceAccountId = rec.type === 'transfer' ? rec.from_account_id : rec.account_id
+      const sourceAccount = accountsById.value.get(sourceAccountId)
+      const currentBalance = accountBalances.value.get(sourceAccountId) ?? 0
+      if (currentBalance < amount) {
+        const accountName = sourceAccount?.name || 'akun sumber'
+        throw new LedgerValidationError(
+          `Saldo ${accountName} tidak cukup (sisa ${formatRupiah(currentBalance)}, butuh ${formatRupiah(amount)}).`
+        )
+      }
+    }
+
     const now = getJakartaNowISO()
 
     const payload =
