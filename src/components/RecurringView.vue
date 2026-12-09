@@ -51,18 +51,63 @@ const isInsufficientBalance = (rec) => {
   return (props.accountBalances.get(sourceId) ?? 0) < rec.amount
 }
 
-const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
-const categoriesByType = computed(() =>
-  props.categories.filter((c) => c.type === txType.value && c.is_active)
-)
+const typeLabels = {
+  expense: 'Pengeluaran',
+  income: 'Pemasukan',
+  transfer: 'Transfer'
+}
 
-watch(txType, (nextType) => {
-  if (nextType === 'transfer') return
-  const valid = categoriesByType.value.some((c) => c.id === categoryId.value)
-  if (!valid) {
-    categoryId.value = categoriesByType.value[0]?.id || ''
+const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
+const categoriesById = computed(() => new Map(props.categories.map((c) => [c.id, c])))
+
+const selectableCategories = computed(() => {
+  if (txType.value === 'transfer') return []
+  const editingCategoryId =
+    editingRec.value?.type === txType.value ? editingRec.value?.category_id : null
+  const pool = props.categories.filter(
+    (c) => c.type === txType.value && (c.is_active || c.id === editingCategoryId)
+  )
+
+  const parents = pool.filter((c) => !c.parent_id)
+  const childrenByParent = new Map()
+  for (const cat of pool) {
+    if (!cat.parent_id) continue
+    if (!childrenByParent.has(cat.parent_id)) childrenByParent.set(cat.parent_id, [])
+    childrenByParent.get(cat.parent_id).push(cat)
   }
+
+  const ordered = []
+  const placedIds = new Set()
+  const formatCategory = (cat) => ({
+    ...cat,
+    displayName: `${cat.parent_id ? '↳ ' : ''}${cat.name}${cat.is_active ? '' : ' (Diarsipkan)'}`
+  })
+
+  for (const parent of parents) {
+    ordered.push(formatCategory(parent))
+    placedIds.add(parent.id)
+    for (const child of childrenByParent.get(parent.id) || []) {
+      ordered.push(formatCategory(child))
+      placedIds.add(child.id)
+    }
+  }
+  for (const cat of pool) {
+    if (!placedIds.has(cat.id)) ordered.push(formatCategory(cat))
+  }
+  return ordered
 })
+
+const syncCategoryForCurrentType = () => {
+  if (txType.value === 'transfer') return
+  const valid = selectableCategories.value.some((c) => c.id === categoryId.value)
+  if (!valid) {
+    categoryId.value = selectableCategories.value[0]?.id || ''
+  }
+}
+
+watch([txType, selectableCategories], () => {
+  syncCategoryForCurrentType()
+}, { immediate: true })
 
 const openCreate = () => {
   editingRec.value = null
@@ -72,7 +117,8 @@ const openCreate = () => {
   accountId.value = activeAccounts.value[0]?.id || ''
   fromAccountId.value = activeAccounts.value[0]?.id || ''
   toAccountId.value = activeAccounts.value[1]?.id || activeAccounts.value[0]?.id || ''
-  categoryId.value = categoriesByType.value[0]?.id || ''
+  categoryId.value = ''
+  syncCategoryForCurrentType()
   frequency.value = 'monthly'
   nextDueDate.value = todayDate.value
   errorMsg.value = ''
@@ -88,6 +134,9 @@ const openEdit = (rec) => {
   fromAccountId.value = rec.from_account_id || activeAccounts.value[0]?.id || ''
   toAccountId.value = rec.to_account_id || activeAccounts.value[1]?.id || activeAccounts.value[0]?.id || ''
   categoryId.value = rec.category_id || ''
+  if (rec.type !== 'transfer') {
+    syncCategoryForCurrentType()
+  }
   frequency.value = rec.frequency || 'monthly'
   nextDueDate.value = rec.next_due_date || todayDate.value
   errorMsg.value = ''
@@ -96,6 +145,9 @@ const openEdit = (rec) => {
 
 const handleSave = () => {
   errorMsg.value = ''
+  if (txType.value !== 'transfer') {
+    syncCategoryForCurrentType()
+  }
   const payload = {
     title: title.value,
     type: txType.value,
@@ -216,12 +268,14 @@ const handleConfirmDelete = () => {
             </option>
           </select>
           <select
+            id="rec-category"
+            :key="txType"
             v-model="categoryId"
             aria-label="Kategori transaksi berulang"
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
           >
-            <option v-for="cat in categoriesByType" :key="cat.id" :value="cat.id">
-              {{ cat.name }}
+            <option v-for="cat in selectableCategories" :key="cat.id" :value="cat.id">
+              {{ cat.displayName }}
             </option>
           </select>
         </template>
@@ -290,6 +344,12 @@ const handleConfirmDelete = () => {
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-800">
               {{ frequencyLabels[rec.frequency] || rec.frequency }}
+            </span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">
+              {{ typeLabels[rec.type] || rec.type }}
+              <template v-if="rec.type !== 'transfer' && categoriesById.get(rec.category_id)?.name">
+                &bull; {{ categoriesById.get(rec.category_id).name }}
+              </template>
             </span>
             <span
               v-if="rec.is_active && rec.next_due_date <= todayDate"

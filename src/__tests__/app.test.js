@@ -416,4 +416,81 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     })
     expect(sufficientWrapper.text()).not.toContain('Saldo kurang')
   })
+
+  it('RecurringView menyinkronkan dropdown kategori saat jenis berganti antara Pengeluaran dan Pemasukan serta mendukung subkategori dan arsip saat edit', async () => {
+    const categories = [
+      { id: 'exp-1', name: 'Makan & Minum', type: 'expense', parent_id: null, is_active: true },
+      { id: 'exp-sub', name: 'Kopi', type: 'expense', parent_id: 'exp-1', is_active: true },
+      { id: 'exp-2', name: 'Transportasi', type: 'expense', parent_id: null, is_active: true },
+      { id: 'inc-1', name: 'Gaji', type: 'income', parent_id: null, is_active: true },
+      { id: 'inc-old', name: 'Bonus Lama', type: 'income', parent_id: null, is_active: false }
+    ]
+
+    const wrapper = mount(RecurringView, {
+      props: {
+        accounts: [{ id: 'a1', name: 'BCA', is_active: true }],
+        categories,
+        recurringList: [
+          {
+            id: 'r-inc',
+            title: 'Bonus Tahunan',
+            type: 'income',
+            amount: 1000000,
+            account_id: 'a1',
+            category_id: 'inc-old',
+            frequency: 'yearly',
+            next_due_date: '2026-12-31',
+            is_active: true
+          }
+        ]
+      }
+    })
+
+    const addBtn = wrapper.findAll('button').find((b) => b.text().includes('Tambah Jadwal'))
+    await addBtn.trigger('click')
+
+    // Awalnya expense -> hanya kategori expense dengan subkategori di bawah induknya
+    let catSelect = wrapper.find('#rec-category')
+    let optionTexts = catSelect.findAll('option').map((o) => o.text())
+    expect(optionTexts).toEqual(['Makan & Minum', '↳ Kopi', 'Transportasi'])
+    expect(catSelect.element.value).toBe('exp-1')
+
+    // Ganti ke income -> opsi & value otomatis sinkron ke kategori income
+    await wrapper.find('#rec-type').setValue('income')
+    catSelect = wrapper.find('#rec-category')
+    optionTexts = catSelect.findAll('option').map((o) => o.text())
+    expect(optionTexts).toEqual(['Gaji'])
+    expect(catSelect.element.value).toBe('inc-1')
+
+    await wrapper.find('#rec-title').setValue('Gaji Bulanan')
+    await wrapper.find('input[inputmode="numeric"]').setValue('5000000')
+    await wrapper.find('form').trigger('submit')
+
+    const emitted = wrapper.emitted('create')
+    expect(emitted).toBeDefined()
+    expect(emitted[0][0].payload).toMatchObject({
+      type: 'income',
+      category_id: 'inc-1'
+    })
+
+    // Tutup dan buka kembali tambah -> ganti ke income lalu balik ke expense
+    await addBtn.trigger('click')
+    await wrapper.find('#rec-type').setValue('income')
+    expect(wrapper.find('#rec-category').element.value).toBe('inc-1')
+    await wrapper.find('#rec-type').setValue('expense')
+    catSelect = wrapper.find('#rec-category')
+    expect(catSelect.findAll('option').map((o) => o.text())).toEqual([
+      'Makan & Minum',
+      '↳ Kopi',
+      'Transportasi'
+    ])
+    expect(catSelect.element.value).toBe('exp-1')
+
+    // Edit jadwal income dengan kategori terarsip tetap mempertahankan kategorinya
+    const editBtn = wrapper.find('button[aria-label="Edit jadwal Bonus Tahunan"]')
+    await editBtn.trigger('click')
+    catSelect = wrapper.find('#rec-category')
+    expect(catSelect.findAll('option').map((o) => o.text())).toContain('Bonus Lama (Diarsipkan)')
+    expect(catSelect.element.value).toBe('inc-old')
+  })
 })

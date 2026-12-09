@@ -12,7 +12,6 @@ import {
   History,
   ChevronDown
 } from '@lucide/vue'
-import { formatTanggalSingkat } from '../utils/format.js'
 import { useModalBehavior } from '../composables/useModalBehavior.js'
 
 const props = defineProps({
@@ -277,7 +276,9 @@ const confirmImportJson = () => {
               Status:
               <strong
                 :class="
-                  drive.remoteConflictFile.value || drive.hasPendingBackup.value
+                  drive.remoteConflictFile.value ||
+                  drive.hasPendingBackup.value ||
+                  drive.needsReauth?.value
                     ? 'text-amber-700'
                     : 'text-emerald-700'
                 "
@@ -285,14 +286,19 @@ const confirmImportJson = () => {
                 {{
                   drive.remoteConflictFile.value
                     ? 'Perlu konfirmasi (ada cadangan di Drive)'
-                    : drive.hasPendingBackup.value
-                      ? 'Menunggu sinkronisasi'
-                      : 'Tersinkron'
+                    : drive.needsReauth?.value && drive.hasPendingBackup.value
+                      ? 'Sesi Google berakhir — tekan Sinkronkan Sekarang'
+                      : drive.hasPendingBackup.value
+                        ? 'Menunggu sinkronisasi'
+                        : 'Tersinkron'
                 }}
               </strong>
             </p>
             <p v-if="drive.lastBackupTime.value">
-              Backup terakhir: {{ formatTanggalSingkat(drive.lastBackupTime.value) }}
+              Backup terakhir: {{ formatDateTimeJakarta(drive.lastBackupTime.value) }}
+            </p>
+            <p v-if="drive.statusMessage?.value" class="text-[11px] text-slate-500 pt-0.5">
+              {{ drive.statusMessage.value }}
             </p>
           </div>
 

@@ -461,6 +461,8 @@ const syncStatusLabel = computed(() => {
   if (!drive.isOnline.value) return 'Offline'
   if (drive.isSyncing?.value || drive.isBackingUp.value) return 'Menyinkronkan...'
   if (!drive.isConnected.value) return 'Offline Ready'
+  if (drive.remoteConflictFile?.value) return 'Perlu Konfirmasi'
+  if (drive.needsReauth?.value && drive.hasPendingBackup.value) return 'Perlu Sinkron'
   if (drive.hasPendingBackup.value) return 'Pending Sync'
   return 'Tersinkron'
 })
@@ -512,7 +514,7 @@ const syncStatusLabel = computed(() => {
           type="button"
           class="min-h-11 px-3 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors"
           :class="
-            !drive.isOnline.value || drive.hasPendingBackup.value
+            !drive.isOnline.value || drive.hasPendingBackup.value || drive.remoteConflictFile?.value
               ? 'bg-amber-50 border-amber-200 text-amber-800'
               : 'bg-sky-50 border-sky-100 text-sky-800 hover:bg-sky-100'
           "

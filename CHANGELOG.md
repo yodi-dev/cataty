@@ -9,6 +9,16 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.11] - 2026-12-09
+
+### Fixed
+- **Perbaikan Mekanisme Pencadangan Google Drive Anti-Stuck:**
+  - Menambahkan `error_callback` (`popup_closed`, `popup_failed_to_open`), `hint` email akun aktif, serta timeout pengaman OAuth (`60` detik) dan `fetchWithTimeout()` (`AbortController`, `20` detik) di [useGoogleDrive.js](file:///d:/web/cataty/src/composables/useGoogleDrive.js) agar jendela login yang ditutup/diblokir atau jaringan lambat tidak lagi mengunci status sinkronisasi.
+  - Mencegah auto-backup latar belakang (`interactive: false`) memicu pop-up OAuth saat token kedaluwarsa (`needsReauth`), mengoptimalkan `syncNow()` menjadi 1× lookup file (`orderBy=modifiedTime desc&pageSize=1`) dengan retry otomatis `401`, serta melanjutkan antrean backup saat aplikasi dibuka kembali (`visibilityState === 'visible'`).
+  - Memperjelas status sinkronisasi (`Perlu Konfirmasi`, `Perlu Sinkron`, `statusMessage`) serta menampilkan jam pada **Backup terakhir** di [BackupSettingsView.vue](file:///d:/web/cataty/src/components/BackupSettingsView.vue) dan [App.vue](file:///d:/web/cataty/src/App.vue).
+- **Perbaikan Sinkronisasi Kategori Transaksi Berulang:**
+  - Mengelompokkan subkategori di bawah induknya (`↳ `) dan tetap mempertahankan kategori terarsip saat edit di [RecurringView.vue](file:///d:/web/cataty/src/components/RecurringView.vue), menambahkan `watch([txType, selectableCategories], ..., { immediate: true })` beserta `:key="txType"` pada dropdown `#rec-category` agar selalu sinkron saat berganti Pengeluaran ↔ Pemasukan, serta menampilkan badge jenis & nama kategori pada kartu jadwal.
+
 ## [1.2.10] - 2026-12-09
 
 ### Added

@@ -298,4 +298,146 @@ describe('useGoogleDrive Conflict Guard & Revisions Recovery', () => {
     expect(syncRes.status).toBe('backed_up')
     expect(drive.lastKnownRemoteMtime.value).toBe('2026-12-08T19:05:00.000Z')
   })
+
+  it('tidak nge-stuck saat pop-up login ditutup atau diblokir browser (error_callback)', async () => {
+    window.google.accounts.oauth2.initTokenClient = ({ error_callback }) => ({
+      requestAccessToken: () => error_callback({ type: 'popup_closed' })
+    })
+
+    const drive = useGoogleDrive(db)
+    await expect(drive.connect()).rejects.toThrow(/dibatalkan/i)
+    expect(drive.isConnecting.value).toBe(false)
+    expect(drive.isSyncing.value).toBe(false)
+
+    window.google.accounts.oauth2.initTokenClient = ({ error_callback }) => ({
+      requestAccessToken: () => error_callback({ type: 'popup_failed_to_open' })
+    })
+
+    await expect(drive.syncNow()).rejects.toThrow(/diblokir/i)
+    expect(drive.isSyncing.value).toBe(false)
+    expect(drive.isBackingUp.value).toBe(false)
+  })
+
+  it('auto-backup non-interaktif saat token expired tidak memanggil pop-up dan tidak nge-stuck', async () => {
+    const reqSpy = vi.fn()
+    window.google.accounts.oauth2.initTokenClient = ({ callback }) => ({
+      requestAccessToken: () => {
+        reqSpy()
+        callback({ access_token: 'mock-access-token', expires_in: 3600 })
+      }
+    })
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => {
+        if (url.includes('/oauth2/v3/userinfo')) {
+          return new Response(JSON.stringify({ name: 'Yodi', email: 'yodi@example.com' }), {
+            status: 200
+          })
+        }
+        if (url.includes('/drive/v3/files?q=')) {
+          return new Response(JSON.stringify({ files: [] }), { status: 200 })
+        }
+        return new Response('{}', { status: 404 })
+      })
+    )
+
+    const drive = useGoogleDrive(db)
+    await drive.connect()
+    expect(reqSpy).toHaveBeenCalledTimes(1)
+
+    // Simulasikan token sudah melewati batas aman (expired)
+    localStorage.setItem('cataty_gdrive_token_expires', String(Date.now() - 5000))
+    vi.resetModules()
+    const freshMod = await import('../composables/useGoogleDrive.js')
+    const freshDrive = freshMod.useGoogleDrive(db)
+
+    expect(freshDrive.isConnected.value).toBe(true)
+    expect(freshDrive.needsReauth.value).toBe(true)
+
+    const ok = await freshDrive.backupNow({ interactive: false })
+    expect(ok).toBe(false)
+    expect(reqSpy).toHaveBeenCalledTimes(1) // Tidak boleh memicu requestAccessToken lagi di background
+    expect(freshDrive.isBackingUp.value).toBe(false)
+    expect(freshDrive.isSyncing.value).toBe(false)
+    expect(freshDrive.hasPendingBackup.value).toBe(true)
+  })
+
+  it('syncNow hanya mencari file 1x saat aman dan otomatis refresh token jika kena 401', async () => {
+    let tokenCounter = 0
+    window.google.accounts.oauth2.initTokenClient = ({ callback }) => ({
+      requestAccessToken: () => {
+        tokenCounter += 1
+        callback({ access_token: `token-${tokenCounter}`, expires_in: 3600 })
+      }
+    })
+
+    let listCalls = 0
+    let uploadCalls = 0
+    const fetchMock = vi.fn(async (url, opts) => {
+      if (url.includes('/oauth2/v3/userinfo')) {
+        return new Response(JSON.stringify({ name: 'Yodi', email: 'yodi@example.com' }), {
+          status: 200
+        })
+      }
+      if (url.includes('/drive/v3/files?q=')) {
+        listCalls += 1
+        // Pada sync pertama setelah connect, pancing 401 untuk menguji auto-retry interaktif
+        if (listCalls === 2) {
+          return new Response('{}', { status: 401 })
+        }
+        return new Response(JSON.stringify({ files: [] }), { status: 200 })
+      }
+      if (url.includes('/upload/drive/v3/files') && opts?.method === 'POST') {
+        uploadCalls += 1
+        return new Response(
+          JSON.stringify({ id: 'file-new', modifiedTime: '2026-12-09T12:00:00.000Z', size: '1024' }),
+          { status: 200 }
+        )
+      }
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const drive = useGoogleDrive(db)
+    await drive.connect() // listCalls -> 1
+    expect(listCalls).toBe(1)
+
+    const res = await drive.syncNow() // listCalls -> 2 (401) -> refresh token -> listCalls -> 3 -> upload
+    expect(res.status).toBe('backed_up')
+    expect(tokenCounter).toBe(2)
+    expect(uploadCalls).toBe(1)
+    expect(drive.hasPendingBackup.value).toBe(false)
+
+    // Sync kedua tanpa 401 hanya boleh memanggil files?q= 1 kali (bukan 2x)
+    listCalls = 0
+    const res2 = await drive.syncNow()
+    expect(res2.status).toBe('backed_up')
+    expect(listCalls).toBe(1)
+  })
+
+  it('menangani timeout jaringan (AbortError) dengan bersih tanpa mengunci status sync', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => {
+        if (url.includes('/oauth2/v3/userinfo')) {
+          return new Response(JSON.stringify({ name: 'Yodi', email: 'yodi@example.com' }), {
+            status: 200
+          })
+        }
+        const abortErr = new Error('The operation was aborted')
+        abortErr.name = 'AbortError'
+        throw abortErr
+      })
+    )
+
+    const drive = useGoogleDrive(db)
+    await drive.connect()
+
+    await expect(drive.backupNow({ interactive: true })).rejects.toThrow(/batas waktu/i)
+    expect(drive.isBackingUp.value).toBe(false)
+    expect(drive.isSyncing.value).toBe(false)
+    expect(drive.hasPendingBackup.value).toBe(true)
+    expect(drive.statusMessage.value).toMatch(/batas waktu/i)
+  })
 })
