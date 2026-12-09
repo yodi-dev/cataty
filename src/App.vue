@@ -971,6 +971,15 @@ const syncStatusLabel = computed(() => {
             Awanbeo
           </a>
         </p>
+        <p class="flex items-center justify-center gap-2 pt-1">
+          <a href="/privacy.html" class="text-slate-600 hover:text-sky-700 hover:underline">
+            Kebijakan Privasi
+          </a>
+          <span aria-hidden="true" class="text-slate-300">&bull;</span>
+          <a href="/terms.html" class="text-slate-600 hover:text-sky-700 hover:underline">
+            Syarat &amp; Ketentuan
+          </a>
+        </p>
       </footer>
     </main>
 

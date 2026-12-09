@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Syarat &amp; Ketentuan — Cataty</title>
+    <meta
+      name="description"
+      content="Syarat dan Ketentuan penggunaan aplikasi Cataty (Catatan Keuangan Pribadi)."
+    />
+    <meta name="theme-color" content="#0369A1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        color-scheme: light;
+        --sky-bg: #f0f9ff;
+        --sky-soft: #e0f2fe;
+        --sky-bold: #0369a1;
+        --sky-deep: #0c4a6e;
+        --ink: #0f172a;
+        --muted: #475569;
+        --card: #ffffff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 40%, #f8fafc 100%);
+        color: var(--ink);
+        line-height: 1.65;
+        min-height: 100dvh;
+      }
+
+      a {
+        color: var(--sky-bold);
+      }
+
+      a:focus-visible {
+        outline: 2px solid var(--sky-bold);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+
+      header {
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--sky-soft);
+      }
+
+      .container {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 0 1rem;
+      }
+
+      .header-inner {
+        height: 3.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        text-decoration: none;
+        color: var(--ink);
+        font-weight: 700;
+        font-size: 1rem;
+      }
+
+      .brand img {
+        width: 2rem;
+        height: 2rem;
+        border-radius: 0.5rem;
+      }
+
+      .back-link {
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.625rem;
+        background: var(--sky-bg);
+        border: 1px solid var(--sky-soft);
+      }
+
+      .back-link:hover {
+        background: var(--sky-soft);
+      }
+
+      main {
+        padding: 1.5rem 0 3rem;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--sky-soft);
+        border-radius: 1rem;
+        padding: 1.5rem;
+        box-shadow: 0 4px 20px rgba(3, 105, 161, 0.06);
+      }
+
+      h1 {
+        margin: 0 0 0.25rem;
+        font-size: 1.5rem;
+        line-height: 1.3;
+        color: var(--sky-deep);
+      }
+
+      .meta {
+        margin: 0 0 1.5rem;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+
+      h2 {
+        margin: 1.5rem 0 0.5rem;
+        font-size: 1.0625rem;
+        color: var(--sky-deep);
+      }
+
+      p,
+      li {
+        font-size: 0.9375rem;
+        color: #1e293b;
+      }
+
+      ul {
+        padding-left: 1.25rem;
+        margin: 0.5rem 0;
+      }
+
+      li + li {
+        margin-top: 0.375rem;
+      }
+
+      footer {
+        padding: 0 0 2.5rem;
+        text-align: center;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+
+      .footer-links {
+        display: flex;
+        justify-content: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.375rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="container header-inner">
+        <a href="/" class="brand">
+          <img src="/pwa-192x192.png" alt="Logo Cataty" width="32" height="32" />
+          <span>Cataty</span>
+        </a>
+        <a href="/" class="back-link">Kembali ke Aplikasi</a>
+      </div>
+    </header>
+
+    <main>
+      <div class="container">
+        <article class="card">
+          <h1>Syarat &amp; Ketentuan Cataty</h1>
+          <p class="meta">
+            Terakhir diperbarui: 9 Desember 2026 &bull; Berlaku untuk
+            <strong>cataty.awanbeo.my.id</strong> dan <strong>cataty.pages.dev</strong>
+          </p>
+
+          <p>
+            Dengan mengakses atau menggunakan aplikasi <strong>Cataty</strong>, Anda menyetujui
+            Syarat &amp; Ketentuan berikut.
+          </p>
+
+          <h2>1. Deskripsi Layanan</h2>
+          <p>
+            Cataty adalah aplikasi pencatatan keuangan pribadi berbasis web progresif (PWA) yang
+            disediakan secara gratis untuk membantu Anda mencatat pemasukan, pengeluaran, transfer,
+            utang, piutang, dan anggaran secara lokal di perangkat Anda.
+          </p>
+
+          <h2>2. Tanggung Jawab Data &amp; Pencadangan</h2>
+          <ul>
+            <li>
+              Karena seluruh data keuangan disimpan di penyimpanan lokal browser perangkat Anda
+              (IndexedDB), pembersihan data browser, penggantian perangkat, atau penghapusan
+              aplikasi dapat menghapus data lokal tersebut.
+            </li>
+            <li>
+              Anda bertanggung jawab untuk mencadangkan data secara berkala menggunakan fitur
+              pencadangan Google Drive atau ekspor file JSON/CSV yang tersedia di aplikasi.
+            </li>
+          </ul>
+
+          <h2>3. Integrasi Google Drive</h2>
+          <p>
+            Penggunaan fitur sinkronisasi dan pencadangan ke Google Drive bersifat opsional dan
+            tunduk pada ketentuan layanan Google serta
+            <a href="/privacy.html">Kebijakan Privasi Cataty</a>.
+          </p>
+
+          <h2>4. Batasan Tanggung Jawab</h2>
+          <p>
+            Cataty disediakan sebagaimana adanya (<em>as-is</em>) tanpa jaminan apa pun. Aplikasi
+            ini merupakan alat bantu pencatatan pribadi dan bukan merupakan layanan konsultasi
+            keuangan, akuntansi, perpajakan, atau hukum profesional.
+          </p>
+
+          <h2>5. Perubahan Ketentuan &amp; Kontak</h2>
+          <p>
+            Pengembang berhak memperbarui Syarat &amp; Ketentuan ini sewaktu-waktu seiring
+            pengembangan aplikasi. Untuk pertanyaan atau masukan, silakan hubungi pengembang melalui
+            <a href="https://awanbeo.my.id" target="_blank" rel="noopener noreferrer">Awanbeo</a>.
+          </p>
+        </article>
+      </div>
+    </main>
+
+    <footer>
+      <div class="container">
+        <div class="footer-links">
+          <a href="/">Beranda Cataty</a>
+          <span aria-hidden="true">&bull;</span>
+          <a href="/privacy.html">Kebijakan Privasi</a>
+          <span aria-hidden="true">&bull;</span>
+          <a href="https://awanbeo.my.id" target="_blank" rel="noopener noreferrer">Awanbeo</a>
+        </div>
+        <p>&copy; 2026 Cataty &bull; Catatan Keuangan Pribadi</p>
+      </div>
+    </footer>
+  </body>
+</html>

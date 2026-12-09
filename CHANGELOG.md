@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.9] - 2026-12-09
+
+### Added
+- **Aset Branding & Halaman Legal Google OAuth:**
+  - Menambahkan logo OAuth PNG 120×120 [public/oauth-logo-120x120.png](file:///d:/web/cataty/public/oauth-logo-120x120.png) untuk verifikasi branding di Google Cloud Console.
+  - Menambahkan halaman statis [public/privacy.html](file:///d:/web/cataty/public/privacy.html) (Kebijakan Privasi, penjelasan penyimpanan lokal IndexedDB, ruang lingkup non-sensitive `drive.file` & `userinfo.*`, serta kepatuhan Google API Limited Use) dan [public/terms.html](file:///d:/web/cataty/public/terms.html) (Syarat & Ketentuan) untuk domain `cataty.awanbeo.my.id` dan `cataty.pages.dev`.
+  - Menambahkan tautan publik **Kebijakan Privasi** dan **Syarat & Ketentuan** di footer [App.vue](file:///d:/web/cataty/src/App.vue), serta memperbarui konfigurasi Workbox (`globIgnores` dan `navigateFallbackDenylist`) di [vite.config.js](file:///d:/web/cataty/vite.config.js).
+
 ## [1.2.8] - 2026-12-09
 
 ### Changed

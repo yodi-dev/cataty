@@ -240,6 +240,14 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(authorLink.exists()).toBe(true)
     expect(authorLink.attributes('target')).toBe('_blank')
     expect(authorLink.attributes('rel')).toBe('noopener noreferrer')
+
+    const privacyLink = wrapper.find('footer a[href="/privacy.html"]')
+    expect(privacyLink.exists()).toBe(true)
+    expect(privacyLink.text()).toContain('Kebijakan Privasi')
+
+    const termsLink = wrapper.find('footer a[href="/terms.html"]')
+    expect(termsLink.exists()).toBe(true)
+    expect(termsLink.text()).toContain('Syarat & Ketentuan')
   })
 
   it('BackupSettingsView menyatukan tombol Sinkronkan Sekarang dan melipat Opsi Lanjutan', async () => {
