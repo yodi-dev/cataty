@@ -18,7 +18,9 @@ import {
   Target,
   Repeat,
   HardDriveDownload,
-  Heart
+  Heart,
+  Eye,
+  EyeOff
 } from '@lucide/vue'
 import db from './db/index.js'
 import { useCatatyDB } from './composables/useCatatyDB.js'
@@ -61,6 +63,29 @@ const historyPresetFilter = ref(null)
 const toastMessage = ref('')
 let toastTimer = null
 
+const ASSET_PRIVACY_STORAGE_KEY = 'cataty_hide_asset_metrics'
+
+const loadAssetPrivacyPref = () => {
+  try {
+    return typeof window !== 'undefined' && window.localStorage?.getItem(ASSET_PRIVACY_STORAGE_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+const hideAssetMetrics = ref(loadAssetPrivacyPref())
+
+const toggleAssetMetricsVisibility = () => {
+  hideAssetMetrics.value = !hideAssetMetrics.value
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(ASSET_PRIVACY_STORAGE_KEY, String(hideAssetMetrics.value))
+    }
+  } catch {
+    // Abaikan jika penyimpanan lokal tidak tersedia
+  }
+}
+
 const showToast = (msg) => {
   toastMessage.value = msg
   if (toastTimer) clearTimeout(toastTimer)
@@ -81,10 +106,6 @@ const navItems = [
   { id: 'laporan', label: 'Laporan', icon: PieChart },
   { id: 'lainnya', label: 'Lainnya', icon: LayoutGrid }
 ]
-
-const dashboardAccounts = computed(() =>
-  store.accounts.value.filter((a) => a.is_active && a.show_balance_on_dashboard)
-)
 
 const recentTransactions = computed(() =>
   store.transactions.value
@@ -512,38 +533,68 @@ const syncStatusLabel = computed(() => {
               Available Balance
             </p>
             <p class="text-3xl font-bold tracking-tight tabular-nums mt-1">
-              {{ formatRupiah(store.currentMonthSummary.value.availableBalance) }}
+              {{ formatRupiah(store.todaySummary.value.availableBalance) }}
             </p>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/20">
-            <div class="bg-white/15 rounded-xl px-3 py-2">
-              <p class="text-[11px] text-sky-100">Total Aset</p>
-              <p class="text-sm font-semibold tabular-nums mt-0.5">
-                {{ formatRupiah(store.currentMonthSummary.value.totalTrackedAssets) }}
+          <div class="pt-3 border-t border-white/20 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[11px] font-medium text-sky-100 uppercase tracking-wider">
+                Aset &amp; Net Worth
               </p>
+              <button
+                type="button"
+                class="min-h-9 min-w-9 -my-1.5 -mr-1.5 rounded-lg text-sky-100 hover:text-white hover:bg-white/15 flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
+                :aria-pressed="hideAssetMetrics"
+                aria-label="Sembunyikan Total Aset dan Net Worth"
+                @click="toggleAssetMetricsVisibility"
+              >
+                <EyeOff v-if="hideAssetMetrics" class="w-4 h-4" aria-hidden="true" />
+                <Eye v-else class="w-4 h-4" aria-hidden="true" />
+              </button>
             </div>
-            <div class="bg-white/15 rounded-xl px-3 py-2">
-              <p class="text-[11px] text-sky-100">Net Worth</p>
-              <p class="text-sm font-semibold tabular-nums mt-0.5">
-                {{ formatRupiah(store.currentMonthSummary.value.netWorth) }}
-              </p>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-white/15 rounded-xl px-3 py-2">
+                <p class="text-[11px] text-sky-100">Total Aset</p>
+                <p class="text-sm font-semibold tabular-nums mt-0.5">
+                  <template v-if="hideAssetMetrics">
+                    <span aria-hidden="true">Rp ••••••</span>
+                    <span class="sr-only">Nominal disembunyikan</span>
+                  </template>
+                  <template v-else>
+                    {{ formatRupiah(store.todaySummary.value.totalTrackedAssets) }}
+                  </template>
+                </p>
+              </div>
+              <div class="bg-white/15 rounded-xl px-3 py-2">
+                <p class="text-[11px] text-sky-100">Net Worth</p>
+                <p class="text-sm font-semibold tabular-nums mt-0.5">
+                  <template v-if="hideAssetMetrics">
+                    <span aria-hidden="true">Rp ••••••</span>
+                    <span class="sr-only">Nominal disembunyikan</span>
+                  </template>
+                  <template v-else>
+                    {{ formatRupiah(store.todaySummary.value.netWorth) }}
+                  </template>
+                </p>
+              </div>
             </div>
           </div>
         </section>
 
-        <!-- Ringkasan Bulan Ini -->
-        <section aria-label="Arus Kas Bulan Ini" class="grid grid-cols-2 gap-2.5">
+        <!-- Ringkasan Hari Ini -->
+        <section aria-label="Arus Kas Hari Ini" class="grid grid-cols-2 gap-2.5">
           <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
-            <p class="text-[11px] font-medium text-slate-500">Pemasukan Bulan Ini</p>
+            <p class="text-[11px] font-medium text-slate-500">Pemasukan Hari Ini</p>
             <p class="text-sm font-bold tabular-nums text-emerald-700 mt-0.5">
-              +{{ formatRupiah(store.currentMonthSummary.value.periodIncome) }}
+              +{{ formatRupiah(store.todaySummary.value.periodIncome) }}
             </p>
           </div>
           <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
-            <p class="text-[11px] font-medium text-slate-500">Pengeluaran Bulan Ini</p>
+            <p class="text-[11px] font-medium text-slate-500">Pengeluaran Hari Ini</p>
             <p class="text-sm font-bold tabular-nums text-rose-700 mt-0.5">
-              -{{ formatRupiah(store.currentMonthSummary.value.periodExpense) }}
+              -{{ formatRupiah(store.todaySummary.value.periodExpense) }}
             </p>
           </div>
         </section>
@@ -574,37 +625,6 @@ const syncStatusLabel = computed(() => {
             <ArrowLeftRight class="w-4 h-4" aria-hidden="true" />
             <span>Transfer</span>
           </button>
-        </section>
-
-        <!-- Saldo Akun Pilihan -->
-        <section v-if="dashboardAccounts.length > 0" class="space-y-2">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-semibold text-slate-600 uppercase tracking-wider">
-              Akun Aktif
-            </h2>
-            <button
-              type="button"
-              class="text-xs font-semibold text-sky-700 hover:underline"
-              @click="
-                activeTab = 'lainnya';
-                moreSubView = 'accounts'
-              "
-            >
-              Kelola
-            </button>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div
-              v-for="acc in dashboardAccounts"
-              :key="acc.id"
-              class="bg-white border border-sky-100 rounded-xl p-3"
-            >
-              <p class="text-xs font-medium text-slate-600 truncate">{{ acc.name }}</p>
-              <p class="text-sm font-bold tabular-nums text-slate-900 mt-0.5">
-                {{ formatRupiah(store.accountBalances.value.get(acc.id) ?? 0) }}
-              </p>
-            </div>
-          </div>
         </section>
 
         <!-- Pengingat Transaksi Berulang Jatuh Tempo -->

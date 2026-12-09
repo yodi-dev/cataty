@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.8] - 2026-12-09
+
+### Changed
+- **Penyesuaian Tampilan & Privasi Dashboard (Beranda):**
+  - Menambahkan tombol ikon mata (`Eye` / `EyeOff`) yang aksesibel di Hero Card [App.vue](file:///d:/web/cataty/src/App.vue) untuk menyembunyikan dan menampilkan kembali nominal **Total Aset** dan **Net Worth** (`Rp ••••••`) dengan penyimpanan preferensi di `localStorage` (`cataty_hide_asset_metrics`), sementara **Available Balance** tetap tampil.
+  - Mengubah kartu ringkasan arus kas di Beranda menjadi **Pemasukan Hari Ini** dan **Pengeluaran Hari Ini** menggunakan computed baru `todaySummary` berbasis tanggal Jakarta (`useClock()`) di [useCatatyDB.js](file:///d:/web/cataty/src/composables/useCatatyDB.js).
+  - Menghapus section **Akun Aktif** dari Beranda di [App.vue](file:///d:/web/cataty/src/App.vue) serta membersihkan opsi checkbox *"Tampilkan saldo akun di Beranda"* dari [AccountsView.vue](file:///d:/web/cataty/src/components/AccountsView.vue) dengan tetap mempertahankan kompatibilitas skema database dan cadangan JSON.
+
 ## [1.2.7] - 2026-12-09
 
 ### Changed

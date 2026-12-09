@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import Dexie from 'dexie'
 import { createCatatyStore } from '../composables/useCatatyDB.js'
 import { LedgerValidationError } from '../utils/ledgerEngine.js'
+import { getJakartaDateInput } from '../utils/format.js'
 
 function createTestDatabase(name) {
   const testDb = new Dexie(name)
@@ -414,5 +415,56 @@ describe('CatatyDB Integration & Atomic Operations', () => {
     await store.deleteDebt(debt.id)
     expect(store.accountBalances.value.get(mainAcc.id)).toBe(0)
     expect(store.currentMonthSummary.value.periodExpense).toBe(0)
+  })
+
+  it('todaySummary hanya menghitung pemasukan dan pengeluaran hari ini namun saldo tetap akumulatif', async () => {
+    const mainAcc = store.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const salaryCat = store.categories.value.find((c) => c.type === 'income' && c.name === 'Gaji')
+    const foodCat = store.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+
+    const today = getJakartaDateInput().slice(0, 10)
+    const monthPrefix = today.slice(0, 7)
+    const dayNum = Number(today.slice(8, 10))
+    const otherDate = `${monthPrefix}-${dayNum === 1 ? '02' : '01'}`
+
+    await store.createTransaction({
+      type: 'income',
+      title: 'Gaji Kemarin',
+      transaction_date: `${otherDate}T09:00`,
+      account_id: mainAcc.id,
+      items: [{ description: 'Gaji', category_id: salaryCat.id, amount: 500000 }]
+    })
+
+    await store.createTransaction({
+      type: 'expense',
+      title: 'Belanja Kemarin',
+      transaction_date: `${otherDate}T13:00`,
+      account_id: mainAcc.id,
+      items: [{ description: 'Belanja', category_id: foodCat.id, amount: 120000 }]
+    })
+
+    await store.createTransaction({
+      type: 'income',
+      title: 'Bonus Hari Ini',
+      transaction_date: `${today}T10:00`,
+      account_id: mainAcc.id,
+      items: [{ description: 'Bonus', category_id: salaryCat.id, amount: 150000 }]
+    })
+
+    await store.createTransaction({
+      type: 'expense',
+      title: 'Kopi Hari Ini',
+      transaction_date: `${today}T14:00`,
+      account_id: mainAcc.id,
+      items: [{ description: 'Kopi', category_id: foodCat.id, amount: 35000 }]
+    })
+
+    expect(store.todaySummary.value.periodIncome).toBe(150000)
+    expect(store.todaySummary.value.periodExpense).toBe(35000)
+    expect(store.todaySummary.value.availableBalance).toBe(495000)
+    expect(store.todaySummary.value.totalTrackedAssets).toBe(495000)
+    expect(store.todaySummary.value.netWorth).toBe(495000)
   })
 })

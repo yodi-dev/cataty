@@ -17,7 +17,6 @@ const formName = ref('')
 const formType = ref('bank')
 const formOpeningBalance = ref(0)
 const formIncludeAvailable = ref(true)
-const formShowDashboard = ref(true)
 const errorMsg = ref('')
 
 const accountTypeLabels = {
@@ -68,7 +67,6 @@ const openCreate = () => {
   formType.value = 'bank'
   formOpeningBalance.value = 0
   formIncludeAvailable.value = true
-  formShowDashboard.value = true
   errorMsg.value = ''
   showForm.value = true
 }
@@ -79,7 +77,6 @@ const openEdit = (acc) => {
   formType.value = acc.type
   formOpeningBalance.value = acc.opening_balance
   formIncludeAvailable.value = acc.include_in_available_balance
-  formShowDashboard.value = acc.show_balance_on_dashboard
   errorMsg.value = ''
   showForm.value = true
 }
@@ -99,8 +96,7 @@ const handleSave = () => {
       patch: {
         name: formName.value,
         type: formType.value,
-        include_in_available_balance: formIncludeAvailable.value,
-        show_balance_on_dashboard: formShowDashboard.value
+        include_in_available_balance: formIncludeAvailable.value
       },
       onDone,
       onError
@@ -111,8 +107,7 @@ const handleSave = () => {
         name: formName.value,
         type: formType.value,
         opening_balance: formOpeningBalance.value,
-        include_in_available_balance: formIncludeAvailable.value,
-        show_balance_on_dashboard: formShowDashboard.value
+        include_in_available_balance: formIncludeAvailable.value
       },
       onDone,
       onError
@@ -202,10 +197,6 @@ const handleSave = () => {
         <label class="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
           <input v-model="formIncludeAvailable" type="checkbox" class="w-4 h-4 accent-sky-700" />
           <span>Masukkan ke hitungan <strong>Available Balance</strong> (uang siap pakai)</span>
-        </label>
-        <label class="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
-          <input v-model="formShowDashboard" type="checkbox" class="w-4 h-4 accent-sky-700" />
-          <span>Tampilkan saldo akun di Beranda</span>
         </label>
       </div>
 

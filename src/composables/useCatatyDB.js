@@ -106,7 +106,7 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     })
   )
 
-  const { currentMonthKey } = useClock()
+  const { todayDate, currentMonthKey } = useClock()
 
   const currentMonthSummary = computed(() => {
     const monthPrefix = currentMonthKey.value
@@ -118,6 +118,19 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
       transactions: transactions.value,
       startDate: `${monthPrefix}-01`,
       endDate: getMonthEndDate(monthPrefix)
+    })
+  })
+
+  const todaySummary = computed(() => {
+    const today = todayDate.value
+    return computeSummaryMetrics({
+      accounts: accounts.value,
+      accountBalances: accountBalances.value,
+      receivables: receivables.value,
+      debts: debts.value,
+      transactions: transactions.value,
+      startDate: today,
+      endDate: today
     })
   })
 
@@ -965,6 +978,7 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     categoriesById,
     accountBalances,
     currentMonthSummary,
+    todaySummary,
     init,
     reloadAll,
     createAccount,

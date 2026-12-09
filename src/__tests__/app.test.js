@@ -13,14 +13,55 @@ import TransactionFormModal from '../components/TransactionFormModal.vue'
 import BackupSettingsView from '../components/BackupSettingsView.vue'
 
 describe('Cataty App Shell & Fase 2 Flows', () => {
-  it('merender identitas Cataty, Available Balance, dan navigasi utama', () => {
+  it('merender identitas Cataty, Available Balance, ringkasan harian, dan navigasi utama tanpa section Akun Aktif', async () => {
     const wrapper = mount(App)
+    await flushPromises()
 
     expect(wrapper.text()).toContain('Cataty')
     expect(wrapper.text()).toContain('Available Balance')
     expect(wrapper.text()).toContain('Total Aset')
     expect(wrapper.text()).toContain('Net Worth')
+    expect(wrapper.text()).toContain('Pemasukan Hari Ini')
+    expect(wrapper.text()).toContain('Pengeluaran Hari Ini')
+    expect(wrapper.text()).not.toContain('Pemasukan Bulan Ini')
+    expect(wrapper.text()).not.toContain('Pengeluaran Bulan Ini')
+    expect(wrapper.text()).not.toContain('Akun Aktif')
     expect(wrapper.find('button[aria-label="Catat transaksi baru"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('dapat menyembunyikan dan menampilkan kembali Total Aset dan Net Worth dengan ikon mata', async () => {
+    localStorage.removeItem('cataty_hide_asset_metrics')
+    const wrapper = mount(App)
+    await flushPromises()
+
+    try {
+      const toggleBtn = wrapper.find('button[aria-label="Sembunyikan Total Aset dan Net Worth"]')
+      expect(toggleBtn.exists()).toBe(true)
+      expect(toggleBtn.attributes('aria-pressed')).toBe('false')
+      expect(wrapper.text()).not.toContain('Rp ••••••')
+
+      await toggleBtn.trigger('click')
+      expect(toggleBtn.attributes('aria-pressed')).toBe('true')
+      expect(localStorage.getItem('cataty_hide_asset_metrics')).toBe('true')
+      expect(wrapper.text()).toContain('Rp ••••••')
+      expect(wrapper.text()).toContain('Nominal disembunyikan')
+
+      const heroCard = wrapper.find('section[aria-label="Ringkasan Saldo"]')
+      const availableHeading = heroCard.find('p')
+      expect(availableHeading.text()).toBe('Available Balance')
+      const availableValue = heroCard.findAll('p')[1]
+      expect(availableValue.text()).toContain('Rp')
+      expect(availableValue.text()).not.toContain('••••••')
+
+      await toggleBtn.trigger('click')
+      expect(toggleBtn.attributes('aria-pressed')).toBe('false')
+      expect(localStorage.getItem('cataty_hide_asset_metrics')).toBe('false')
+      expect(wrapper.text()).not.toContain('Rp ••••••')
+    } finally {
+      localStorage.removeItem('cataty_hide_asset_metrics')
+      wrapper.unmount()
+    }
   })
 
   it('dapat berpindah ke tab Riwayat dan membuka modal Catat Transaksi', async () => {
