@@ -10,7 +10,8 @@ const props = defineProps({
   recurringList: { type: Array, default: () => [] },
   accounts: { type: Array, default: () => [] },
   accountBalances: { type: Object, default: () => new Map() },
-  categories: { type: Array, default: () => [] }
+  categories: { type: Array, default: () => [] },
+  confirmingIds: { type: Object, default: () => new Set() }
 })
 
 const emit = defineEmits(['create', 'update', 'delete', 'confirm', 'toggle'])
@@ -386,11 +387,12 @@ const handleConfirmDelete = () => {
             <button
               v-if="rec.is_active"
               type="button"
-              class="min-h-10 px-3 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center gap-1"
+              :disabled="confirmingIds?.has?.(rec.id)"
+              class="min-h-10 px-3 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center gap-1 disabled:opacity-60"
               @click="emit('confirm', rec.id)"
             >
               <Check class="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Catat</span>
+              <span>{{ confirmingIds?.has?.(rec.id) ? 'Mencatat...' : 'Catat' }}</span>
             </button>
             <button
               type="button"

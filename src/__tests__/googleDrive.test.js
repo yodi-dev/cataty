@@ -233,8 +233,18 @@ describe('useGoogleDrive Conflict Guard & Revisions Recovery', () => {
     expect(store.transactions.value.some((t) => t.title === 'Data Lama Sebelum Ketimpa')).toBe(
       true
     )
-    expect(drive.hasPendingBackup.value).toBe(true)
-    expect(drive.lastKnownRemoteMtime.value).toBe('2026-12-08T18:25:00.000Z')
+    // P1: restoreFromRevision tidak boleh diam-diam memicu auto-overwrite cadangan terbaru di Drive
+    expect(drive.hasPendingBackup.value).toBe(false)
+    expect(drive.lastKnownRemoteMtime.value).toBe('')
+    expect(drive.remoteConflictFile.value).toMatchObject({
+      id: 'file-123',
+      modifiedTime: '2026-12-08T18:25:00.000Z'
+    })
+
+    const uploadCalls = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes('/upload/drive/v3/files')
+    )
+    expect(uploadCalls).toHaveLength(0)
   })
 
   it('syncNow mendeteksi konflik sebelum backup dan mengunggah jika Drive sudah sinkron', async () => {
@@ -374,6 +384,7 @@ describe('useGoogleDrive Conflict Guard & Revisions Recovery', () => {
 
     let listCalls = 0
     let uploadCalls = 0
+    let uploadedFile = null
     const fetchMock = vi.fn(async (url, opts) => {
       if (url.includes('/oauth2/v3/userinfo')) {
         return new Response(JSON.stringify({ name: 'Yodi', email: 'yodi@example.com' }), {
@@ -386,14 +397,21 @@ describe('useGoogleDrive Conflict Guard & Revisions Recovery', () => {
         if (listCalls === 2) {
           return new Response('{}', { status: 401 })
         }
-        return new Response(JSON.stringify({ files: [] }), { status: 200 })
+        return new Response(JSON.stringify({ files: uploadedFile ? [uploadedFile] : [] }), {
+          status: 200
+        })
       }
-      if (url.includes('/upload/drive/v3/files') && opts?.method === 'POST') {
+      if (url.includes('/upload/drive/v3/files') && (opts?.method === 'POST' || opts?.method === 'PATCH')) {
         uploadCalls += 1
-        return new Response(
-          JSON.stringify({ id: 'file-new', modifiedTime: '2026-12-09T12:00:00.000Z', size: '1024' }),
-          { status: 200 }
-        )
+        const nextMtime =
+          opts.method === 'POST' ? '2026-12-09T12:00:00.000Z' : '2026-12-09T12:05:00.000Z'
+        uploadedFile = {
+          id: 'file-new',
+          name: 'cataty-backup.json',
+          modifiedTime: nextMtime,
+          size: '1024'
+        }
+        return new Response(JSON.stringify(uploadedFile), { status: 200 })
       }
       return new Response('{}', { status: 404 })
     })
@@ -439,5 +457,121 @@ describe('useGoogleDrive Conflict Guard & Revisions Recovery', () => {
     expect(drive.isSyncing.value).toBe(false)
     expect(drive.hasPendingBackup.value).toBe(true)
     expect(drive.statusMessage.value).toMatch(/batas waktu/i)
+  })
+
+  it('P1: mutasi lokal saat upload sedang berlangsung tidak ter-reset menjadi Tersinkron', async () => {
+    let resolveUpload
+    const uploadStarted = new Promise((resolve) => {
+      resolveUpload = resolve
+    })
+    let finishUpload
+
+    const fetchMock = vi.fn(async (url, opts) => {
+      if (url.includes('/oauth2/v3/userinfo')) {
+        return new Response(JSON.stringify({ name: 'Yodi', email: 'yodi@example.com' }), {
+          status: 200
+        })
+      }
+      if (url.includes('/drive/v3/files?q=')) {
+        return new Response(JSON.stringify({ files: [] }), { status: 200 })
+      }
+      if (url.includes('/upload/drive/v3/files') && opts?.method === 'POST') {
+        resolveUpload()
+        return await new Promise((resolve) => {
+          finishUpload = () =>
+            resolve(
+              new Response(
+                JSON.stringify({ id: 'file-new', modifiedTime: '2026-12-21T16:00:00.000Z', size: '512' }),
+                { status: 200 }
+              )
+            )
+        })
+      }
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const drive = useGoogleDrive(db)
+    await drive.connect()
+
+    const uploadPromise = drive.backupNow({ interactive: true })
+    await uploadStarted
+
+    // Pengguna melakukan mutasi lokal ketika upload lama masih berjalan
+    drive.scheduleAutoBackup()
+    expect(drive.hasPendingBackup.value).toBe(true)
+
+    finishUpload()
+    await uploadPromise
+
+    // Upload lama selesai, tapi perubahan baru wajib tetap pending!
+    expect(drive.hasPendingBackup.value).toBe(true)
+    expect(drive.statusMessage.value).toMatch(/perubahan baru/i)
+  })
+
+  it('P1: mendeteksi duplikat file Drive dan file remote yang dihapus agar tidak diam-diam POST ulang', async () => {
+    let remoteFiles = [
+      { id: 'file-1', name: 'cataty-backup.json', modifiedTime: '2026-12-21T10:00:00.000Z', size: '100' },
+      { id: 'file-2', name: 'cataty-backup.json', modifiedTime: '2026-12-21T09:00:00.000Z', size: '90' }
+    ]
+
+    const fetchMock = vi.fn(async (url, opts) => {
+      if (url.includes('/oauth2/v3/userinfo')) {
+        return new Response(JSON.stringify({ name: 'Yodi', email: 'yodi@example.com' }), {
+          status: 200
+        })
+      }
+      if (url.includes('/drive/v3/files?q=')) {
+        return new Response(JSON.stringify({ files: remoteFiles }), { status: 200 })
+      }
+      if (url.includes('/upload/drive/v3/files') && opts?.method === 'POST') {
+        return new Response(
+          JSON.stringify({ id: 'file-new', modifiedTime: '2026-12-21T11:00:00.000Z', size: '120' }),
+          { status: 200 }
+        )
+      }
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const drive = useGoogleDrive(db)
+    await drive.connect()
+    expect(drive.duplicateFileCount.value).toBe(1)
+    expect(drive.statusMessage.value).toMatch(/2 file/i)
+
+    // Simulasikan sudah pernah sinkron lalu file dihapus di Drive
+    remoteFiles = []
+    localStorage.setItem('cataty_gdrive_remote_mtime', '2026-12-21T10:00:00.000Z')
+    vi.resetModules()
+    const freshMod = await import('../composables/useGoogleDrive.js')
+    const freshDrive = freshMod.useGoogleDrive(db)
+    freshDrive.notifyLocalImport()
+    expect(freshDrive.hasPendingBackup.value).toBe(true)
+
+    const res = await freshDrive.syncNow()
+    expect(res.status).toBe('conflict')
+    expect(res.remoteFile.remoteDeleted).toBe(true)
+    expect(
+      fetchMock.mock.calls.filter(([u]) => String(u).includes('/upload/drive/v3/files'))
+    ).toHaveLength(0)
+  })
+
+  it('P1: aman jika localStorage melempar SecurityError saat init dan runtime', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError')
+    })
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+
+    vi.resetModules()
+    const safeMod = await import('../composables/useGoogleDrive.js')
+    const safeDrive = safeMod.useGoogleDrive(db)
+    expect(safeDrive.isConnected.value).toBe(false)
+    expect(() => safeDrive.scheduleAutoBackup()).not.toThrow()
+    expect(() => safeDrive.disconnect()).not.toThrow()
   })
 })

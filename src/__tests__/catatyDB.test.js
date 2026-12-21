@@ -587,4 +587,95 @@ describe('CatatyDB Integration & Atomic Operations', () => {
       '2026-12-10'
     )
   })
+
+  it('P1: advanceDueDate menjaga tanggal akhir bulan & tahun kabisat tanpa melompati bulan', async () => {
+    expect(store.advanceDueDate('2026-01-31', 'monthly', 31)).toBe('2026-02-28')
+    expect(store.advanceDueDate('2026-02-28', 'monthly', 31)).toBe('2026-03-31')
+    expect(store.advanceDueDate('2026-03-31', 'monthly', 31)).toBe('2026-04-30')
+    expect(store.advanceDueDate('2028-02-29', 'yearly', 29)).toBe('2029-02-28')
+    expect(store.advanceDueDate('2031-02-28', 'yearly', 29)).toBe('2032-02-29')
+    expect(() => store.advanceDueDate('2026-02-30', 'monthly')).toThrow(LedgerValidationError)
+    expect(() => store.advanceDueDate('2026-01-10', 'quarterly')).toThrow(LedgerValidationError)
+  })
+
+  it('P1: operasi konkuren (double-submit) recurring, piutang, utang, dan reconcile tetap atomik tanpa duplikasi', async () => {
+    const mainAcc = store.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const salaryCat = store.categories.value.find((c) => c.type === 'income' && c.name === 'Gaji')
+    const foodCat = store.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+
+    await store.createTransaction({
+      type: 'income',
+      title: 'Modal',
+      transaction_date: '2026-12-01T08:00',
+      account_id: mainAcc.id,
+      items: [{ description: 'Modal', category_id: salaryCat.id, amount: 100000 }]
+    })
+
+    // Recurring double-submit + expectedDueDate
+    const rec = await store.createRecurring({
+      title: 'Tagihan',
+      type: 'expense',
+      amount: 60000,
+      account_id: mainAcc.id,
+      category_id: foodCat.id,
+      frequency: 'monthly',
+      next_due_date: '2026-01-31'
+    })
+    const recResults = await Promise.allSettled([
+      store.confirmRecurringTransaction(rec.id, null, { expectedDueDate: '2026-01-31' }),
+      store.confirmRecurringTransaction(rec.id, null, { expectedDueDate: '2026-01-31' })
+    ])
+    expect(recResults.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(recResults.filter((r) => r.status === 'rejected')).toHaveLength(1)
+    expect(store.accountBalances.value.get(mainAcc.id)).toBe(40000)
+    expect(store.recurringTransactions.value.find((r) => r.id === rec.id).next_due_date).toBe(
+      '2026-02-28'
+    )
+
+    // Paused recurring rejected
+    await store.toggleRecurring(rec.id, false)
+    await expect(store.confirmRecurringTransaction(rec.id)).rejects.toThrow(/dijeda/i)
+
+    // Receivable double-submit overpayment guard
+    const recv = await store.createReceivable({
+      person_name: 'Sinta',
+      account_id: mainAcc.id,
+      principal_amount: 40000
+    })
+    const recvResults = await Promise.allSettled([
+      store.recordReceivablePayment({ receivable_id: recv.id, account_id: mainAcc.id, amount: 40000 }),
+      store.recordReceivablePayment({ receivable_id: recv.id, account_id: mainAcc.id, amount: 40000 })
+    ])
+    expect(recvResults.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(recvResults.filter((r) => r.status === 'rejected')).toHaveLength(1)
+    expect(store.receivablePayments.value).toHaveLength(1)
+    expect(store.receivables.value.find((r) => r.id === recv.id).paid_amount).toBe(40000)
+
+    // Debt double-submit overpayment guard
+    const debt = await store.createDebt({
+      lender_name: 'Teman',
+      account_id: mainAcc.id,
+      principal_amount: 50000
+    })
+    const debtResults = await Promise.allSettled([
+      store.recordDebtPayment({ debt_id: debt.id, account_id: mainAcc.id, principal_paid: 50000 }),
+      store.recordDebtPayment({ debt_id: debt.id, account_id: mainAcc.id, principal_paid: 50000 })
+    ])
+    expect(debtResults.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(debtResults.filter((r) => r.status === 'rejected')).toHaveLength(1)
+    expect(store.debtPayments.value).toHaveLength(1)
+    expect(store.debts.value.find((d) => d.id === debt.id).paid_principal).toBe(50000)
+
+    // Reconcile double-submit guard
+    const reconcileResults = await Promise.allSettled([
+      store.reconcileAccountBalance({ account_id: mainAcc.id, actual_balance: 90000, reason: 'Cek' }),
+      store.reconcileAccountBalance({ account_id: mainAcc.id, actual_balance: 90000, reason: 'Cek' })
+    ])
+    expect(reconcileResults.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(reconcileResults.filter((r) => r.status === 'rejected')).toHaveLength(1)
+    expect(store.reconciliations.value).toHaveLength(1)
+    expect(store.accountBalances.value.get(mainAcc.id)).toBe(90000)
+  })
 })

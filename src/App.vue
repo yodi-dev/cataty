@@ -398,12 +398,25 @@ const isRecurringInsufficient = (rec) => {
   return (store.accountBalances.value.get(sourceId) ?? 0) < rec.amount
 }
 
+const confirmingRecurringIds = ref(new Set())
+
 const handleRecurringConfirm = async (id) => {
+  if (confirmingRecurringIds.value.has(id)) return
+  const rec = store.recurringTransactions.value.find((r) => r.id === id)
+  const nextSet = new Set(confirmingRecurringIds.value)
+  nextSet.add(id)
+  confirmingRecurringIds.value = nextSet
   try {
-    await store.confirmRecurringTransaction(id)
+    await store.confirmRecurringTransaction(id, null, {
+      expectedDueDate: rec?.next_due_date ?? null
+    })
     showToast('Transaksi berulang dicatat.')
   } catch (err) {
     showToast(err?.message || 'Gagal mencatat transaksi berulang.', { tone: 'error' })
+  } finally {
+    const doneSet = new Set(confirmingRecurringIds.value)
+    doneSet.delete(id)
+    confirmingRecurringIds.value = doneSet
   }
 }
 
@@ -433,14 +446,26 @@ const handleExportJson = async () => {
   showToast('File JSON cadangan berhasil diunduh.')
 }
 
-const handleImportJson = async ({ snapshot, onDone }) => {
+const handleImportJson = async ({ snapshot, onDone, onError }) => {
+  if (drive.isSyncing?.value) {
+    const busyErr = new Error('Tunggu proses sinkronisasi Google Drive selesai sebelum mengimpor JSON.')
+    showToast(busyErr.message, { tone: 'error' })
+    onError?.(busyErr)
+    return
+  }
   try {
     await restoreDatabaseSnapshot(db, snapshot)
     await store.reloadAll()
+    drive.notifyLocalImport?.()
     onDone?.()
-    showToast('Data berhasil dipulihkan dari file JSON.')
+    showToast(
+      drive.isConnected?.value
+        ? 'Data berhasil dipulihkan dari file JSON. Menunggu sinkronisasi Google Drive.'
+        : 'Data berhasil dipulihkan dari file JSON.'
+    )
   } catch (err) {
-    showToast(err?.message || 'Gagal mengimpor file JSON.')
+    showToast(err?.message || 'Gagal mengimpor file JSON.', { tone: 'error' })
+    onError?.(err)
   }
 }
 
@@ -675,10 +700,11 @@ const syncStatusLabel = computed(() => {
             </div>
             <button
               type="button"
-              class="min-h-9 px-3 rounded-lg bg-sky-700 text-white text-xs font-semibold shrink-0"
+              :disabled="confirmingRecurringIds.has(due.id)"
+              class="min-h-9 px-3 rounded-lg bg-sky-700 text-white text-xs font-semibold shrink-0 disabled:opacity-60"
               @click="handleRecurringConfirm(due.id)"
             >
-              Catat
+              {{ confirmingRecurringIds.has(due.id) ? 'Mencatat...' : 'Catat' }}
             </button>
           </div>
         </section>
@@ -953,6 +979,7 @@ const syncStatusLabel = computed(() => {
           :accounts="store.accounts.value"
           :account-balances="store.accountBalances.value"
           :categories="store.categories.value"
+          :confirming-ids="confirmingRecurringIds"
           @create="handleRecurringCreate"
           @update="handleRecurringUpdate"
           @delete="handleRecurringDelete"

@@ -133,9 +133,12 @@ const handleRestoreRevision = async () => {
   pendingRevisionRestore.value = null
   try {
     await props.drive.restoreFromRevision(rev.fileId, rev.id, props.drive.onRestoredCallback)
-    emit('toast', 'Versi cadangan dipulihkan! Tekan Sinkronkan Sekarang untuk menyinkronkannya.')
+    emit(
+      'toast',
+      'Versi lama dipulihkan di perangkat ini. Drive belum diubah — tekan Sinkronkan Sekarang jika ingin menimpa.'
+    )
   } catch (err) {
-    emit('toast', err?.message || 'Gagal memulihkan versi cadangan.')
+    emit('toast', err?.message || 'Gagal memulihkan versi cadangan.', { tone: 'error' })
   }
 }
 
@@ -157,6 +160,9 @@ const confirmImportJson = () => {
   emit('import-json', {
     snapshot: pendingJsonSnapshot.value,
     onDone: () => {
+      pendingJsonSnapshot.value = null
+    },
+    onError: () => {
       pendingJsonSnapshot.value = null
     }
   })
@@ -230,16 +236,34 @@ const confirmImportJson = () => {
             <div class="flex items-start gap-2.5">
               <AlertTriangle class="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
               <div class="space-y-1 text-xs text-amber-950">
-                <p class="font-bold">Cadangan Google Drive Ditemukan!</p>
-                <p class="text-[11px] leading-relaxed">
+                <p class="font-bold">
+                  {{
+                    drive.remoteConflictFile.value.remoteDeleted
+                      ? 'File Cadangan Google Drive Tidak Ditemukan'
+                      : 'Cadangan Google Drive Berbeda / Lebih Baru'
+                  }}
+                </p>
+                <p v-if="drive.remoteConflictFile.value.remoteDeleted" class="text-[11px] leading-relaxed">
+                  File <code>cataty-backup.json</code> yang sebelumnya disinkronkan sudah tidak ada
+                  di Google Drive. Auto-backup dijeda agar file baru tidak dibuat tanpa konfirmasi.
+                </p>
+                <p v-else class="text-[11px] leading-relaxed">
                   File <code>cataty-backup.json</code> ({{ formatSizeKb(drive.remoteConflictFile.value.size) }})
                   terakhir diubah {{ formatDateTimeJakarta(drive.remoteConflictFile.value.modifiedTime) }}.
-                  Auto-backup dijeda agar data lamamu tidak tertimpa oleh database kosong.
+                  Auto-backup dijeda agar data tidak tertimpa otomatis.
+                </p>
+                <p v-if="drive.duplicateFileCount?.value > 0" class="text-[11px] font-semibold text-rose-700">
+                  Peringatan: terdeteksi {{ drive.duplicateFileCount.value + 1 }} file
+                  <code>cataty-backup.json</code> di Google Drive. Sebaiknya hapus duplikat di Drive.
                 </p>
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-2">
+            <div
+              class="grid gap-2"
+              :class="drive.remoteConflictFile.value.remoteDeleted ? 'grid-cols-1' : 'grid-cols-2'"
+            >
               <button
+                v-if="!drive.remoteConflictFile.value.remoteDeleted"
                 type="button"
                 class="min-h-10 px-3 rounded-xl bg-sky-700 text-white text-xs font-semibold"
                 @click="confirmRestoreDrive = true"
@@ -251,7 +275,11 @@ const confirmImportJson = () => {
                 class="min-h-10 px-3 rounded-xl bg-white border border-amber-300 text-rose-700 text-xs font-semibold"
                 @click="confirmForceOverwrite = true"
               >
-                Tetap Timpa Drive
+                {{
+                  drive.remoteConflictFile.value.remoteDeleted
+                    ? 'Buat Ulang Cadangan Drive'
+                    : 'Tetap Timpa Drive'
+                }}
               </button>
             </div>
           </div>

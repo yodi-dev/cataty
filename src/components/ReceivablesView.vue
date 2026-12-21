@@ -29,11 +29,18 @@ const payingItem = ref(null)
 const payAccountId = ref('')
 const payAmount = ref(0)
 const payError = ref('')
+const isPaying = ref(false)
+let paySeq = 0
+
+const closePayModal = () => {
+  if (isPaying.value) return
+  payingItem.value = null
+}
 
 useModalBehavior(
   () => Boolean(payingItem.value || confirmDeleteRec.value),
   () => {
-    payingItem.value = null
+    if (!isPaying.value) payingItem.value = null
     confirmDeleteRec.value = null
   }
 )
@@ -99,17 +106,25 @@ const handleCreate = () => {
 }
 
 const handlePay = () => {
+  if (isPaying.value || !payingItem.value) return
   payError.value = ''
+  isPaying.value = true
+  const currentSeq = ++paySeq
+  const targetId = payingItem.value.id
   emit('pay', {
     payload: {
-      receivable_id: payingItem.value.id,
+      receivable_id: targetId,
       account_id: payAccountId.value,
       amount: payAmount.value
     },
     onDone: () => {
+      if (currentSeq !== paySeq) return
+      isPaying.value = false
       payingItem.value = null
     },
     onError: (err) => {
+      if (currentSeq !== paySeq) return
+      isPaying.value = false
       payError.value = err?.message || 'Gagal mencatat pembayaran piutang.'
     }
   })
@@ -350,7 +365,7 @@ const handlePay = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Catat Pengembalian Piutang"
-      @click.self="payingItem = null"
+      @click.self="closePayModal"
     >
       <form
         class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-xl"
@@ -382,16 +397,18 @@ const handlePay = () => {
         <div class="flex justify-end gap-2">
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
-            @click="payingItem = null"
+            :disabled="isPaying"
+            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 disabled:opacity-50"
+            @click="closePayModal"
           >
             Batal
           </button>
           <button
             type="submit"
-            class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold"
+            :disabled="isPaying"
+            class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold disabled:opacity-50"
           >
-            Simpan Pembayaran
+            {{ isPaying ? 'Menyimpan...' : 'Simpan Pembayaran' }}
           </button>
         </div>
       </form>

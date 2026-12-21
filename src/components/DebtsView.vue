@@ -40,11 +40,18 @@ const payAccountId = ref('')
 const principalPaid = ref(0)
 const interestPaid = ref(0)
 const payError = ref('')
+const isPaying = ref(false)
+let paySeq = 0
+
+const closePayModal = () => {
+  if (isPaying.value) return
+  payingDebt.value = null
+}
 
 useModalBehavior(
   () => Boolean(payingDebt.value || confirmDeleteDebt.value),
   () => {
-    payingDebt.value = null
+    if (!isPaying.value) payingDebt.value = null
     confirmDeleteDebt.value = null
   }
 )
@@ -119,18 +126,26 @@ const handleCreate = () => {
 }
 
 const handlePay = () => {
+  if (isPaying.value || !payingDebt.value) return
   payError.value = ''
+  isPaying.value = true
+  const currentSeq = ++paySeq
+  const targetId = payingDebt.value.id
   emit('pay', {
     payload: {
-      debt_id: payingDebt.value.id,
+      debt_id: targetId,
       account_id: payAccountId.value,
       principal_paid: principalPaid.value,
       interest_paid: interestPaid.value
     },
     onDone: () => {
+      if (currentSeq !== paySeq) return
+      isPaying.value = false
       payingDebt.value = null
     },
     onError: (err) => {
+      if (currentSeq !== paySeq) return
+      isPaying.value = false
       payError.value = err?.message || 'Gagal mencatat cicilan utang.'
     }
   })
@@ -422,7 +437,7 @@ const handlePay = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Bayar Cicilan Utang"
-      @click.self="payingDebt = null"
+      @click.self="closePayModal"
     >
       <form
         class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-xl"
@@ -458,16 +473,18 @@ const handlePay = () => {
         <div class="flex justify-end gap-2">
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
-            @click="payingDebt = null"
+            :disabled="isPaying"
+            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 disabled:opacity-50"
+            @click="closePayModal"
           >
             Batal
           </button>
           <button
             type="submit"
-            class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold"
+            :disabled="isPaying"
+            class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold disabled:opacity-50"
           >
-            Bayar Cicilan
+            {{ isPaying ? 'Menyimpan...' : 'Bayar Cicilan' }}
           </button>
         </div>
       </form>

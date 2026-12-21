@@ -487,54 +487,93 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
 
   // --- Reconcile Balance ---
   const reconcileAccountBalance = async ({ account_id, actual_balance, reason }) => {
-    if (!accountsById.value.has(account_id)) {
-      throw new LedgerValidationError('Akun tidak ditemukan.')
-    }
     const actualBal = assertNonNegativeInteger(actual_balance, 'Saldo aktual')
-    const systemBal = accountBalances.value.get(account_id) ?? 0
-    const delta = actualBal - systemBal
-
-    if (delta === 0) {
-      throw new LedgerValidationError('Saldo aktual sudah sama dengan saldo sistem.')
-    }
-
     const now = getJakartaNowISO()
     const txId = generateId()
     const recId = generateId()
+    const noteText = String(reason || 'Cocokkan saldo aktual').trim()
+    let txRecord = null
+    let recRecord = null
 
-    const txRecord = {
-      id: txId,
-      type: 'adjustment',
-      title: `Penyesuaian Saldo: ${accountsById.value.get(account_id).name}`,
-      transaction_date: now,
-      total_amount: delta,
-      account_id,
-      from_account_id: null,
-      to_account_id: null,
-      merchant_id: null,
-      source_type: 'reconcile',
-      source_id: recId,
-      note: String(reason || 'Cocokkan saldo aktual').trim(),
-      deleted_at: null,
-      created_at: now,
-      updated_at: now
-    }
+    await database.transaction(
+      'rw',
+      [
+        database.accounts,
+        database.transactions,
+        database.receivables,
+        database.receivable_payments,
+        database.debts,
+        database.debt_payments,
+        database.reconciliations
+      ],
+      async () => {
+        const account = await database.accounts.get(account_id)
+        if (!account) {
+          throw new LedgerValidationError('Akun tidak ditemukan.')
+        }
+        const [
+          freshAccounts,
+          freshTxs,
+          freshReceivables,
+          freshReceivablePayments,
+          freshDebts,
+          freshDebtPayments
+        ] = await Promise.all([
+          database.accounts.toArray(),
+          database.transactions.toArray(),
+          database.receivables.toArray(),
+          database.receivable_payments.toArray(),
+          database.debts.toArray(),
+          database.debt_payments.toArray()
+        ])
+        const freshBalances = computeAccountBalances({
+          accounts: freshAccounts,
+          transactions: freshTxs,
+          receivables: freshReceivables,
+          receivablePayments: freshReceivablePayments,
+          debts: freshDebts,
+          debtPayments: freshDebtPayments
+        })
+        const systemBal = freshBalances.get(account_id) ?? 0
+        const delta = actualBal - systemBal
 
-    const recRecord = {
-      id: recId,
-      account_id,
-      system_balance: systemBal,
-      actual_balance: actualBal,
-      delta_amount: delta,
-      transaction_id: txId,
-      reason: txRecord.note,
-      reconciled_at: now
-    }
+        if (delta === 0) {
+          throw new LedgerValidationError('Saldo aktual sudah sama dengan saldo sistem.')
+        }
 
-    await database.transaction('rw', [database.transactions, database.reconciliations], async () => {
-      await database.transactions.add(txRecord)
-      await database.reconciliations.add(recRecord)
-    })
+        txRecord = {
+          id: txId,
+          type: 'adjustment',
+          title: `Penyesuaian Saldo: ${account.name}`,
+          transaction_date: now,
+          total_amount: delta,
+          account_id,
+          from_account_id: null,
+          to_account_id: null,
+          merchant_id: null,
+          source_type: 'reconcile',
+          source_id: recId,
+          note: noteText,
+          deleted_at: null,
+          created_at: now,
+          updated_at: now
+        }
+
+        recRecord = {
+          id: recId,
+          account_id,
+          system_balance: systemBal,
+          actual_balance: actualBal,
+          delta_amount: delta,
+          transaction_id: txId,
+          reason: noteText,
+          reconciled_at: now
+        }
+
+        await database.transactions.add(txRecord)
+        await database.reconciliations.add(recRecord)
+      }
+    )
 
     await reloadAll()
     notifyMutated()
@@ -570,35 +609,41 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
   }
 
   const recordReceivablePayment = async ({ receivable_id, account_id, amount, note }) => {
-    const rec = await database.receivables.get(receivable_id)
-    if (!rec) throw new LedgerValidationError('Data piutang tidak ditemukan.')
-    if (!accountsById.value.has(account_id)) {
-      throw new LedgerValidationError('Akun penerima pengembalian tidak ditemukan.')
-    }
     const payAmount = assertPositiveInteger(amount, 'Nominal pembayaran piutang')
-    const remaining = rec.principal_amount - (rec.paid_amount || 0)
-    if (payAmount > remaining) {
-      throw new LedgerValidationError(`Pembayaran melebihi sisa piutang (${remaining}).`)
-    }
+    let payment = null
 
-    const nextPaid = (rec.paid_amount || 0) + payAmount
-    const nextStatus = nextPaid >= rec.principal_amount ? 'settled' : 'partial'
-    const payment = {
-      id: generateId(),
-      receivable_id,
-      account_id,
-      amount: payAmount,
-      paid_at: getJakartaNowISO(),
-      note: note || null
-    }
+    await database.transaction(
+      'rw',
+      [database.accounts, database.receivables, database.receivable_payments],
+      async () => {
+        const rec = await database.receivables.get(receivable_id)
+        if (!rec) throw new LedgerValidationError('Data piutang tidak ditemukan.')
+        const acc = await database.accounts.get(account_id)
+        if (!acc) throw new LedgerValidationError('Akun penerima pengembalian tidak ditemukan.')
 
-    await database.transaction('rw', [database.receivables, database.receivable_payments], async () => {
-      await database.receivable_payments.add(payment)
-      await database.receivables.update(receivable_id, {
-        paid_amount: nextPaid,
-        status: nextStatus
-      })
-    })
+        const remaining = rec.principal_amount - (rec.paid_amount || 0)
+        if (payAmount > remaining) {
+          throw new LedgerValidationError(`Pembayaran melebihi sisa piutang (${remaining}).`)
+        }
+
+        const nextPaid = (rec.paid_amount || 0) + payAmount
+        const nextStatus = nextPaid >= rec.principal_amount ? 'settled' : 'partial'
+        payment = {
+          id: generateId(),
+          receivable_id,
+          account_id,
+          amount: payAmount,
+          paid_at: getJakartaNowISO(),
+          note: note || null
+        }
+
+        await database.receivable_payments.add(payment)
+        await database.receivables.update(receivable_id, {
+          paid_amount: nextPaid,
+          status: nextStatus
+        })
+      }
+    )
 
     await reloadAll()
     notifyMutated()
@@ -651,21 +696,10 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
   }
 
   const recordDebtPayment = async ({ debt_id, account_id, principal_paid, interest_paid = 0, note }) => {
-    const debt = await database.debts.get(debt_id)
-    if (!debt) throw new LedgerValidationError('Data utang tidak ditemukan.')
-    if (!accountsById.value.has(account_id)) {
-      throw new LedgerValidationError('Akun pembayaran utang tidak ditemukan.')
-    }
-
     const principal = assertNonNegativeInteger(principal_paid, 'Pokok utang')
     const interest = assertNonNegativeInteger(interest_paid, 'Bunga/admin utang')
     if (principal === 0 && interest === 0) {
       throw new LedgerValidationError('Pokok atau bunga pembayaran harus lebih dari 0.')
-    }
-
-    const remaining = debt.principal_amount - (debt.paid_principal || 0)
-    if (principal > remaining) {
-      throw new LedgerValidationError(`Pembayaran pokok melebihi sisa utang (${remaining}).`)
     }
 
     const now = getJakartaNowISO()
@@ -674,13 +708,34 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
 
     await database.transaction(
       'rw',
-      [database.debts, database.debt_payments, database.transactions, database.transaction_items],
+      [
+        database.accounts,
+        database.categories,
+        database.debts,
+        database.debt_payments,
+        database.transactions,
+        database.transaction_items
+      ],
       async () => {
+        const debt = await database.debts.get(debt_id)
+        if (!debt) throw new LedgerValidationError('Data utang tidak ditemukan.')
+        const acc = await database.accounts.get(account_id)
+        if (!acc) throw new LedgerValidationError('Akun pembayaran utang tidak ditemukan.')
+
+        const remaining = debt.principal_amount - (debt.paid_principal || 0)
+        if (principal > remaining) {
+          throw new LedgerValidationError(`Pembayaran pokok melebihi sisa utang (${remaining}).`)
+        }
+
         if (interest > 0) {
+          const freshCategories = await database.categories.toArray()
           const financialCat =
-            categories.value.find(
+            freshCategories.find(
               (c) => c.type === 'expense' && c.name === 'Biaya Keuangan'
-            ) || categories.value.find((c) => c.type === 'expense')
+            ) || freshCategories.find((c) => c.type === 'expense')
+          if (!financialCat) {
+            throw new LedgerValidationError('Kategori pengeluaran untuk bunga utang tidak ditemukan.')
+          }
 
           expenseTxId = generateId()
           await database.transactions.add({
@@ -859,11 +914,37 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     }
   }
 
+  const parseIsoDateParts = (dateStr) => {
+    const raw = String(dateStr || '').slice(0, 10)
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
+    if (!match) {
+      throw new LedgerValidationError(`Format tanggal tidak valid: ${raw || '(kosong)'}`)
+    }
+    const year = Number(match[1])
+    const month = Number(match[2])
+    const day = Number(match[3])
+    const check = new Date(Date.UTC(year, month - 1, day))
+    if (
+      Number.isNaN(check.getTime()) ||
+      check.getUTCFullYear() !== year ||
+      check.getUTCMonth() !== month - 1 ||
+      check.getUTCDate() !== day
+    ) {
+      throw new LedgerValidationError(`Tanggal kalender tidak valid: ${raw}`)
+    }
+    return { year, month, day }
+  }
+
+  const formatUtcDateParts = (year, month, day) =>
+    `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+
   const createRecurring = async (payload) => {
     const validated = validateRecurringPayload(payload)
+    const { day } = parseIsoDateParts(validated.next_due_date)
     const record = {
       id: generateId(),
       ...validated,
+      anchor_day: day,
       is_active: true
     }
     await database.recurring_transactions.add(record)
@@ -876,9 +957,15 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     const existing = await database.recurring_transactions.get(id)
     if (!existing) throw new LedgerValidationError('Jadwal transaksi berulang tidak ditemukan.')
     const validated = validateRecurringPayload(payload)
+    const { day } = parseIsoDateParts(validated.next_due_date)
+    const anchorDay =
+      validated.next_due_date !== existing.next_due_date || !Number.isInteger(existing.anchor_day)
+        ? day
+        : existing.anchor_day
     const updated = {
       ...existing,
-      ...validated
+      ...validated,
+      anchor_day: anchorDay
     }
     await database.recurring_transactions.put(updated)
     await reloadAll()
@@ -892,71 +979,191 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     notifyMutated()
   }
 
-  const advanceDueDate = (dateStr, frequency) => {
-    const base = new Date(`${String(dateStr).slice(0, 10)}T00:00:00Z`)
-    if (Number.isNaN(base.getTime())) return String(dateStr).slice(0, 10)
-    if (frequency === 'daily') base.setUTCDate(base.getUTCDate() + 1)
-    else if (frequency === 'weekly') base.setUTCDate(base.getUTCDate() + 7)
-    else if (frequency === 'yearly') base.setUTCFullYear(base.getUTCFullYear() + 1)
-    else base.setUTCMonth(base.getUTCMonth() + 1)
-    return base.toISOString().slice(0, 10)
+  const advanceDueDate = (dateStr, frequency, anchorDay = null) => {
+    const { year, month, day } = parseIsoDateParts(dateStr)
+    const effectiveAnchor =
+      Number.isInteger(anchorDay) && anchorDay >= 1 && anchorDay <= 31 ? anchorDay : day
+
+    if (frequency === 'daily') {
+      const next = new Date(Date.UTC(year, month - 1, day + 1))
+      return next.toISOString().slice(0, 10)
+    }
+    if (frequency === 'weekly') {
+      const next = new Date(Date.UTC(year, month - 1, day + 7))
+      return next.toISOString().slice(0, 10)
+    }
+    if (frequency === 'monthly') {
+      const nextMonthIdx = month - 1 + 1
+      const targetYear = year + Math.floor(nextMonthIdx / 12)
+      const targetMonth = (nextMonthIdx % 12) + 1
+      const daysInTarget = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate()
+      return formatUtcDateParts(targetYear, targetMonth, Math.min(effectiveAnchor, daysInTarget))
+    }
+    if (frequency === 'yearly') {
+      const targetYear = year + 1
+      const daysInTarget = new Date(Date.UTC(targetYear, month, 0)).getUTCDate()
+      return formatUtcDateParts(targetYear, month, Math.min(effectiveAnchor, daysInTarget))
+    }
+    throw new LedgerValidationError(`Frekuensi transaksi berulang tidak dikenal: ${frequency}`)
   }
 
-  const confirmRecurringTransaction = async (recurringId, customAmount = null) => {
-    const rec = await database.recurring_transactions.get(recurringId)
-    if (!rec) throw new LedgerValidationError('Jadwal transaksi berulang tidak ditemukan.')
-
-    const amount = assertPositiveInteger(customAmount ?? rec.amount, 'Nominal transaksi berulang')
-
-    if (rec.type === 'expense' || rec.type === 'transfer') {
-      const sourceAccountId = rec.type === 'transfer' ? rec.from_account_id : rec.account_id
-      const sourceAccount = accountsById.value.get(sourceAccountId)
-      const currentBalance = accountBalances.value.get(sourceAccountId) ?? 0
-      if (currentBalance < amount) {
-        const accountName = sourceAccount?.name || 'akun sumber'
-        throw new LedgerValidationError(
-          `Saldo ${accountName} tidak cukup (sisa ${formatRupiah(currentBalance)}, butuh ${formatRupiah(amount)}).`
-        )
-      }
-    }
-
+  const confirmRecurringTransaction = async (
+    recurringId,
+    customAmount = null,
+    { expectedDueDate = null } = {}
+  ) => {
     const now = getJakartaNowISO()
+    let createdTx = null
+    let nextDueDate = null
 
-    const payload =
-      rec.type === 'transfer'
-        ? {
-            type: 'transfer',
-            title: rec.title,
-            transaction_date: now,
-            from_account_id: rec.from_account_id,
-            to_account_id: rec.to_account_id,
-            total_amount: amount,
-            source_type: 'recurring',
-            source_id: rec.id
+    await database.transaction(
+      'rw',
+      [
+        database.recurring_transactions,
+        database.accounts,
+        database.categories,
+        database.transactions,
+        database.transaction_items,
+        database.receivables,
+        database.receivable_payments,
+        database.debts,
+        database.debt_payments
+      ],
+      async () => {
+        const rec = await database.recurring_transactions.get(recurringId)
+        if (!rec) throw new LedgerValidationError('Jadwal transaksi berulang tidak ditemukan.')
+        if (!rec.is_active) {
+          throw new LedgerValidationError('Jadwal transaksi berulang sedang dijeda.')
+        }
+        if (expectedDueDate && rec.next_due_date !== expectedDueDate) {
+          throw new LedgerValidationError('Jadwal transaksi berulang ini baru saja dicatat.')
+        }
+
+        const amount = assertPositiveInteger(customAmount ?? rec.amount, 'Nominal transaksi berulang')
+
+        const [
+          freshAccounts,
+          freshCategories,
+          freshTxs,
+          freshReceivables,
+          freshReceivablePayments,
+          freshDebts,
+          freshDebtPayments
+        ] = await Promise.all([
+          database.accounts.toArray(),
+          database.categories.toArray(),
+          database.transactions.toArray(),
+          database.receivables.toArray(),
+          database.receivable_payments.toArray(),
+          database.debts.toArray(),
+          database.debt_payments.toArray()
+        ])
+
+        const freshAccountsById = new Map(freshAccounts.map((a) => [a.id, a]))
+        const freshCategoriesById = new Map(freshCategories.map((c) => [c.id, c]))
+
+        if (rec.type === 'expense' || rec.type === 'transfer') {
+          const sourceAccountId = rec.type === 'transfer' ? rec.from_account_id : rec.account_id
+          const freshBalances = computeAccountBalances({
+            accounts: freshAccounts,
+            transactions: freshTxs,
+            receivables: freshReceivables,
+            receivablePayments: freshReceivablePayments,
+            debts: freshDebts,
+            debtPayments: freshDebtPayments
+          })
+          const sourceAccount = freshAccountsById.get(sourceAccountId)
+          const currentBalance = freshBalances.get(sourceAccountId) ?? 0
+          if (currentBalance < amount) {
+            const accountName = sourceAccount?.name || 'akun sumber'
+            throw new LedgerValidationError(
+              `Saldo ${accountName} tidak cukup (sisa ${formatRupiah(currentBalance)}, butuh ${formatRupiah(amount)}).`
+            )
           }
-        : {
-            type: rec.type,
-            title: rec.title,
-            transaction_date: now,
-            account_id: rec.account_id,
-            merchant_id: rec.merchant_id || null,
-            source_type: 'recurring',
-            source_id: rec.id,
-            items: [
-              {
-                description: rec.title,
-                category_id: rec.category_id,
-                amount
+        }
+
+        const payload =
+          rec.type === 'transfer'
+            ? {
+                type: 'transfer',
+                title: rec.title,
+                transaction_date: now,
+                from_account_id: rec.from_account_id,
+                to_account_id: rec.to_account_id,
+                total_amount: amount,
+                source_type: 'recurring',
+                source_id: rec.id
               }
-            ]
-          }
+            : {
+                type: rec.type,
+                title: rec.title,
+                transaction_date: now,
+                account_id: rec.account_id,
+                merchant_id: rec.merchant_id || null,
+                source_type: 'recurring',
+                source_id: rec.id,
+                items: [
+                  {
+                    description: rec.title,
+                    category_id: rec.category_id,
+                    amount
+                  }
+                ]
+              }
 
-    await createTransaction(payload)
-    await database.recurring_transactions.update(rec.id, {
-      next_due_date: advanceDueDate(rec.next_due_date, rec.frequency)
-    })
+        const validated = validateTransactionPayload(payload, {
+          accountsById: freshAccountsById,
+          categoriesById: freshCategoriesById
+        })
+
+        const txId = generateId()
+        createdTx = {
+          id: txId,
+          type: validated.type,
+          title: validated.title,
+          transaction_date: validated.transaction_date,
+          total_amount: validated.total_amount,
+          account_id: validated.account_id || null,
+          from_account_id: validated.from_account_id || null,
+          to_account_id: validated.to_account_id || null,
+          merchant_id: validated.merchant_id || null,
+          source_type: validated.source_type || 'recurring',
+          source_id: validated.source_id || rec.id,
+          note: validated.note || null,
+          deleted_at: null,
+          created_at: now,
+          updated_at: now
+        }
+
+        const itemRecords = (validated.items || []).map((item) => ({
+          id: generateId(),
+          transaction_id: txId,
+          description: item.description,
+          category_id: item.category_id,
+          amount: item.amount
+        }))
+
+        const { day: currentDay } = parseIsoDateParts(rec.next_due_date)
+        const anchorDay =
+          Number.isInteger(rec.anchor_day) && rec.anchor_day >= 1 && rec.anchor_day <= 31
+            ? rec.anchor_day
+            : currentDay
+        nextDueDate = advanceDueDate(rec.next_due_date, rec.frequency, anchorDay)
+
+        await database.transactions.add(createdTx)
+        if (itemRecords.length > 0) {
+          await database.transaction_items.bulkAdd(itemRecords)
+        }
+        await database.recurring_transactions.update(rec.id, {
+          next_due_date: nextDueDate,
+          anchor_day: anchorDay
+        })
+      }
+    )
+
     await reloadAll()
     notifyMutated()
+    return { transaction: createdTx, next_due_date: nextDueDate }
   }
 
   const toggleRecurring = async (recurringId, isActive) => {
@@ -1025,6 +1232,7 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     updateRecurring,
     deleteRecurring,
     confirmRecurringTransaction,
+    advanceDueDate,
     toggleRecurring,
     getBreakdown,
     suggestAutoFill

@@ -13,9 +13,17 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'submit'])
 
+const isSaving = ref(false)
+let saveSeq = 0
+
+const requestClose = () => {
+  if (isSaving.value) return
+  emit('close')
+}
+
 useModalBehavior(
   () => props.open && Boolean(props.account),
-  () => emit('close')
+  requestClose
 )
 
 const actualBalance = ref(0)
@@ -28,6 +36,8 @@ watch(
   () => props.open,
   (isOpen) => {
     if (isOpen) {
+      saveSeq += 1
+      isSaving.value = false
       actualBalance.value = Math.max(0, props.systemBalance)
       reason.value = 'Cocokkan saldo aktual'
       errorMsg.value = ''
@@ -36,15 +46,24 @@ watch(
 )
 
 const handleSubmit = () => {
+  if (isSaving.value || !props.account || delta.value === 0) return
   errorMsg.value = ''
+  isSaving.value = true
+  const currentSeq = ++saveSeq
   emit('submit', {
     payload: {
       account_id: props.account.id,
       actual_balance: actualBalance.value,
       reason: reason.value
     },
-    onDone: () => emit('close'),
+    onDone: () => {
+      if (currentSeq !== saveSeq || !props.open) return
+      isSaving.value = false
+      emit('close')
+    },
     onError: (err) => {
+      if (currentSeq !== saveSeq || !props.open) return
+      isSaving.value = false
       errorMsg.value = err?.message || 'Gagal mencocokkan saldo.'
     }
   })
@@ -59,7 +78,7 @@ const handleSubmit = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Cocokkan Saldo Akun"
-      @click.self="emit('close')"
+      @click.self="requestClose"
     >
       <div class="modal-panel w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
       <div class="px-5 py-4 border-b border-sky-100 flex items-center justify-between bg-sky-50/60">
@@ -69,9 +88,10 @@ const handleSubmit = () => {
         </div>
         <button
           type="button"
-          class="min-h-11 min-w-11 -mr-2 rounded-xl flex items-center justify-center text-slate-600 hover:bg-sky-100"
+          :disabled="isSaving"
+          class="min-h-11 min-w-11 -mr-2 rounded-xl flex items-center justify-center text-slate-600 hover:bg-sky-100 disabled:opacity-50"
           aria-label="Tutup modal reconcile"
-          @click="emit('close')"
+          @click="requestClose"
         >
           <X class="w-5 h-5" aria-hidden="true" />
         </button>
@@ -123,17 +143,18 @@ const handleSubmit = () => {
         <div class="flex justify-end gap-2 pt-2">
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
-            @click="emit('close')"
+            :disabled="isSaving"
+            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 disabled:opacity-50"
+            @click="requestClose"
           >
             Batal
           </button>
           <button
             type="submit"
-            :disabled="delta === 0"
+            :disabled="delta === 0 || isSaving"
             class="min-h-11 px-5 rounded-xl bg-sky-700 text-white text-xs font-semibold disabled:opacity-50"
           >
-            Simpan Penyesuaian
+            {{ isSaving ? 'Menyimpan...' : 'Simpan Penyesuaian' }}
           </button>
         </div>
       </form>

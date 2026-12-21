@@ -18,9 +18,14 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'submit', 'create-merchant'])
 
+const requestClose = () => {
+  if (isSaving.value) return
+  emit('close')
+}
+
 useModalBehavior(
   () => props.open,
-  () => emit('close')
+  requestClose
 )
 
 const txType = ref('expense')
@@ -39,6 +44,7 @@ const items = ref([])
 const errorMsg = ref('')
 const isSaving = ref(false)
 const showSuggestions = ref(false)
+let saveSeq = 0
 
 const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
 const activeMerchants = computed(() => props.merchants.filter((m) => m.is_active))
@@ -85,6 +91,7 @@ const suggestions = computed(() => {
 })
 
 const resetForm = () => {
+  saveSeq += 1
   errorMsg.value = ''
   isSaving.value = false
   showNewMerchant.value = false
@@ -254,14 +261,17 @@ const handleSubmit = () => {
     }
   }
 
+  const currentSeq = ++saveSeq
   emit('submit', {
     id: props.editTransaction?.id || null,
     payload,
     onDone: () => {
+      if (currentSeq !== saveSeq || !props.open) return
       isSaving.value = false
       emit('close')
     },
     onError: (err) => {
+      if (currentSeq !== saveSeq || !props.open) return
       isSaving.value = false
       errorMsg.value = err?.message || 'Gagal menyimpan transaksi.'
     }
@@ -277,7 +287,7 @@ const handleSubmit = () => {
       role="dialog"
       aria-modal="true"
       :aria-label="editTransaction ? 'Edit Transaksi' : 'Catat Transaksi Baru'"
-      @click.self="emit('close')"
+      @click.self="requestClose"
     >
       <div
         class="modal-panel w-full sm:max-w-lg max-h-[92dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden"
@@ -289,9 +299,10 @@ const handleSubmit = () => {
         </h2>
         <button
           type="button"
-          class="min-h-11 min-w-11 -mr-2 rounded-xl flex items-center justify-center text-slate-600 hover:bg-sky-100"
+          :disabled="isSaving"
+          class="min-h-11 min-w-11 -mr-2 rounded-xl flex items-center justify-center text-slate-600 hover:bg-sky-100 disabled:opacity-50"
           aria-label="Tutup form transaksi"
-          @click="emit('close')"
+          @click="requestClose"
         >
           <X class="w-5 h-5" aria-hidden="true" />
         </button>

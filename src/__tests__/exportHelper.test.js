@@ -168,4 +168,56 @@ describe('Export & Restore Snapshot Helper', () => {
       })
     ).rejects.toThrow('tabel transactions tidak valid')
   })
+
+  it('P1: menolak snapshot tidak lengkap, FK putus, total item tidak cocok, angka rusak, dan key terlarang', async () => {
+    const valid = await exportDatabaseSnapshot(dbA)
+
+    // Hilang tabel transactions
+    const missingTable = structuredClone(valid)
+    delete missingTable.data.transactions
+    await expect(restoreDatabaseSnapshot(dbB, missingTable)).rejects.toThrow(
+      'tabel transactions hilang'
+    )
+
+    // Foreign key & mismatch total item
+    const mainAcc = valid.data.accounts[0]
+    const foodCat = valid.data.categories.find((c) => c.type === 'expense')
+    const badTotal = structuredClone(valid)
+    badTotal.data.transactions.push({
+      id: 'tx-bad',
+      type: 'expense',
+      title: 'Mismatch',
+      transaction_date: '2026-12-21T10:00',
+      total_amount: 50000,
+      account_id: mainAcc.id,
+      deleted_at: null
+    })
+    badTotal.data.transaction_items.push({
+      id: 'item-bad',
+      transaction_id: 'tx-bad',
+      description: 'Kurang',
+      category_id: foodCat.id,
+      amount: 30000
+    })
+    await expect(restoreDatabaseSnapshot(dbB, badTotal)).rejects.toThrow(/tidak cocok/i)
+
+    // Duplicate ID
+    const dupId = structuredClone(valid)
+    dupId.data.accounts.push({ ...dupId.data.accounts[0] })
+    await expect(restoreDatabaseSnapshot(dbB, dupId)).rejects.toThrow(/duplikat ID/i)
+
+    // Bad opening_balance (negative / float)
+    const badBalance = structuredClone(valid)
+    badBalance.data.accounts[0].opening_balance = 100.5
+    await expect(restoreDatabaseSnapshot(dbB, badBalance)).rejects.toThrow(/saldo awal/i)
+
+    // Forbidden __proto__ key via JSON.parse
+    const polluted = JSON.parse(JSON.stringify(valid))
+    Object.defineProperty(polluted.data.accounts[0], '__proto__', {
+      value: { polluted: true },
+      enumerable: true,
+      configurable: true
+    })
+    await expect(restoreDatabaseSnapshot(dbB, polluted)).rejects.toThrow(/properti terlarang/i)
+  })
 })
