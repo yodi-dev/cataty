@@ -368,7 +368,7 @@ export function generateTransactionsCsv({
           accountsMap.get(tx.from_account_id) || '',
           accountsMap.get(tx.to_account_id) || '',
           merchantsMap.get(tx.merchant_id) || '',
-          tx.type === 'transfer' ? 'Transfer' : 'Penyesuaian',
+          tx.type === 'transfer' ? 'Transfer' : tx.type === 'adjustment' ? 'Penyesuaian' : '',
           tx.title,
           tx.total_amount,
           tx.note || ''

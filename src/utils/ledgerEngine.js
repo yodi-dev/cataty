@@ -1,4 +1,4 @@
-import { normalizeTitle } from './format.js'
+import { normalizeTitle, getJakartaDateInput } from './format.js'
 
 export class LedgerValidationError extends Error {
   constructor(message) {
@@ -368,9 +368,8 @@ export function getAutoFillSuggestions({
 }
 
 export function computeMonthlyTrend({ transactions = [], months = 6, endMonthKey = null }) {
-  const baseDate = endMonthKey
-    ? new Date(`${endMonthKey}-01T00:00:00Z`)
-    : new Date()
+  const resolvedEndMonth = endMonthKey || getJakartaDateInput().slice(0, 7)
+  const baseDate = new Date(`${resolvedEndMonth}-01T00:00:00Z`)
   const monthKeys = []
 
   for (let i = months - 1; i >= 0; i -= 1) {

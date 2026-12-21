@@ -373,7 +373,14 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     const duplicate = merchants.value.find(
       (m) => m.name.trim().toLowerCase() === name.toLowerCase()
     )
-    if (duplicate) return duplicate
+    if (duplicate) {
+      if (!duplicate.is_active) {
+        throw new LedgerValidationError(
+          `Merchant "${duplicate.name}" ada di arsip. Aktifkan kembali dari menu Merchant.`
+        )
+      }
+      return duplicate
+    }
 
     const record = {
       id: generateId(),
@@ -650,8 +657,9 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     if (!String(person_name || '').trim()) {
       throw new LedgerValidationError('Nama peminjam wajib diisi.')
     }
-    if (!accountsById.value.has(account_id)) {
-      throw new LedgerValidationError('Akun sumber talangan tidak ditemukan.')
+    const sourceAcc = accountsById.value.get(account_id)
+    if (!sourceAcc || !sourceAcc.is_active) {
+      throw new LedgerValidationError('Akun sumber talangan tidak ditemukan atau sedang diarsipkan.')
     }
     const amount = assertPositiveInteger(principal_amount, 'Nominal piutang')
     const record = {
@@ -737,8 +745,11 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     if (!String(lender_name || '').trim()) {
       throw new LedgerValidationError('Nama pemberi pinjaman wajib diisi.')
     }
-    if (account_id && !accountsById.value.has(account_id)) {
-      throw new LedgerValidationError('Akun penerima dana pinjaman tidak ditemukan.')
+    if (account_id) {
+      const targetAcc = accountsById.value.get(account_id)
+      if (!targetAcc || !targetAcc.is_active) {
+        throw new LedgerValidationError('Akun penerima dana pinjaman tidak ditemukan atau sedang diarsipkan.')
+      }
     }
     const amount = assertPositiveInteger(principal_amount, 'Nominal utang')
     const record = {
@@ -899,6 +910,10 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
       .equals([category_id, monthKey])
       .first()
 
+    if (!existing && !cat.is_active) {
+      throw new LedgerValidationError('Tidak dapat membuat budget baru untuk kategori yang diarsipkan.')
+    }
+
     if (existing) {
       await database.budgets.update(existing.id, { limit_amount: limit })
     } else {
@@ -915,9 +930,12 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
   }
 
   const deleteBudget = async (id) => {
+    const existing = await database.budgets.get(id)
+    if (!existing) return false
     await database.budgets.delete(id)
     await reloadAll()
     notifyMutated()
+    return true
   }
 
   // --- Recurring Transactions ---
@@ -1009,6 +1027,19 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
 
   const createRecurring = async (payload) => {
     const validated = validateRecurringPayload(payload)
+    if (validated.type === 'transfer') {
+      if (
+        !accountsById.value.get(validated.from_account_id)?.is_active ||
+        !accountsById.value.get(validated.to_account_id)?.is_active
+      ) {
+        throw new LedgerValidationError('Jadwal transfer baru tidak dapat memakai akun yang diarsipkan.')
+      }
+    } else if (
+      !accountsById.value.get(validated.account_id)?.is_active ||
+      !categoriesById.value.get(validated.category_id)?.is_active
+    ) {
+      throw new LedgerValidationError('Jadwal baru tidak dapat memakai akun atau kategori yang diarsipkan.')
+    }
     const { day } = parseIsoDateParts(validated.next_due_date)
     const record = {
       id: generateId(),
@@ -1043,9 +1074,12 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
   }
 
   const deleteRecurring = async (id) => {
+    const existing = await database.recurring_transactions.get(id)
+    if (!existing) return false
     await database.recurring_transactions.delete(id)
     await reloadAll()
     notifyMutated()
+    return true
   }
 
   const advanceDueDate = (dateStr, frequency, anchorDay = null) => {
@@ -1236,9 +1270,13 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
   }
 
   const toggleRecurring = async (recurringId, isActive) => {
-    await database.recurring_transactions.update(recurringId, { is_active: Boolean(isActive) })
+    const updated = await database.recurring_transactions.update(recurringId, {
+      is_active: Boolean(isActive)
+    })
+    if (!updated) return false
     await reloadAll()
     notifyMutated()
+    return true
   }
 
   const getBreakdown = (options) =>

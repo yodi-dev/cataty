@@ -257,4 +257,28 @@ describe('Export & Restore Snapshot Helper', () => {
     expect(csv).toContain("'\n+cmd|calc")
     expect(csv).toContain("'\t@HYPERLINK")
   })
+
+  it('P3: CSV transaksi tanpa item tidak salah berlabel Penyesuaian untuk expense/income', () => {
+    const mainAcc = storeA.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const csv = generateTransactionsCsv({
+      transactions: [
+        {
+          id: 'tx-empty-exp',
+          type: 'expense',
+          title: 'Tanpa Item',
+          transaction_date: '2026-12-21T10:00',
+          account_id: mainAcc.id,
+          total_amount: 5000,
+          deleted_at: null
+        }
+      ],
+      transactionItems: [],
+      accounts: storeA.accounts.value,
+      categories: storeA.categories.value,
+      merchants: []
+    })
+
+    expect(csv).not.toContain(',Penyesuaian,')
+    expect(csv).toContain('Tanpa Item')
+  })
 })

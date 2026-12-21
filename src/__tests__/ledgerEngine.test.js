@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
   LedgerValidationError,
   validateTransactionPayload,
@@ -278,5 +278,18 @@ describe('Ledger Engine & Financial Invariants', () => {
     expect(getMonthEndDate('2026-12')).toBe('2026-12-31')
     expect(formatBulanSingkat('2026-08')).toBe('Agu')
     expect(formatBulanSingkat('2026-12')).toBe('Des')
+    expect(getMonthEndDate('2026-13')).toBe('2026-13-28')
+  })
+
+  it('P3: computeMonthlyTrend tanpa endMonthKey memakai bulan WIB bukan UTC', () => {
+    vi.useFakeTimers()
+    // 2026-12-31 18:00 UTC = 2027-01-01 01:00 WIB
+    vi.setSystemTime(new Date('2026-12-31T18:00:00Z'))
+    try {
+      const trend = computeMonthlyTrend({ transactions: [], months: 2 })
+      expect(trend.map((t) => t.monthKey)).toEqual(['2026-12', '2027-01'])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

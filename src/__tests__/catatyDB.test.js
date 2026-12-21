@@ -781,4 +781,16 @@ describe('CatatyDB Integration & Atomic Operations', () => {
       })
     ).rejects.toThrow(/diarsipkan/i)
   })
+
+  it('P3: no-op delete/toggle tidak memicu onMutated dan createMerchant menolak duplikat arsip dengan pesan jelas', async () => {
+    const beforeMut = mutCount
+    expect(await store.deleteBudget('tidak-ada')).toBe(false)
+    expect(await store.deleteRecurring('tidak-ada')).toBe(false)
+    expect(await store.toggleRecurring('tidak-ada', false)).toBe(false)
+    expect(mutCount).toBe(beforeMut)
+
+    const m = await store.createMerchant({ name: 'Toko Lama' })
+    await store.updateMerchant(m.id, { is_active: false })
+    await expect(store.createMerchant({ name: 'toko lama' })).rejects.toThrow(/arsip/i)
+  })
 })

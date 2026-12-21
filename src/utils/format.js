@@ -48,8 +48,11 @@ export function getMonthKey(dateStr) {
 
 export function getMonthEndDate(monthKey) {
   const safeKey = String(monthKey || getMonthKey()).slice(0, 7)
-  const [y, m] = safeKey.split('-').map(Number)
-  if (!y || !m) return `${safeKey}-28`
+  const match = /^(\d{4})-(\d{2})$/.exec(safeKey)
+  if (!match) return `${safeKey}-28`
+  const y = Number(match[1])
+  const m = Number(match[2])
+  if (!y || m < 1 || m > 12) return `${safeKey}-28`
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate()
   return `${safeKey}-${String(lastDay).padStart(2, '0')}`
 }

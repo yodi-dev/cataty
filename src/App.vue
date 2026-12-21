@@ -751,7 +751,9 @@ const syncStatusLabel = computed(() => {
                     ? 'text-emerald-700'
                     : tx.type === 'expense'
                       ? 'text-rose-700'
-                      : 'text-sky-700'
+                      : tx.type === 'adjustment'
+                        ? 'text-slate-700'
+                        : 'text-sky-700'
                 "
               >
                 {{
@@ -759,7 +761,7 @@ const syncStatusLabel = computed(() => {
                     ? `+${formatRupiah(tx.total_amount)}`
                     : tx.type === 'expense'
                       ? `-${formatRupiah(tx.total_amount)}`
-                      : formatRupiah(tx.total_amount)
+                      : formatRupiah(tx.total_amount, { withSign: tx.type === 'adjustment' })
                 }}
               </p>
             </div>

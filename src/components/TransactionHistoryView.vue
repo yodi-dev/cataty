@@ -27,6 +27,17 @@ const props = defineProps({
 const emit = defineEmits(['edit', 'delete', 'clear-preset'])
 
 const searchQuery = ref('')
+const debouncedSearch = ref('')
+let searchTimer = null
+
+watch(searchQuery, (val) => {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    debouncedSearch.value = val
+    visibleLimit.value = 30
+  }, 150)
+})
+
 const showFilters = ref(false)
 const filterType = ref('')
 const filterAccountId = ref('')
@@ -84,7 +95,7 @@ const itemsByTx = computed(() => {
 })
 
 const filteredTransactions = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
+  const q = debouncedSearch.value.trim().toLowerCase()
 
   return props.transactions
     .filter((tx) => {
@@ -128,6 +139,13 @@ const filteredTransactions = computed(() => {
 
 const visibleTransactions = computed(() =>
   filteredTransactions.value.slice(0, visibleLimit.value)
+)
+
+watch(
+  [filterType, filterAccountId, filterCategoryId, filterMerchantId, filterStartDate, filterEndDate],
+  () => {
+    visibleLimit.value = 30
+  }
 )
 
 const hasActiveFilters = computed(
@@ -233,7 +251,9 @@ const confirmDelete = () => {
             class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
           >
             <option value="">Semua Akun</option>
-            <option v-for="acc in accounts" :key="acc.id" :value="acc.id">{{ acc.name }}</option>
+            <option v-for="acc in accounts" :key="acc.id" :value="acc.id">
+              {{ acc.name }}{{ !acc.is_active ? ' (Diarsipkan)' : '' }}
+            </option>
           </select>
 
           <select
@@ -243,7 +263,7 @@ const confirmDelete = () => {
           >
             <option value="">Semua Kategori</option>
             <option v-for="cat in categories" :key="cat.id" :value="cat.id">
-              {{ cat.name }} ({{ cat.type === 'income' ? 'Masuk' : 'Keluar' }})
+              {{ cat.name }} ({{ cat.type === 'income' ? 'Masuk' : 'Keluar' }}){{ !cat.is_active ? ' (Diarsipkan)' : '' }}
             </option>
           </select>
 
@@ -253,7 +273,9 @@ const confirmDelete = () => {
             class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
           >
             <option value="">Semua Merchant</option>
-            <option v-for="m in merchants" :key="m.id" :value="m.id">{{ m.name }}</option>
+            <option v-for="m in merchants" :key="m.id" :value="m.id">
+              {{ m.name }}{{ !m.is_active ? ' (Diarsipkan)' : '' }}
+            </option>
           </select>
 
           <input
