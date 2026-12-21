@@ -9,6 +9,27 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.2.12] - 2026-12-22
+
+### Added
+- **Header Keamanan Cloudflare Pages:** Menambahkan [public/_headers](file:///d:/web/cataty/public/_headers) berisi `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, dan `Permissions-Policy`.
+
+### Fixed
+- **Integritas Ledger & Anti Double-Submit (P1–P2):**
+  - Menyatukan `confirmRecurringTransaction` (beserta `expectedDueDate`, cek `is_active`, dan saldo segar), `recordReceivablePayment`, `recordDebtPayment`, dan `reconcileAccountBalance` masing-masing ke dalam 1 transaksi Dexie atomik di [useCatatyDB.js](file:///d:/web/cataty/src/composables/useCatatyDB.js), lengkap dengan guard `isSaving` / `isPaying` / `confirmingRecurringIds` dan penguncian tutup modal saat menyimpan.
+  - Memperbaiki `advanceDueDate()` agar aman akhir bulan & tahun kabisat dengan dukungan `anchor_day` opsional (mis. `2026-01-31` → `2026-02-28` → `2026-03-31`, `2028-02-29` → `2029-02-28`).
+  - Memperketat `validateBackupSnapshot` di [exportHelper.js](file:///d:/web/cataty/src/utils/exportHelper.js) (wajib 12 tabel, tolak properti terlarang `__proto__`/`constructor`/`prototype`, cek ID unik, integer aman, *foreign key*, `sum(items) === total_amount`, tipe kategori, dan delta rekonsiliasi) serta menutup bypass CSV formula injection untuk spasi/LF/tab di depan `= + - @` dan salah label transaksi tanpa item.
+  - Memperbaiki proteksi kategori bawaan **`Biaya Keuangan`**, nesting subkategori maksimal 1 tingkat dua arah, pengecekan *soft-delete*/referensi di `deleteOrArchiveCategory`, status bunga utang (`open` vs `settled`), larangan `adjustment` manual via `createTransaction`, dukungan saldo rekonsiliasi negatif (overdraft), serta validasi `is_active` pada entri baru dan no-op `deleteBudget`/`deleteRecurring`/`toggleRecurring`.
+- **Keamanan & Keandalan Sinkronisasi Google Drive (P1–P2):**
+  - Memperbaiki `restoreFromRevision()` di [useGoogleDrive.js](file:///d:/web/cataty/src/composables/useGoogleDrive.js) agar tidak lagi diam-diam memicu auto-overwrite cadangan terbaru di Drive, menambahkan `mutationEpoch` agar mutasi lokal saat upload berlangsung tetap `pending`, menyinkronkan `handleImportJson()` (`notifyLocalImport()`), membungkus seluruh akses `localStorage` dengan `try/catch`, mendeteksi duplikat file Drive (`duplicateFileCount`), serta menahan upload ulang otomatis saat file remote hilang (`remoteDeleted`).
+  - Memindahkan token OAuth ke **memori saja** (bukan `localStorage`), meminimalkan scope ke `drive.file` + `userinfo.email`, menambahkan `authEpoch` pada `disconnect()`, mereset metadata remote saat berganti email akun, dan mencegah `access_denied` membuka pop-up kedua.
+- **UI/UX, Aksesibilitas, Clock & PWA (P2–P3):**
+  - Menyesuaikan gradien `.hero-sky-card` dan sub-panel `bg-black/15` untuk kontras WCAG AA, menghapus `background-attachment: fixed`, menambahkan `safe-top-header`/`safe-bottom-sheet`, focus trap & stack `Escape` dengan ref-count scroll-lock di [useModalBehavior.js](file:///d:/web/cataty/src/composables/useModalBehavior.js), memindahkan toast ke `z-[60]` di atas modal dengan tone `error` yang konsisten, serta meneruskan `aria-label` dan dukungan `allowNegative` di [CurrencyInput.vue](file:///d:/web/cataty/src/components/CurrencyInput.vue).
+  - Menjumlahkan pengeluaran subkategori ke anggaran induk + `role="progressbar"` di [BudgetsView.vue](file:///d:/web/cataty/src/components/BudgetsView.vue), konfirmasi arsip akun bersaldo di [AccountsView.vue](file:///d:/web/cataty/src/components/AccountsView.vue), reset form saat ganti tab di [CategoriesView.vue](file:///d:/web/cataty/src/components/CategoriesView.vue), tampilkan akun di [RecurringView.vue](file:///d:/web/cataty/src/components/RecurringView.vue), debounce pencarian & reset `presetFilter` di [TransactionHistoryView.vue](file:///d:/web/cataty/src/components/TransactionHistoryView.vue), perbaikan `formatTanggalSingkat` WIB, `computeMonthlyTrend` WIB, timer rollover tengah malam di [useClock.js](file:///d:/web/cataty/src/composables/useClock.js), serta `includeManifestIcons: false` & split ikon manifest `'any'`/`'maskable'` di [vite.config.js](file:///d:/web/cataty/vite.config.js) (precache 13 entries unik).
+
+### Changed
+- **Dokumentasi & Privasi:** Menghapus `PRD_Vibe_Coding_Aplikasi_Keuangan.md` (v1.0 historis), memperbarui [docs/PRD.md](file:///d:/web/cataty/docs/PRD.md) ke v2.1, menyinkronkan [docs/ARCHITECTURE_AND_DB.md](file:///d:/web/cataty/docs/ARCHITECTURE_AND_DB.md), [docs/DESIGN_SYSTEM.md](file:///d:/web/cataty/docs/DESIGN_SYSTEM.md), [docs/SITEMAP_AND_FLOWS.md](file:///d:/web/cataty/docs/SITEMAP_AND_FLOWS.md), [README.md](file:///d:/web/cataty/README.md), [.env.example](file:///d:/web/cataty/.env.example) (`VITE_SITE_URL` default `https://cataty.awanbeo.my.id`), dan [public/privacy.html](file:///d:/web/cataty/public/privacy.html).
+
 ## [1.2.11] - 2026-12-09
 
 ### Fixed

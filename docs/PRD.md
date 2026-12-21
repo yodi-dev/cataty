@@ -1,7 +1,7 @@
 # Product Requirements Document (PRD) — Cataty
 
 **Nama Produk:** Cataty  
-**Versi Aplikasi Saat Ini:** `1.2.11` (lihat [CHANGELOG.md](../CHANGELOG.md))  
+**Versi Aplikasi Saat Ini:** `1.2.12` (lihat [CHANGELOG.md](../CHANGELOG.md))  
 **Versi Dokumen:** `2.1` (disinkronkan dengan kondisi aplikasi terkini; poin relevan dari *PRD v1.0* telah digabungkan dan file historis v1.0 dihapus)  
 **Bahasa Aplikasi & Kategori:** Bahasa Indonesia (100%)  
 **Mata Uang Default:** IDR (Rupiah, integer tanpa desimal)  
