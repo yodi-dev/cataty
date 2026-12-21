@@ -36,16 +36,14 @@ Aplikasi pencatatan keuangan pribadi (*Personal Finance Tracker*) yang **offline
 
 Seluruh spesifikasi produk dan teknis tersimpan di direktori [`docs/`](./docs/):
 
-1. **[PRD Cataty v2.0](./docs/PRD.md)** — Spesifikasi produk, aturan bisnis, kategori Bahasa Indonesia, *financial invariants*, *acceptance criteria*, dan fase implementasi.
+1. **[PRD Cataty](./docs/PRD.md)** — Spesifikasi produk (v2.1, sinkron dengan `v1.2.11`), aturan bisnis, panduan klasifikasi, kategori Bahasa Indonesia, *financial invariants*, *acceptance criteria*, dan skenario uji referensi.
 2. **[Arsitektur & Skema Database](./docs/ARCHITECTURE_AND_DB.md)** — Arsitektur sistem, skema tabel Dexie/IndexedDB, formula *ledger engine*, strategi PWA offline, dan alur *smart auto-backup* Google Drive.
 3. **[Design System](./docs/DESIGN_SYSTEM.md)** — Palet warna, tipografi, token UI, komponen inti, dan prinsip *mobile-first*.
 4. **[Sitemap & Alur Pengguna](./docs/SITEMAP_AND_FLOWS.md)** — Peta navigasi, inventaris layar, dan alur interaksi utama.
 
-*(Dokumen historis awal tersimpan di [`PRD_Vibe_Coding_Aplikasi_Keuangan.md`](./PRD_Vibe_Coding_Aplikasi_Keuangan.md).)*
-
 ---
 
-## Panduan Pengembangan & Deployment (Setelah Scaffold)
+## Panduan Pengembangan & Deployment
 
 ```bash
 # Install dependencies
