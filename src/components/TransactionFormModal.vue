@@ -309,7 +309,7 @@ const handleSubmit = () => {
       </div>
 
       <!-- Modal Body -->
-      <form class="flex-1 overflow-y-auto p-5 space-y-4" @submit.prevent="handleSubmit">
+      <form class="flex-1 overflow-y-auto p-5 safe-bottom-sheet space-y-4" @submit.prevent="handleSubmit">
         <!-- Segmented Type Tabs -->
         <div
           v-if="!editTransaction"
@@ -484,8 +484,10 @@ const handleSubmit = () => {
                 <input
                   v-model="newMerchantName"
                   type="text"
+                  aria-label="Nama merchant baru"
                   placeholder="Nama toko/pihak"
                   class="flex-1 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                  @keydown.enter.prevent="handleQuickAddMerchant"
                 />
                 <button
                   type="button"
@@ -559,7 +561,11 @@ const handleSubmit = () => {
                     {{ cat.name }}{{ !cat.is_active ? ' (Diarsipkan)' : '' }}
                   </option>
                 </select>
-                <CurrencyInput v-model="item.amount" required />
+                <CurrencyInput
+                  v-model="item.amount"
+                  :aria-label="isMultiItem ? `Nominal item ke-${idx + 1}` : 'Nominal transaksi'"
+                  required
+                />
               </div>
             </div>
 

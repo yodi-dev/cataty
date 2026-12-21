@@ -356,8 +356,9 @@ describe('useGoogleDrive Conflict Guard & Revisions Recovery', () => {
     await drive.connect()
     expect(reqSpy).toHaveBeenCalledTimes(1)
 
-    // Simulasikan token sudah melewati batas aman (expired)
-    localStorage.setItem('cataty_gdrive_token_expires', String(Date.now() - 5000))
+    // Token kini hanya di memori (bukan localStorage), jadi reload modul -> needsReauth = true
+    expect(localStorage.getItem('cataty_gdrive_token')).toBeNull()
+    expect(localStorage.getItem('cataty_gdrive_token_expires')).toBeNull()
     vi.resetModules()
     const freshMod = await import('../composables/useGoogleDrive.js')
     const freshDrive = freshMod.useGoogleDrive(db)
@@ -573,5 +574,47 @@ describe('useGoogleDrive Conflict Guard & Revisions Recovery', () => {
     expect(safeDrive.isConnected.value).toBe(false)
     expect(() => safeDrive.scheduleAutoBackup()).not.toThrow()
     expect(() => safeDrive.disconnect()).not.toThrow()
+  })
+
+  it('P2: access_denied tidak membuka popup kedua dan ganti akun mereset metadata remote', async () => {
+    const reqCalls = []
+    window.google.accounts.oauth2.initTokenClient = ({ callback }) => ({
+      requestAccessToken: (opts) => {
+        reqCalls.push(opts?.prompt)
+        callback({ error: 'access_denied' })
+      }
+    })
+
+    const drive = useGoogleDrive(db)
+    await expect(drive.connect()).rejects.toThrow(/ditolak/i)
+    expect(reqCalls).toHaveLength(1)
+
+    // Ganti email akun -> metadata remote & lastBackupTime harus direset
+    localStorage.setItem('cataty_gdrive_user', JSON.stringify({ email: 'lama@example.com' }))
+    localStorage.setItem('cataty_gdrive_remote_mtime', '2026-12-01T00:00:00.000Z')
+    localStorage.setItem('cataty_gdrive_last_backup', '2026-12-01T00:00:00.000Z')
+    vi.resetModules()
+    window.google.accounts.oauth2.initTokenClient = ({ callback }) => ({
+      requestAccessToken: () =>
+        callback({ access_token: 'new-acct-token', expires_in: 3600 })
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => {
+        if (url.includes('/oauth2/v3/userinfo')) {
+          return new Response(JSON.stringify({ email: 'baru@example.com' }), { status: 200 })
+        }
+        if (url.includes('/drive/v3/files?q=')) {
+          return new Response(JSON.stringify({ files: [] }), { status: 200 })
+        }
+        return new Response('{}', { status: 404 })
+      })
+    )
+    const freshMod = await import('../composables/useGoogleDrive.js')
+    const freshDrive = freshMod.useGoogleDrive(db)
+    await freshDrive.connect()
+    expect(freshDrive.userProfile.value.email).toBe('baru@example.com')
+    expect(freshDrive.lastKnownRemoteMtime.value).toBe('')
+    expect(freshDrive.lastBackupTime.value).toBeNull()
   })
 })

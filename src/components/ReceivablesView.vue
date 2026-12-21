@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { Plus, HandCoins, CheckCircle2, Trash2, ChevronDown, ChevronUp } from '@lucide/vue'
+import { Plus, HandCoins, CheckCircle2, Trash2, ChevronDown, ChevronUp, X } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
 import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
 import { useModalBehavior } from '../composables/useModalBehavior.js'
@@ -270,7 +270,7 @@ const handlePay = () => {
             <strong class="text-sm text-sky-800">
               {{ formatRupiah(rec.principal_amount - (rec.paid_amount || 0)) }}
             </strong>
-            <span class="text-slate-400"> / {{ formatRupiah(rec.principal_amount) }}</span>
+            <span class="text-slate-600"> / {{ formatRupiah(rec.principal_amount) }}</span>
           </p>
 
           <div class="flex items-center gap-1.5 shrink-0">
@@ -298,6 +298,7 @@ const handlePay = () => {
         <div v-if="(paymentsByRec.get(rec.id) || []).length > 0" class="pt-1">
           <button
             type="button"
+            :aria-expanded="expandedRecIds.has(rec.id)"
             class="text-[11px] font-semibold text-sky-700 flex items-center gap-1 hover:underline"
             @click="toggleExpandRec(rec.id)"
           >
@@ -368,12 +369,23 @@ const handlePay = () => {
       @click.self="closePayModal"
     >
       <form
-        class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-xl"
+        class="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-2xl p-5 safe-bottom-sheet space-y-4 shadow-xl"
         @submit.prevent="handlePay"
       >
-        <h3 class="text-base font-bold text-slate-900">
-          Pengembalian dari {{ payingItem.person_name }}
-        </h3>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-900">
+            Pengembalian dari {{ payingItem.person_name }}
+          </h3>
+          <button
+            type="button"
+            :disabled="isPaying"
+            class="min-h-11 min-w-11 -mr-2 rounded-xl flex items-center justify-center text-slate-600 hover:bg-sky-100 disabled:opacity-50"
+            aria-label="Tutup modal pengembalian piutang"
+            @click="closePayModal"
+          >
+            <X class="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
         <div v-if="payError" role="alert" class="p-2.5 rounded-xl bg-rose-50 text-xs text-rose-700">
           {{ payError }}
         </div>

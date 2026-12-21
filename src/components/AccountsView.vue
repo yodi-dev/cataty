@@ -61,6 +61,23 @@ const totalNonAvailable = computed(() =>
 
 const archivedAccounts = computed(() => props.accounts.filter((a) => !a.is_active))
 
+const confirmArchiveAcc = ref(null)
+
+const requestArchiveAccount = (acc) => {
+  const balance = props.accountBalances.get(acc.id) ?? 0
+  if (balance !== 0) {
+    confirmArchiveAcc.value = acc
+    return
+  }
+  emit('update', { id: acc.id, patch: { is_active: false } })
+}
+
+const confirmArchive = () => {
+  if (!confirmArchiveAcc.value) return
+  emit('update', { id: confirmArchiveAcc.value.id, patch: { is_active: false } })
+  confirmArchiveAcc.value = null
+}
+
 const openCreate = () => {
   editingAcc.value = null
   formName.value = ''
@@ -135,15 +152,15 @@ const handleSave = () => {
 
     <!-- Ringkasan Total Available vs Non-Available -->
     <div class="grid grid-cols-2 gap-2.5">
-      <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
-        <p class="text-[11px] font-medium text-slate-500">Total Available</p>
-        <p class="text-sm font-bold tabular-nums text-emerald-700 mt-0.5 truncate">
+      <div class="bg-white border border-sky-100 rounded-2xl p-3.5 min-w-0">
+        <p class="text-[11px] font-medium text-slate-600">Total Available</p>
+        <p class="text-xs sm:text-sm font-bold tabular-nums text-emerald-700 mt-0.5 break-words">
           {{ formatRupiah(totalAvailable) }}
         </p>
       </div>
-      <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
-        <p class="text-[11px] font-medium text-slate-500">Total Non-Available</p>
-        <p class="text-sm font-bold tabular-nums text-slate-700 mt-0.5 truncate">
+      <div class="bg-white border border-sky-100 rounded-2xl p-3.5 min-w-0">
+        <p class="text-[11px] font-medium text-slate-600">Total Non-Available</p>
+        <p class="text-xs sm:text-sm font-bold tabular-nums text-slate-700 mt-0.5 break-words">
           {{ formatRupiah(totalNonAvailable) }}
         </p>
       </div>
@@ -272,9 +289,9 @@ const handleSave = () => {
             </button>
             <button
               type="button"
-              class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-amber-50 hover:text-amber-700 flex items-center justify-center"
+              class="min-h-11 min-w-11 rounded-xl text-slate-600 hover:bg-amber-50 hover:text-amber-700 flex items-center justify-center"
               :aria-label="`Arsipkan akun ${acc.name}`"
-              @click="emit('update', { id: acc.id, patch: { is_active: false } })"
+              @click="requestArchiveAccount(acc)"
             >
               <Archive class="w-4 h-4" aria-hidden="true" />
             </button>
@@ -299,12 +316,49 @@ const handleSave = () => {
         </div>
         <button
           type="button"
-          class="min-h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-sky-700 flex items-center gap-1"
+          class="min-h-11 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-sky-700 flex items-center gap-1"
+          :aria-label="`Aktifkan kembali akun ${acc.name}`"
           @click="emit('update', { id: acc.id, patch: { is_active: true } })"
         >
           <RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />
           <span>Aktifkan</span>
         </button>
+      </div>
+    </div>
+
+    <!-- Konfirmasi Arsip Akun Bersaldo -->
+    <div
+      v-if="confirmArchiveAcc"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Konfirmasi arsip akun bersaldo"
+      @click.self="confirmArchiveAcc = null"
+    >
+      <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
+        <h3 class="text-base font-bold text-slate-900">Arsipkan Akun Bersaldo?</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Akun <strong>{{ confirmArchiveAcc.name }}</strong> masih memiliki saldo
+          <strong class="tabular-nums">{{ formatRupiah(accountBalances.get(confirmArchiveAcc.id) ?? 0) }}</strong>.
+          Jika diarsipkan, saldonya tidak akan dihitung pada <strong>Available Balance</strong>,
+          <strong>Total Aset</strong>, dan <strong>Net Worth</strong>.
+        </p>
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+            @click="confirmArchiveAcc = null"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            class="min-h-11 px-4 rounded-xl bg-amber-700 text-white text-xs font-semibold"
+            @click="confirmArchive"
+          >
+            Tetap Arsipkan
+          </button>
+        </div>
       </div>
     </div>
   </div>

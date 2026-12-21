@@ -220,4 +220,41 @@ describe('Export & Restore Snapshot Helper', () => {
     })
     await expect(restoreDatabaseSnapshot(dbB, polluted)).rejects.toThrow(/properti terlarang/i)
   })
+
+  it('P2: menetralkan CSV formula injection dengan spasi atau newline di depan formula', () => {
+    const mainAcc = storeA.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const foodCat = storeA.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+    const csv = generateTransactionsCsv({
+      transactions: [
+        {
+          id: 'tx-ws',
+          type: 'expense',
+          title: '  =SUM(1,2)',
+          transaction_date: '2026-12-21T10:00',
+          account_id: mainAcc.id,
+          total_amount: 10000,
+          note: '\n+cmd|calc',
+          deleted_at: null
+        }
+      ],
+      transactionItems: [
+        {
+          id: 'i-ws',
+          transaction_id: 'tx-ws',
+          description: '\t@HYPERLINK("x")',
+          category_id: foodCat.id,
+          amount: 10000
+        }
+      ],
+      accounts: storeA.accounts.value,
+      categories: storeA.categories.value,
+      merchants: []
+    })
+
+    expect(csv).toContain("'  =SUM(1,2)")
+    expect(csv).toContain("'\n+cmd|calc")
+    expect(csv).toContain("'\t@HYPERLINK")
+  })
 })

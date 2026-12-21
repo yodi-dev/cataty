@@ -62,5 +62,6 @@ npm run build
 ### Konfigurasi Environment (`.env`)
 ```env
 VITE_GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
+VITE_SITE_URL=https://cataty.awanbeo.my.id
 ```
-Pastikan origin aplikasi (localhost & domain `*.pages.dev`) terdaftar pada **Authorized JavaScript Origins** di Google Cloud Console dengan scope non-sensitive `https://www.googleapis.com/auth/drive.file`.
+Pastikan origin aplikasi (localhost, `https://cataty.awanbeo.my.id`, dan domain `*.pages.dev`) terdaftar pada **Authorized JavaScript Origins** di Google Cloud Console dengan scope non-sensitive `https://www.googleapis.com/auth/drive.file` dan `https://www.googleapis.com/auth/userinfo.email`.

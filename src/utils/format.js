@@ -78,8 +78,15 @@ export function formatBulanSingkat(monthKey) {
 
 export function formatTanggalSingkat(dateStr) {
   if (!dateStr) return '-'
-  const date = new Date(dateStr)
-  if (Number.isNaN(date.getTime())) return String(dateStr)
+  const raw = String(dateStr).trim()
+  let parseTarget = raw
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    parseTarget = `${raw}T00:00:00+07:00`
+  } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(raw)) {
+    parseTarget = `${raw}+07:00`
+  }
+  const date = new Date(parseTarget)
+  if (Number.isNaN(date.getTime())) return raw
   return new Intl.DateTimeFormat('id-ID', {
     timeZone: 'Asia/Jakarta',
     day: 'numeric',

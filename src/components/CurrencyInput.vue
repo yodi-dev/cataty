@@ -1,6 +1,10 @@
 <script setup>
 import { computed } from 'vue'
 
+defineOptions({ inheritAttrs: false })
+
+const MAX_SAFE_DIGITS = 15
+
 const props = defineProps({
   modelValue: {
     type: Number,
@@ -21,21 +25,37 @@ const props = defineProps({
   allowZero: {
     type: Boolean,
     default: false
+  },
+  allowNegative: {
+    type: Boolean,
+    default: false
   }
 })
 
 const emit = defineEmits(['update:modelValue'])
 
-const displayValue = computed(() => {
-  if (props.allowZero && props.modelValue === 0) return '0'
-  if (!props.modelValue || props.modelValue <= 0) return ''
-  return new Intl.NumberFormat('id-ID').format(props.modelValue)
-})
+const formatDisplay = (val) => {
+  if (props.allowZero && val === 0) return '0'
+  if (!val) return ''
+  if (val < 0 && !props.allowNegative) return ''
+  const formatted = new Intl.NumberFormat('id-ID').format(Math.abs(val))
+  return val < 0 ? `-${formatted}` : formatted
+}
+
+const displayValue = computed(() => formatDisplay(props.modelValue))
 
 const handleInput = (event) => {
-  const digits = String(event.target.value || '').replace(/\D+/g, '')
-  const parsed = digits ? parseInt(digits, 10) : 0
-  emit('update:modelValue', Number.isFinite(parsed) ? parsed : 0)
+  const raw = String(event.target.value || '').trim()
+  const isNeg = props.allowNegative && raw.startsWith('-')
+  const digits = raw.replace(/\D+/g, '').slice(0, MAX_SAFE_DIGITS)
+  const magnitude = digits ? parseInt(digits, 10) : 0
+  const parsed = Number.isSafeInteger(magnitude) ? (isNeg && magnitude > 0 ? -magnitude : magnitude) : 0
+
+  if (parsed === props.modelValue) {
+    event.target.value = formatDisplay(parsed)
+  } else {
+    emit('update:modelValue', parsed)
+  }
 }
 </script>
 
@@ -49,8 +69,9 @@ const handleInput = (event) => {
     </span>
     <input
       :id="id"
+      v-bind="$attrs"
       type="text"
-      inputmode="numeric"
+      :inputmode="allowNegative ? 'text' : 'numeric'"
       :value="displayValue"
       :placeholder="placeholder"
       :required="required"

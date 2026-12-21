@@ -69,7 +69,12 @@ const formatSizeKb = (bytes) => {
 const handleConnect = async () => {
   try {
     await props.drive.connect()
-    emit('toast', 'Berhasil terhubung ke Google Drive.')
+    emit(
+      'toast',
+      props.drive.remoteConflictFile?.value
+        ? 'Terhubung — ditemukan cadangan di Google Drive, silakan pilih Pulihkan atau Timpa.'
+        : 'Berhasil terhubung ke Google Drive.'
+    )
   } catch (err) {
     emit('toast', err?.message || 'Gagal menghubungkan Google Drive.')
   }

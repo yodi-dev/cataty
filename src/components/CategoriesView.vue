@@ -55,6 +55,15 @@ const parentOptions = computed(() =>
   )
 )
 
+const switchType = (nextType) => {
+  if (activeType.value === nextType) return
+  activeType.value = nextType
+  showForm.value = false
+  editingCat.value = null
+  parentId.value = ''
+  errorMsg.value = ''
+}
+
 const openCreate = () => {
   editingCat.value = null
   name.value = ''
@@ -129,20 +138,28 @@ const handleSave = () => {
     </div>
 
     <!-- Tab Expense / Income -->
-    <div class="grid grid-cols-2 gap-1.5 p-1 bg-sky-50 border border-sky-100 rounded-xl">
+    <div
+      role="tablist"
+      aria-label="Tipe kategori"
+      class="grid grid-cols-2 gap-1.5 p-1 bg-sky-50 border border-sky-100 rounded-xl"
+    >
       <button
         type="button"
-        class="min-h-10 rounded-lg text-xs font-semibold transition-colors"
+        role="tab"
+        :aria-selected="activeType === 'expense'"
+        class="min-h-11 rounded-lg text-xs font-semibold transition-colors"
         :class="activeType === 'expense' ? 'bg-sky-700 text-white' : 'text-slate-600'"
-        @click="activeType = 'expense'"
+        @click="switchType('expense')"
       >
         Pengeluaran
       </button>
       <button
         type="button"
-        class="min-h-10 rounded-lg text-xs font-semibold transition-colors"
+        role="tab"
+        :aria-selected="activeType === 'income'"
+        class="min-h-11 rounded-lg text-xs font-semibold transition-colors"
         :class="activeType === 'income' ? 'bg-sky-700 text-white' : 'text-slate-600'"
-        @click="activeType = 'income'"
+        @click="switchType('income')"
       >
         Pemasukan
       </button>
@@ -225,9 +242,9 @@ const handleSave = () => {
           />
           <div class="min-w-0">
             <p class="text-sm font-semibold text-slate-900 truncate">
-              <span v-if="cat.parent_id" class="text-slate-400 mr-1">↳</span>{{ cat.name }}
+              <span v-if="cat.parent_id" class="text-slate-500 mr-1" aria-hidden="true">↳</span>{{ cat.name }}
             </p>
-            <p v-if="cat.is_system" class="text-[10px] text-slate-500 flex items-center gap-1">
+            <p v-if="cat.is_system" class="text-[10px] text-slate-600 flex items-center gap-1">
               <ShieldCheck class="w-3 h-3 text-sky-600" aria-hidden="true" />
               <span>Kategori bawaan</span>
             </p>
@@ -274,7 +291,8 @@ const handleSave = () => {
           </div>
           <button
             type="button"
-            class="min-h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-sky-700 flex items-center gap-1 shrink-0"
+            class="min-h-11 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-sky-700 flex items-center gap-1 shrink-0"
+            :aria-label="`Aktifkan kembali kategori ${cat.name}`"
             @click="emit('update', { id: cat.id, patch: { is_active: true } })"
           >
             <RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />

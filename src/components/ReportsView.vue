@@ -216,10 +216,10 @@ const maxTrendValue = computed(() => {
       <section class="bg-white border border-sky-100 rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-slate-900">Breakdown Kategori</h2>
-          <div class="flex gap-1 bg-sky-50 p-0.5 rounded-lg">
+          <div class="flex gap-1 bg-sky-50 p-1 rounded-xl">
             <button
               type="button"
-              class="px-2.5 py-1 rounded-md text-[11px] font-semibold"
+              class="min-h-9 px-3 rounded-lg text-[11px] font-semibold"
               :class="breakdownType === 'expense' ? 'bg-sky-700 text-white' : 'text-slate-600'"
               @click="breakdownType = 'expense'"
             >
@@ -227,7 +227,7 @@ const maxTrendValue = computed(() => {
             </button>
             <button
               type="button"
-              class="px-2.5 py-1 rounded-md text-[11px] font-semibold"
+              class="min-h-9 px-3 rounded-lg text-[11px] font-semibold"
               :class="breakdownType === 'income' ? 'bg-sky-700 text-white' : 'text-slate-600'"
               @click="breakdownType = 'income'"
             >
@@ -245,7 +245,7 @@ const maxTrendValue = computed(() => {
             v-for="row in breakdown"
             :key="row.categoryId"
             type="button"
-            class="w-full text-left p-2.5 -mx-2.5 rounded-xl hover:bg-sky-50/70 transition-colors space-y-1.5"
+            class="w-[calc(100%+1.25rem)] text-left p-2.5 -mx-2.5 rounded-xl hover:bg-sky-50/70 transition-colors space-y-1.5"
             @click="
               emit('select-category', {
                 categoryId: row.categoryId,
@@ -316,11 +316,11 @@ const maxTrendValue = computed(() => {
             <div class="w-full flex items-end justify-center gap-1 flex-1">
               <div
                 class="w-2.5 rounded-t bg-emerald-500 transition-all"
-                :style="{ height: `${Math.max(4, Math.round((m.income / maxTrendValue) * 100))}%` }"
+                :style="{ height: `${m.income > 0 ? Math.max(4, Math.round((m.income / maxTrendValue) * 100)) : 0}%` }"
               />
               <div
                 class="w-2.5 rounded-t bg-rose-500 transition-all"
-                :style="{ height: `${Math.max(4, Math.round((m.expense / maxTrendValue) * 100))}%` }"
+                :style="{ height: `${m.expense > 0 ? Math.max(4, Math.round((m.expense / maxTrendValue) * 100)) : 0}%` }"
               />
             </div>
             <span class="text-[10px] font-semibold text-slate-700">
@@ -331,37 +331,38 @@ const maxTrendValue = computed(() => {
 
         <div
           v-if="selectedTrendRow"
-          class="p-3 rounded-xl bg-sky-50/70 border border-sky-100 grid grid-cols-3 gap-2 text-[11px]"
+          aria-live="polite"
+          class="p-3 rounded-xl bg-sky-50/70 border border-sky-100 space-y-2 text-[11px]"
         >
-          <div>
-            <p class="text-slate-500">
-              {{ formatBulanSingkat(selectedTrendRow.monthKey) }} {{ selectedTrendRow.monthKey.slice(0, 4) }}
-            </p>
-            <p class="font-bold text-slate-800">Masuk</p>
-            <p class="font-bold tabular-nums text-emerald-700 truncate">
-              {{ formatRupiah(selectedTrendRow.income) }}
-            </p>
-          </div>
-          <div>
-            <p class="text-slate-500">&nbsp;</p>
-            <p class="font-bold text-slate-800">Keluar</p>
-            <p class="font-bold tabular-nums text-rose-700 truncate">
-              {{ formatRupiah(selectedTrendRow.expense) }}
-            </p>
-          </div>
-          <div>
-            <p class="text-slate-500">&nbsp;</p>
-            <p class="font-bold text-slate-800">Selisih</p>
-            <p
-              class="font-bold tabular-nums truncate"
-              :class="
-                selectedTrendRow.income - selectedTrendRow.expense >= 0
-                  ? 'text-sky-700'
-                  : 'text-rose-700'
-              "
-            >
-              {{ formatRupiah(selectedTrendRow.income - selectedTrendRow.expense, { withSign: true }) }}
-            </p>
+          <p class="font-semibold text-slate-600">
+            {{ formatBulanSingkat(selectedTrendRow.monthKey) }} {{ selectedTrendRow.monthKey.slice(0, 4) }}
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2">
+            <div class="flex items-center justify-between sm:block">
+              <p class="font-bold text-slate-700">Masuk</p>
+              <p class="font-bold tabular-nums text-emerald-700 break-words">
+                {{ formatRupiah(selectedTrendRow.income) }}
+              </p>
+            </div>
+            <div class="flex items-center justify-between sm:block">
+              <p class="font-bold text-slate-700">Keluar</p>
+              <p class="font-bold tabular-nums text-rose-700 break-words">
+                {{ formatRupiah(selectedTrendRow.expense) }}
+              </p>
+            </div>
+            <div class="flex items-center justify-between sm:block">
+              <p class="font-bold text-slate-700">Selisih</p>
+              <p
+                class="font-bold tabular-nums break-words"
+                :class="
+                  selectedTrendRow.income - selectedTrendRow.expense >= 0
+                    ? 'text-sky-700'
+                    : 'text-rose-700'
+                "
+              >
+                {{ formatRupiah(selectedTrendRow.income - selectedTrendRow.expense, { withSign: true }) }}
+              </p>
+            </div>
           </div>
         </div>
       </section>

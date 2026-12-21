@@ -12,6 +12,9 @@ import TransactionHistoryView from '../components/TransactionHistoryView.vue'
 import TransactionFormModal from '../components/TransactionFormModal.vue'
 import BackupSettingsView from '../components/BackupSettingsView.vue'
 import RecurringView from '../components/RecurringView.vue'
+import BudgetsView from '../components/BudgetsView.vue'
+import CurrencyInput from '../components/CurrencyInput.vue'
+import { formatTanggalSingkat, getJakartaDateInput } from '../utils/format.js'
 
 describe('Cataty App Shell & Fase 2 Flows', () => {
   it('merender identitas Cataty, Available Balance, ringkasan harian, dan navigasi utama tanpa section Akun Aktif', async () => {
@@ -130,7 +133,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     })
 
     await wrapper.setProps({ open: true })
-    const numericInput = wrapper.find('input[inputmode="numeric"]')
+    const numericInput = wrapper.find('#reconcile-actual')
     await numericInput.setValue('0')
     expect(numericInput.element.value).toBe('0')
 
@@ -492,5 +495,59 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     catSelect = wrapper.find('#rec-category')
     expect(catSelect.findAll('option').map((o) => o.text())).toContain('Bonus Lama (Diarsipkan)')
     expect(catSelect.element.value).toBe('inc-old')
+  })
+
+  it('P2: BudgetsView menjumlahkan subkategori ke budget induk dengan progressbar aksesibel', () => {
+    const monthKey = getJakartaDateInput().slice(0, 7)
+    const wrapper = mount(BudgetsView, {
+      props: {
+        budgets: [{ id: 'b1', category_id: 'food', month_key: monthKey, limit_amount: 100000 }],
+        categories: [
+          { id: 'food', name: 'Makan & Minum', type: 'expense', parent_id: null, is_active: true },
+          { id: 'coffee', name: 'Kopi', type: 'expense', parent_id: 'food', is_active: true }
+        ],
+        expenseBreakdown: [
+          { categoryId: 'food', total: 60000 },
+          { categoryId: 'coffee', total: 50000 }
+        ]
+      }
+    })
+
+    expect(wrapper.text()).toContain('Melebihi')
+    expect(wrapper.text()).toContain('110%')
+    expect(wrapper.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('110')
+  })
+
+  it('P2: CurrencyInput meneruskan aria-label ke input, mendukung nilai negatif, dan formatTanggalSingkat konsisten WIB', async () => {
+    const wrapper = mount(CurrencyInput, {
+      props: { id: 'test-amt', modelValue: -15000, allowNegative: true },
+      attrs: { 'aria-label': 'Saldo rekonsiliasi' }
+    })
+    const input = wrapper.find('input#test-amt')
+    expect(input.attributes('aria-label')).toBe('Saldo rekonsiliasi')
+    expect(input.element.value).toBe('-15.000')
+
+    await input.setValue('-25000')
+    expect(wrapper.emitted('update:modelValue')[0]).toEqual([-25000])
+
+    expect(formatTanggalSingkat('2026-12-08T00:30')).toBe('8 Des 2026')
+    expect(formatTanggalSingkat('2026-12-08T23:45')).toBe('8 Des 2026')
+  })
+
+  it('P2: CategoriesView mereset form saat berpindah tab Pengeluaran ke Pemasukan', async () => {
+    const wrapper = mount(CategoriesView, {
+      props: {
+        categories: [
+          { id: 'e1', name: 'Makan', type: 'expense', parent_id: null, is_active: true, is_system: false },
+          { id: 'i1', name: 'Gaji', type: 'income', parent_id: null, is_active: true, is_system: false }
+        ]
+      }
+    })
+    await wrapper.find('button[aria-label="Edit kategori Makan"]').trigger('click')
+    expect(wrapper.find('#cat-name').exists()).toBe(true)
+
+    const incomeTab = wrapper.findAll('[role="tab"]').find((b) => b.text().includes('Pemasukan'))
+    await incomeTab.trigger('click')
+    expect(wrapper.find('#cat-name').exists()).toBe(false)
   })
 })

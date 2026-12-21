@@ -241,11 +241,17 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     return record
   }
 
+  const isProtectedSystemCategory = (cat) =>
+    Boolean(
+      cat?.system_key ||
+        (cat?.is_system && cat?.type === 'expense' && cat?.name === 'Biaya Keuangan')
+    )
+
   const updateCategory = async (id, patch) => {
     const existing = await database.categories.get(id)
     if (!existing) throw new LedgerValidationError('Kategori tidak ditemukan.')
 
-    if (existing.system_key) {
+    if (isProtectedSystemCategory(existing)) {
       if (patch.name !== undefined && String(patch.name).trim() !== existing.name) {
         throw new LedgerValidationError('Nama kategori sistem tidak dapat diubah.')
       }
@@ -274,9 +280,15 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
         if (nextParentId === id) {
           throw new LedgerValidationError('Kategori tidak dapat menjadi induk dirinya sendiri.')
         }
+        const childCount = await database.categories.where('parent_id').equals(id).count()
+        if (childCount > 0) {
+          throw new LedgerValidationError(
+            'Kategori yang memiliki subkategori tidak dapat dijadikan subkategori (maksimal 1 tingkat).'
+          )
+        }
         const parent = await database.categories.get(nextParentId)
-        if (!parent || parent.type !== existing.type) {
-          throw new LedgerValidationError('Kategori induk tidak valid.')
+        if (!parent || parent.type !== existing.type || !parent.is_active) {
+          throw new LedgerValidationError('Kategori induk tidak valid atau sedang diarsipkan.')
         }
         if (parent.parent_id) {
           throw new LedgerValidationError('Subkategori maksimal 1 tingkat.')
@@ -298,24 +310,59 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
   }
 
   const deleteOrArchiveCategory = async (id) => {
-    const cat = await database.categories.get(id)
-    if (!cat) throw new LedgerValidationError('Kategori tidak ditemukan.')
-    if (cat.is_system) {
-      throw new LedgerValidationError('Kategori bawaan sistem tidak dapat dihapus.')
-    }
+    let result = { action: 'deleted' }
+    await database.transaction(
+      'rw',
+      [
+        database.categories,
+        database.transactions,
+        database.transaction_items,
+        database.budgets,
+        database.recurring_transactions
+      ],
+      async () => {
+        const cat = await database.categories.get(id)
+        if (!cat) throw new LedgerValidationError('Kategori tidak ditemukan.')
+        if (cat.is_system) {
+          throw new LedgerValidationError('Kategori bawaan sistem tidak dapat dihapus.')
+        }
 
-    const usedCount = await database.transaction_items.where('category_id').equals(id).count()
-    if (usedCount > 0) {
-      await database.categories.update(id, { is_active: false })
-      await reloadAll()
-      notifyMutated()
-      return { action: 'archived' }
-    }
+        const childCats = await database.categories.where('parent_id').equals(id).toArray()
+        if (childCats.some((c) => c.is_active)) {
+          throw new LedgerValidationError(
+            'Kategori induk masih memiliki subkategori aktif. Pindahkan atau arsipkan subkategori terlebih dahulu.'
+          )
+        }
 
-    await database.categories.delete(id)
+        const items = await database.transaction_items.where('category_id').equals(id).toArray()
+        let liveUsedCount = 0
+        if (items.length > 0) {
+          const txIds = [...new Set(items.map((i) => i.transaction_id))]
+          const parentTxs = await database.transactions.bulkGet(txIds)
+          const liveTxIds = new Set(
+            parentTxs.filter((tx) => tx && !tx.deleted_at).map((tx) => tx.id)
+          )
+          liveUsedCount = items.filter((i) => liveTxIds.has(i.transaction_id)).length
+        }
+
+        const budgetCount = await database.budgets.where('category_id').equals(id).count()
+        const recurringList = await database.recurring_transactions.toArray()
+        const recurringCount = recurringList.filter((r) => r.category_id === id).length
+
+        if (liveUsedCount > 0 || budgetCount > 0 || recurringCount > 0 || childCats.length > 0) {
+          await database.categories.update(id, { is_active: false })
+          result = { action: 'archived' }
+          return
+        }
+
+        await database.categories.delete(id)
+        result = { action: 'deleted' }
+      }
+    )
+
     await reloadAll()
     notifyMutated()
-    return { action: 'deleted' }
+    return result
   }
 
   // --- Merchants ---
@@ -367,10 +414,25 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
 
   // --- Transactions (Income, Expense, Transfer) ---
   const createTransaction = async (payload) => {
+    if (payload?.type === 'adjustment') {
+      throw new LedgerValidationError(
+        'Penyesuaian saldo hanya dapat dibuat melalui fitur Cocokkan Saldo (Reconcile).'
+      )
+    }
     const validated = validateTransactionPayload(payload, {
       accountsById: accountsById.value,
       categoriesById: categoriesById.value
     })
+    if (validated.type === 'transfer') {
+      if (
+        !accountsById.value.get(validated.from_account_id)?.is_active ||
+        !accountsById.value.get(validated.to_account_id)?.is_active
+      ) {
+        throw new LedgerValidationError('Tidak dapat mencatat transfer memakai akun yang diarsipkan.')
+      }
+    } else if (!accountsById.value.get(validated.account_id)?.is_active) {
+      throw new LedgerValidationError('Tidak dapat mencatat transaksi memakai akun yang diarsipkan.')
+    }
 
     const now = getJakartaNowISO()
     const txId = generateId()
@@ -487,7 +549,10 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
 
   // --- Reconcile Balance ---
   const reconcileAccountBalance = async ({ account_id, actual_balance, reason }) => {
-    const actualBal = assertNonNegativeInteger(actual_balance, 'Saldo aktual')
+    if (typeof actual_balance !== 'number' || !Number.isSafeInteger(actual_balance)) {
+      throw new LedgerValidationError('Saldo aktual harus berupa bilangan bulat yang valid.')
+    }
+    const actualBal = actual_balance
     const now = getJakartaNowISO()
     const txId = generateId()
     const recId = generateId()
@@ -719,6 +784,9 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
       async () => {
         const debt = await database.debts.get(debt_id)
         if (!debt) throw new LedgerValidationError('Data utang tidak ditemukan.')
+        if (debt.status === 'settled') {
+          throw new LedgerValidationError('Utang ini sudah lunas.')
+        }
         const acc = await database.accounts.get(account_id)
         if (!acc) throw new LedgerValidationError('Akun pembayaran utang tidak ditemukan.')
 
@@ -776,7 +844,8 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
         })
 
         const nextPaid = (debt.paid_principal || 0) + principal
-        const nextStatus = nextPaid >= debt.principal_amount ? 'settled' : 'partial'
+        const nextStatus =
+          nextPaid >= debt.principal_amount ? 'settled' : nextPaid > 0 ? 'partial' : 'open'
         await database.debts.update(debt_id, {
           paid_principal: nextPaid,
           status: nextStatus

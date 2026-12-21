@@ -24,7 +24,7 @@ const props = defineProps({
   presetFilter: { type: Object, default: null }
 })
 
-const emit = defineEmits(['edit', 'delete'])
+const emit = defineEmits(['edit', 'delete', 'clear-preset'])
 
 const searchQuery = ref('')
 const showFilters = ref(false)
@@ -149,6 +149,7 @@ const resetFilters = () => {
   filterMerchantId.value = ''
   filterStartDate.value = ''
   filterEndDate.value = ''
+  emit('clear-preset')
 }
 
 const getCategorySummary = (tx) => {
@@ -201,6 +202,8 @@ const confirmDelete = () => {
               ? 'bg-sky-700 border-sky-700 text-white'
               : 'bg-sky-50 border-sky-100 text-sky-800 hover:bg-sky-100'
           "
+          aria-label="Filter transaksi"
+          :aria-expanded="showFilters"
           @click="showFilters = !showFilters"
         >
           <Filter class="w-4 h-4" aria-hidden="true" />

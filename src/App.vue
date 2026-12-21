@@ -98,7 +98,9 @@ const showToast = (msg, { tone = 'info' } = {}) => {
 
 onMounted(() => {
   initClockWatchers()
-  store.init()
+  store.init().catch((err) => {
+    showToast(err?.message || 'Gagal membuka database lokal.', { tone: 'error' })
+  })
   drive.initNetworkWatchers()
 })
 
@@ -127,6 +129,9 @@ watch(activeViewKey, () => {
 })
 
 const switchTab = (tabId) => {
+  if (activeTab.value === 'riwayat' && tabId !== 'riwayat') {
+    historyPresetFilter.value = null
+  }
   activeTab.value = tabId
   if (tabId === 'lainnya') {
     moreSubView.value = 'menu'
@@ -167,7 +172,7 @@ const handleDeleteTransaction = async (id) => {
     await store.deleteTransaction(id)
     showToast('Transaksi dihapus dan saldo diperbarui.')
   } catch (err) {
-    showToast(err?.message || 'Gagal menghapus transaksi.')
+    showToast(err?.message || 'Gagal menghapus transaksi.', { tone: 'error' })
   }
 }
 
@@ -177,7 +182,7 @@ const handleCreateMerchant = async ({ name, onCreated }) => {
     onCreated?.(created)
     showToast(`Merchant "${created.name}" ditambahkan.`)
   } catch (err) {
-    showToast(err?.message || 'Gagal menambah merchant.')
+    showToast(err?.message || 'Gagal menambah merchant.', { tone: 'error' })
   }
 }
 
@@ -197,7 +202,8 @@ const handleAccountUpdate = async ({ id, patch, onDone, onError }) => {
     showToast('Akun diperbarui.')
     onDone?.()
   } catch (err) {
-    onError?.(err)
+    if (onError) onError(err)
+    else showToast(err?.message || 'Gagal memperbarui akun.', { tone: 'error' })
   }
 }
 
@@ -218,7 +224,7 @@ const handleCategoryUpdate = async ({ id, patch, onDone, onError }) => {
     onDone?.()
   } catch (err) {
     if (onError) onError(err)
-    else showToast(err?.message || 'Gagal memperbarui kategori.')
+    else showToast(err?.message || 'Gagal memperbarui kategori.', { tone: 'error' })
   }
 }
 
@@ -231,7 +237,7 @@ const handleCategoryDeleteOrArchive = async (id) => {
         : 'Kategori dihapus.'
     )
   } catch (err) {
-    showToast(err?.message || 'Gagal memproses kategori.')
+    showToast(err?.message || 'Gagal memproses kategori.', { tone: 'error' })
   }
 }
 
@@ -252,7 +258,7 @@ const handleMerchantUpdate = async ({ id, patch, onDone, onError }) => {
     onDone?.()
   } catch (err) {
     if (onError) onError(err)
-    else showToast(err?.message || 'Gagal memperbarui merchant.')
+    else showToast(err?.message || 'Gagal memperbarui merchant.', { tone: 'error' })
   }
 }
 
@@ -421,8 +427,12 @@ const handleRecurringConfirm = async (id) => {
 }
 
 const handleRecurringToggle = async ({ id, isActive }) => {
-  await store.toggleRecurring(id, isActive)
-  showToast(isActive ? 'Jadwal diaktifkan.' : 'Jadwal dijeda.')
+  try {
+    await store.toggleRecurring(id, isActive)
+    showToast(isActive ? 'Jadwal diaktifkan.' : 'Jadwal dijeda.')
+  } catch (err) {
+    showToast(err?.message || 'Gagal mengubah status jadwal berulang.', { tone: 'error' })
+  }
 }
 
 const downloadBlob = (content, filename, mimeType) => {
@@ -432,18 +442,22 @@ const downloadBlob = (content, filename, mimeType) => {
   link.href = url
   link.download = filename
   link.click()
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 const handleExportJson = async () => {
-  const snapshot = await exportDatabaseSnapshot(db)
-  const datePart = getJakartaDateInput().slice(0, 10)
-  downloadBlob(
-    JSON.stringify(snapshot, null, 2),
-    `cataty-backup-${datePart}.json`,
-    'application/json'
-  )
-  showToast('File JSON cadangan berhasil diunduh.')
+  try {
+    const snapshot = await exportDatabaseSnapshot(db)
+    const datePart = getJakartaDateInput().slice(0, 10)
+    downloadBlob(
+      JSON.stringify(snapshot, null, 2),
+      `cataty-backup-${datePart}.json`,
+      'application/json'
+    )
+    showToast('File JSON cadangan berhasil diunduh.')
+  } catch (err) {
+    showToast(err?.message || 'Gagal mengekspor file JSON.', { tone: 'error' })
+  }
 }
 
 const handleImportJson = async ({ snapshot, onDone, onError }) => {
@@ -495,62 +509,45 @@ const syncStatusLabel = computed(() => {
 
 <template>
   <div class="min-h-dvh flex flex-col">
-    <!-- Toast Notification -->
-    <Transition name="toast-pop">
-      <div
-        v-if="toastMessage"
-        :role="toastTone === 'error' ? 'alert' : 'status'"
-        :aria-live="toastTone === 'error' ? 'assertive' : 'polite'"
-        class="fixed top-16 inset-x-0 z-50 flex justify-center px-4 pointer-events-none"
-      >
-        <div
-          class="px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg text-center max-w-md"
-          :class="toastTone === 'error' ? 'bg-rose-700 text-white' : 'bg-sky-900 text-white'"
-        >
-          {{ toastMessage }}
-        </div>
-      </div>
-    </Transition>
-
     <!-- Top App Bar -->
-    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-sky-100">
-      <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-sky-100 safe-top-header">
+      <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 shrink-0">
           <div
-            class="w-9 h-9 rounded-xl bg-sky-700 text-white flex items-center justify-center shadow-xs"
+            class="w-9 h-9 rounded-xl bg-sky-700 text-white flex items-center justify-center shadow-xs shrink-0"
             aria-hidden="true"
           >
             <Cloud class="w-5 h-5" :stroke-width="2" />
           </div>
-          <div>
+          <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <h1 class="text-base font-bold text-slate-900 leading-tight">Cataty</h1>
+              <h1 class="text-base font-bold text-slate-900 leading-tight whitespace-nowrap">Cataty</h1>
               <span
-                class="px-1.5 py-0.5 rounded-md bg-sky-50 border border-sky-100 text-[10px] font-semibold text-sky-700 leading-none tabular-nums"
+                class="px-1.5 py-0.5 rounded-md bg-sky-50 border border-sky-100 text-[10px] font-semibold text-sky-700 leading-none tabular-nums whitespace-nowrap"
               >
                 v{{ appVersion }}
               </span>
             </div>
-            <p class="text-[11px] text-slate-600 leading-tight">Keuangan Pribadi</p>
+            <p class="text-[11px] text-slate-600 leading-tight whitespace-nowrap">Keuangan Pribadi</p>
           </div>
         </div>
 
         <button
           type="button"
-          class="min-h-11 px-3 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors"
+          class="min-h-11 max-w-[168px] sm:max-w-none px-2.5 sm:px-3 rounded-xl border text-[11px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors min-w-0"
           :class="
             !drive.isOnline.value || drive.hasPendingBackup.value || drive.remoteConflictFile?.value
               ? 'bg-amber-50 border-amber-200 text-amber-800'
               : 'bg-sky-50 border-sky-100 text-sky-800 hover:bg-sky-100'
           "
-          aria-label="Status cadangan Google Drive"
+          :aria-label="`Status cadangan Google Drive: ${syncStatusLabel}`"
           @click="
             activeTab = 'lainnya';
             moreSubView = 'backup'
           "
         >
-          <Cloud class="w-4 h-4" aria-hidden="true" />
-          <span>{{ syncStatusLabel }}</span>
+          <Cloud class="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span class="truncate">{{ syncStatusLabel }}</span>
         </button>
       </div>
     </header>
@@ -582,7 +579,7 @@ const syncStatusLabel = computed(() => {
               </p>
               <button
                 type="button"
-                class="min-h-9 min-w-9 -my-1.5 -mr-1.5 rounded-lg text-sky-100 hover:text-white hover:bg-white/15 flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
+                class="min-h-11 min-w-11 -my-2 -mr-2 rounded-xl text-sky-50 hover:text-white hover:bg-white/15 flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
                 :aria-pressed="hideAssetMetrics"
                 aria-label="Sembunyikan Total Aset dan Net Worth"
                 @click="toggleAssetMetricsVisibility"
@@ -593,9 +590,9 @@ const syncStatusLabel = computed(() => {
             </div>
 
             <div class="grid grid-cols-2 gap-2.5">
-              <div class="bg-white/15 rounded-xl px-3 py-2">
-                <p class="text-[11px] text-sky-100">Total Aset</p>
-                <p class="text-sm font-semibold tabular-nums mt-0.5">
+              <div class="bg-black/15 rounded-xl px-3 py-2">
+                <p class="text-[11px] text-sky-50">Total Aset</p>
+                <p class="text-sm font-semibold tabular-nums mt-0.5 text-white">
                   <template v-if="hideAssetMetrics">
                     <span aria-hidden="true">Rp ••••••</span>
                     <span class="sr-only">Nominal disembunyikan</span>
@@ -605,9 +602,9 @@ const syncStatusLabel = computed(() => {
                   </template>
                 </p>
               </div>
-              <div class="bg-white/15 rounded-xl px-3 py-2">
-                <p class="text-[11px] text-sky-100">Net Worth</p>
-                <p class="text-sm font-semibold tabular-nums mt-0.5">
+              <div class="bg-black/15 rounded-xl px-3 py-2">
+                <p class="text-[11px] text-sky-50">Net Worth</p>
+                <p class="text-sm font-semibold tabular-nums mt-0.5 text-white">
                   <template v-if="hideAssetMetrics">
                     <span aria-hidden="true">Rp ••••••</span>
                     <span class="sr-only">Nominal disembunyikan</span>
@@ -781,6 +778,7 @@ const syncStatusLabel = computed(() => {
         :preset-filter="historyPresetFilter"
         @edit="openEditTransaction"
         @delete="handleDeleteTransaction"
+        @clear-preset="historyPresetFilter = null"
       />
 
       <!-- LAPORAN -->
@@ -1050,6 +1048,23 @@ const syncStatusLabel = computed(() => {
       @close="reconcileTargetAcc = null"
       @submit="handleReconcileSubmit"
     />
+
+    <!-- Toast Notification (placed after modals at z-[60] so it stays visible above dialogs) -->
+    <Transition name="toast-pop">
+      <div
+        v-if="toastMessage"
+        :role="toastTone === 'error' ? 'alert' : 'status'"
+        :aria-live="toastTone === 'error' ? 'assertive' : 'polite'"
+        class="fixed top-16 inset-x-0 z-[60] flex justify-center px-4 pointer-events-none"
+      >
+        <div
+          class="px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg text-center max-w-md"
+          :class="toastTone === 'error' ? 'bg-rose-700 text-white' : 'bg-sky-900 text-white'"
+        >
+          {{ toastMessage }}
+        </div>
+      </div>
+    </Transition>
 
     <!-- Bottom Navigation + FAB -->
     <nav

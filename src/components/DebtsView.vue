@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { Plus, CreditCard, CheckCircle2, Trash2, ChevronDown, ChevronUp } from '@lucide/vue'
+import { Plus, CreditCard, CheckCircle2, Trash2, ChevronDown, ChevronUp, X } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
 import ReceivablesView from './ReceivablesView.vue'
 import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
@@ -161,15 +161,15 @@ const handlePay = () => {
 
     <!-- Ringkasan Utang Saya vs Utang Orang ke Saya -->
     <div class="grid grid-cols-2 gap-2.5">
-      <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
-        <p class="text-[11px] font-medium text-slate-500">Utang Saya</p>
-        <p class="text-sm font-bold tabular-nums text-rose-700 mt-0.5 truncate">
+      <div class="bg-white border border-sky-100 rounded-2xl p-3.5 min-w-0">
+        <p class="text-[11px] font-medium text-slate-600">Utang Saya</p>
+        <p class="text-xs sm:text-sm font-bold tabular-nums text-rose-700 mt-0.5 break-words">
           {{ formatRupiah(totalMyDebts) }}
         </p>
       </div>
-      <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
-        <p class="text-[11px] font-medium text-slate-500">Utang Orang ke Saya</p>
-        <p class="text-sm font-bold tabular-nums text-emerald-700 mt-0.5 truncate">
+      <div class="bg-white border border-sky-100 rounded-2xl p-3.5 min-w-0">
+        <p class="text-[11px] font-medium text-slate-600">Utang Orang ke Saya</p>
+        <p class="text-xs sm:text-sm font-bold tabular-nums text-emerald-700 mt-0.5 break-words">
           {{ formatRupiah(totalOthersOweMe) }}
         </p>
       </div>
@@ -338,7 +338,7 @@ const handlePay = () => {
             <strong class="text-sm text-rose-700">
               {{ formatRupiah(debt.principal_amount - (debt.paid_principal || 0)) }}
             </strong>
-            <span class="text-slate-400"> / {{ formatRupiah(debt.principal_amount) }}</span>
+            <span class="text-slate-600"> / {{ formatRupiah(debt.principal_amount) }}</span>
           </p>
 
           <div class="flex items-center gap-1.5 shrink-0">
@@ -366,6 +366,7 @@ const handlePay = () => {
         <div v-if="(paymentsByDebt.get(debt.id) || []).length > 0" class="pt-1">
           <button
             type="button"
+            :aria-expanded="expandedDebtIds.has(debt.id)"
             class="text-[11px] font-semibold text-sky-700 flex items-center gap-1 hover:underline"
             @click="toggleExpandDebt(debt.id)"
           >
@@ -440,10 +441,21 @@ const handlePay = () => {
       @click.self="closePayModal"
     >
       <form
-        class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-xl"
+        class="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-2xl p-5 safe-bottom-sheet space-y-4 shadow-xl"
         @submit.prevent="handlePay"
       >
-        <h3 class="text-base font-bold text-slate-900">Bayar ke {{ payingDebt.lender_name }}</h3>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-slate-900">Bayar ke {{ payingDebt.lender_name }}</h3>
+          <button
+            type="button"
+            :disabled="isPaying"
+            class="min-h-11 min-w-11 -mr-2 rounded-xl flex items-center justify-center text-slate-600 hover:bg-sky-100 disabled:opacity-50"
+            aria-label="Tutup modal bayar cicilan"
+            @click="closePayModal"
+          >
+            <X class="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
         <div v-if="payError" role="alert" class="p-2.5 rounded-xl bg-rose-50 text-xs text-rose-700">
           {{ payError }}
         </div>

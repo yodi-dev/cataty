@@ -678,4 +678,107 @@ describe('CatatyDB Integration & Atomic Operations', () => {
     expect(store.reconciliations.value).toHaveLength(1)
     expect(store.accountBalances.value.get(mainAcc.id)).toBe(90000)
   })
+
+  it('P2: proteksi Biaya Keuangan, subkategori maks 1 tingkat, deleteOrArchiveCategory aman, bunga utang, dan reconcile negatif', async () => {
+    const mainAcc = store.accounts.value.find((a) => a.name === 'Rekening Utama')
+    const foodCat = store.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Makan & Minum'
+    )
+    const finCat = store.categories.value.find(
+      (c) => c.type === 'expense' && c.name === 'Biaya Keuangan'
+    )
+
+    // Biaya Keuangan terlindungi
+    await expect(store.updateCategory(finCat.id, { name: 'Admin' })).rejects.toThrow(/sistem/i)
+    await expect(store.updateCategory(finCat.id, { is_active: false })).rejects.toThrow(/sistem/i)
+
+    // Cegah nesting 3 level & hapus induk dengan anak aktif
+    const parent = await store.createCategory({ name: 'Hobi', type: 'expense' })
+    const child = await store.createCategory({ name: 'Buku', type: 'expense', parent_id: parent.id })
+    await expect(
+      store.updateCategory(parent.id, { parent_id: foodCat.id })
+    ).rejects.toThrow(/maksimal 1 tingkat/i)
+    await expect(store.deleteOrArchiveCategory(parent.id)).rejects.toThrow(/subkategori aktif/i)
+    await store.deleteOrArchiveCategory(child.id)
+
+    // Kategori hanya dipakai oleh transaksi yang sudah dihapus dapat dihapus bersih
+    const tempCat = await store.createCategory({ name: 'Sementara', type: 'expense' })
+    const { transaction: tempTx } = await store.createTransaction({
+      type: 'expense',
+      title: 'Tes Hapus',
+      transaction_date: '2026-12-21T10:00',
+      account_id: mainAcc.id,
+      items: [{ description: 'Item', category_id: tempCat.id, amount: 5000 }]
+    })
+    await store.deleteTransaction(tempTx.id)
+    const delRes = await store.deleteOrArchiveCategory(tempCat.id)
+    expect(delRes.action).toBe('deleted')
+
+    // Kategori yang dipakai budget wajib diarsipkan (bukan dihapus)
+    const budgetCat = await store.createCategory({ name: 'Ngopi', type: 'expense' })
+    await store.upsertBudget({ category_id: budgetCat.id, month_key: '2026-12', limit_amount: 100000 })
+    const archRes = await store.deleteOrArchiveCategory(budgetCat.id)
+    expect(archRes.action).toBe('archived')
+
+    // createTransaction menolak adjustment manual
+    await expect(
+      store.createTransaction({
+        type: 'adjustment',
+        title: 'Hack',
+        transaction_date: '2026-12-21T10:00',
+        account_id: mainAcc.id,
+        total_amount: 10000
+      })
+    ).rejects.toThrow(/Reconcile/i)
+
+    // Reconcile mendukung saldo aktual negatif (overdraft)
+    await store.reconcileAccountBalance({
+      account_id: mainAcc.id,
+      actual_balance: -25000,
+      reason: 'Overdraft'
+    })
+    expect(store.accountBalances.value.get(mainAcc.id)).toBe(-25000)
+
+    // Bunga saja pada utang open menjaga status tetap open & utang settled menolak pembayaran
+    const debt = await store.createDebt({
+      lender_name: 'Bank Y',
+      account_id: mainAcc.id,
+      principal_amount: 100000
+    })
+    await store.recordDebtPayment({
+      debt_id: debt.id,
+      account_id: mainAcc.id,
+      principal_paid: 0,
+      interest_paid: 5000
+    })
+    expect(store.debts.value.find((d) => d.id === debt.id).status).toBe('open')
+
+    await store.recordDebtPayment({
+      debt_id: debt.id,
+      account_id: mainAcc.id,
+      principal_paid: 100000,
+      interest_paid: 0
+    })
+    expect(store.debts.value.find((d) => d.id === debt.id).status).toBe('settled')
+    await expect(
+      store.recordDebtPayment({
+        debt_id: debt.id,
+        account_id: mainAcc.id,
+        principal_paid: 0,
+        interest_paid: 1000
+      })
+    ).rejects.toThrow(/lunas/i)
+
+    // Transaksi baru menolak akun terarsip
+    await store.updateAccount(mainAcc.id, { is_active: false })
+    await expect(
+      store.createTransaction({
+        type: 'expense',
+        title: 'Gagal Arsip',
+        transaction_date: '2026-12-21T11:00',
+        account_id: mainAcc.id,
+        items: [{ description: 'Tes', category_id: foodCat.id, amount: 10000 }]
+      })
+    ).rejects.toThrow(/diarsipkan/i)
+  })
 })

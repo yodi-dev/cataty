@@ -48,8 +48,8 @@ const frequencyLabels = {
 const isInsufficientBalance = (rec) => {
   if (!rec?.is_active || (rec.type !== 'expense' && rec.type !== 'transfer')) return false
   const sourceId = rec.type === 'transfer' ? rec.from_account_id : rec.account_id
-  if (!sourceId || !props.accountBalances?.has?.(sourceId)) return false
-  return (props.accountBalances.get(sourceId) ?? 0) < rec.amount
+  if (!sourceId) return true
+  return (props.accountBalances?.get?.(sourceId) ?? 0) < rec.amount
 }
 
 const typeLabels = {
@@ -59,6 +59,24 @@ const typeLabels = {
 }
 
 const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
+const accountsById = computed(() => new Map(props.accounts.map((a) => [a.id, a])))
+
+const selectableAccounts = computed(() => {
+  const editing = editingRec.value
+  const refIds = new Set(
+    editing ? [editing.account_id, editing.from_account_id, editing.to_account_id].filter(Boolean) : []
+  )
+  return props.accounts.filter((a) => a.is_active || refIds.has(a.id))
+})
+
+const formatAccountSummary = (rec) => {
+  if (rec.type === 'transfer') {
+    const fromName = accountsById.value.get(rec.from_account_id)?.name || 'Akun hilang'
+    const toName = accountsById.value.get(rec.to_account_id)?.name || 'Akun hilang'
+    return `${fromName} → ${toName}`
+  }
+  return accountsById.value.get(rec.account_id)?.name || 'Akun hilang'
+}
 const categoriesById = computed(() => new Map(props.categories.map((c) => [c.id, c])))
 
 const selectableCategories = computed(() => {
@@ -244,8 +262,8 @@ const handleConfirmDelete = () => {
             aria-label="Akun asal transfer berulang"
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
           >
-            <option v-for="acc in activeAccounts" :key="acc.id" :value="acc.id">
-              Dari: {{ acc.name }}
+            <option v-for="acc in selectableAccounts" :key="acc.id" :value="acc.id">
+              Dari: {{ acc.name }}{{ !acc.is_active ? ' (Diarsipkan)' : '' }}
             </option>
           </select>
           <select
@@ -253,8 +271,8 @@ const handleConfirmDelete = () => {
             aria-label="Akun tujuan transfer berulang"
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
           >
-            <option v-for="acc in activeAccounts" :key="acc.id" :value="acc.id">
-              Ke: {{ acc.name }}
+            <option v-for="acc in selectableAccounts" :key="acc.id" :value="acc.id">
+              Ke: {{ acc.name }}{{ !acc.is_active ? ' (Diarsipkan)' : '' }}
             </option>
           </select>
         </template>
@@ -264,8 +282,8 @@ const handleConfirmDelete = () => {
             aria-label="Akun transaksi berulang"
             class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
           >
-            <option v-for="acc in activeAccounts" :key="acc.id" :value="acc.id">
-              {{ acc.name }}
+            <option v-for="acc in selectableAccounts" :key="acc.id" :value="acc.id">
+              {{ acc.name }}{{ !acc.is_active ? ' (Diarsipkan)' : '' }}
             </option>
           </select>
           <select
@@ -373,13 +391,13 @@ const handleConfirmDelete = () => {
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-2 pt-2 border-t border-sky-50">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-sky-50">
           <div class="min-w-0">
             <p class="text-base font-bold tabular-nums text-slate-900">
               {{ formatRupiah(rec.amount) }}
             </p>
-            <p class="text-[11px] text-slate-500">
-              Berikutnya: {{ formatTanggalSingkat(rec.next_due_date) }}
+            <p class="text-[11px] text-slate-600 break-words">
+              {{ formatAccountSummary(rec) }} &bull; Berikutnya: {{ formatTanggalSingkat(rec.next_due_date) }}
             </p>
           </div>
 

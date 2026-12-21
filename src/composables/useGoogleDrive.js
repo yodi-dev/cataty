@@ -8,10 +8,9 @@ import {
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 
-// Non-sensitive scope: hanya mengakses file yang dibuat oleh Cataty
+// Non-sensitive scope minimal: hanya file buatan Cataty + email akun yang ditampilkan
 const SCOPES = [
   'https://www.googleapis.com/auth/drive.file',
-  'https://www.googleapis.com/auth/userinfo.profile',
   'https://www.googleapis.com/auth/userinfo.email'
 ].join(' ')
 
@@ -57,17 +56,12 @@ const loadJson = (key, fallback) => {
   }
 }
 
-const getInitialExpiresAt = () =>
-  parseInt(safeGetItem('cataty_gdrive_token_expires') || '0', 10) || 0
+// Bersihkan sisa token lama di localStorage (token OAuth kini hanya disimpan di memori)
+safeRemoveItem('cataty_gdrive_token')
+safeRemoveItem('cataty_gdrive_token_expires')
 
-const getInitialToken = () => {
-  const token = safeGetItem('cataty_gdrive_token')
-  const expiresAt = getInitialExpiresAt()
-  return token && expiresAt > Date.now() + TOKEN_EXPIRY_BUFFER_MS ? token : null
-}
-
-const accessToken = ref(getInitialToken())
-const tokenExpiresAt = ref(accessToken.value ? getInitialExpiresAt() : 0)
+const accessToken = ref(null)
+const tokenExpiresAt = ref(0)
 const userProfile = ref(loadJson('cataty_gdrive_user', null))
 const lastBackupTime = ref(safeGetItem('cataty_gdrive_last_backup') || null)
 const lastKnownRemoteMtime = ref(safeGetItem('cataty_gdrive_remote_mtime') || '')
@@ -87,6 +81,7 @@ const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true)
 let autoBackupTimer = null
 let listenersAttached = false
 let mutationEpoch = 0
+let authEpoch = 0
 
 const clearAutoBackupTimer = () => {
   if (autoBackupTimer) {
@@ -200,28 +195,35 @@ export function useGoogleDrive(database = defaultDb) {
         reject(err)
       }
 
+      const reqAuthEpoch = authEpoch
       try {
         const tokenClient = window.google.accounts.oauth2.initTokenClient({
           client_id: CLIENT_ID,
           scope: SCOPES,
-          hint: userProfile.value?.email || undefined,
+          hint: promptType === 'select_account' ? undefined : userProfile.value?.email || undefined,
           callback: async (resp) => {
+            if (reqAuthEpoch !== authEpoch) {
+              const staleErr = new Error('Koneksi Google Drive telah diputus.')
+              staleErr.isUserCancelled = true
+              finishReject(staleErr)
+              return
+            }
             if (!resp || resp.error) {
-              finishReject(
-                new Error(
-                  resp?.error === 'access_denied'
-                    ? 'Izin Google ditolak.'
-                    : resp?.error || 'Gagal memperoleh izin akses Google.'
-                )
+              const errObj = new Error(
+                resp?.error === 'access_denied'
+                  ? 'Izin Google ditolak.'
+                  : resp?.error || 'Gagal memperoleh izin akses Google.'
               )
+              if (resp?.error === 'access_denied') {
+                errObj.isUserCancelled = true
+              }
+              finishReject(errObj)
               return
             }
 
+            // Token hanya disimpan di memori (bukan localStorage)
             accessToken.value = resp.access_token
-            const expiresAt = Date.now() + (resp.expires_in || 3500) * 1000
-            tokenExpiresAt.value = expiresAt
-            safeSetItem('cataty_gdrive_token', resp.access_token)
-            safeSetItem('cataty_gdrive_token_expires', String(expiresAt))
+            tokenExpiresAt.value = Date.now() + (resp.expires_in || 3500) * 1000
 
             try {
               const infoRes = await fetchWithTimeout(
@@ -229,13 +231,25 @@ export function useGoogleDrive(database = defaultDb) {
                 { headers: { Authorization: `Bearer ${resp.access_token}` } },
                 10000
               )
+              if (reqAuthEpoch !== authEpoch) {
+                const staleErr = new Error('Koneksi Google Drive telah diputus.')
+                staleErr.isUserCancelled = true
+                finishReject(staleErr)
+                return
+              }
               if (infoRes.ok) {
                 const profile = await infoRes.json()
-                userProfile.value = {
-                  name: profile.name,
-                  email: profile.email,
-                  picture: profile.picture
+                const prevEmail = userProfile.value?.email || ''
+                const nextEmail = profile.email || ''
+                if (prevEmail && nextEmail && prevEmail !== nextEmail) {
+                  setRemoteMtime('')
+                  remoteConflictFile.value = null
+                  duplicateFileCount.value = 0
+                  revisions.value = []
+                  lastBackupTime.value = null
+                  safeRemoveItem('cataty_gdrive_last_backup')
                 }
+                userProfile.value = { email: nextEmail }
                 safeSetItem('cataty_gdrive_user', JSON.stringify(userProfile.value))
               }
             } catch {
@@ -357,6 +371,7 @@ export function useGoogleDrive(database = defaultDb) {
 
   const performUpload = async (token, existingFile, preExportedSnapshot = null, snapshotEpoch = null) => {
     clearAutoBackupTimer()
+    const reqAuthEpoch = authEpoch
     const uploadEpoch = snapshotEpoch ?? mutationEpoch
     const snapshot = preExportedSnapshot || (await exportDatabaseSnapshot(database))
     const metadata = {
@@ -404,6 +419,9 @@ export function useGoogleDrive(database = defaultDb) {
     }
 
     const uploaded = await uploadRes.json().catch(() => ({}))
+    if (reqAuthEpoch !== authEpoch) {
+      return false
+    }
     if (uploaded?.modifiedTime) {
       setRemoteMtime(uploaded.modifiedTime)
     }
@@ -429,7 +447,7 @@ export function useGoogleDrive(database = defaultDb) {
   }
 
   const connect = async () => {
-    if (isConnecting.value) return
+    if (isConnecting.value || isSyncing.value) return
     isConnecting.value = true
     statusMessage.value = ''
     try {
@@ -467,6 +485,7 @@ export function useGoogleDrive(database = defaultDb) {
   }
 
   const disconnect = () => {
+    authEpoch += 1
     clearAutoBackupTimer()
     const tokenToRevoke = accessToken.value
     try {
@@ -482,7 +501,9 @@ export function useGoogleDrive(database = defaultDb) {
     duplicateFileCount.value = 0
     revisions.value = []
     userProfile.value = null
+    lastBackupTime.value = null
     safeRemoveItem('cataty_gdrive_user')
+    safeRemoveItem('cataty_gdrive_last_backup')
     statusMessage.value = 'Koneksi Google Drive diputus.'
   }
 
@@ -506,7 +527,7 @@ export function useGoogleDrive(database = defaultDb) {
   }
 
   const backupNow = async ({ interactive = true, force = false } = {}) => {
-    if (isSyncing.value) return false
+    if (isSyncing.value || isConnecting.value) return false
     clearAutoBackupTimer()
     if (!isOnline.value) {
       markPending(true)
@@ -552,7 +573,7 @@ export function useGoogleDrive(database = defaultDb) {
   }
 
   const restoreFromDrive = async (onRestored) => {
-    if (isSyncing.value) return false
+    if (isSyncing.value || isConnecting.value) return false
     clearAutoBackupTimer()
     isRestoring.value = true
     try {
@@ -577,6 +598,7 @@ export function useGoogleDrive(database = defaultDb) {
         mutationEpoch += 1
         setRemoteMtime(existingFile.modifiedTime || '')
         remoteConflictFile.value = null
+        revisions.value = []
         markPending(false)
         if (typeof onRestored === 'function') {
           await onRestored()
@@ -590,6 +612,7 @@ export function useGoogleDrive(database = defaultDb) {
   }
 
   const listBackupRevisions = async () => {
+    if (isSyncing.value || isConnecting.value) return revisions.value
     isLoadingRevisions.value = true
     try {
       return await runWithTokenRetry(true, async (token) => {
@@ -670,7 +693,7 @@ export function useGoogleDrive(database = defaultDb) {
   }
 
   const syncNow = async () => {
-    if (isSyncing.value) return { status: 'busy' }
+    if (isSyncing.value || isConnecting.value) return { status: 'busy' }
     clearAutoBackupTimer()
     if (!isOnline.value) {
       markPending(true)

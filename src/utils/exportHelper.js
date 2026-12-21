@@ -309,7 +309,7 @@ const escapeCsvCell = (val) => {
     return String(val)
   }
   let str = String(val ?? '')
-  if (/^[=+\-@\t\r]/.test(str)) {
+  if (/^[\t\r]|^[\s\u00A0]*[=+\-@]/.test(str)) {
     str = `'${str}`
   }
   if (/[",\n\r]/.test(str)) {

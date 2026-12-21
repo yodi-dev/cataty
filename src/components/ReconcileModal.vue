@@ -33,16 +33,17 @@ const errorMsg = ref('')
 const delta = computed(() => actualBalance.value - props.systemBalance)
 
 watch(
-  () => props.open,
-  (isOpen) => {
+  () => [props.open, props.account?.id],
+  ([isOpen]) => {
     if (isOpen) {
       saveSeq += 1
       isSaving.value = false
-      actualBalance.value = Math.max(0, props.systemBalance)
+      actualBalance.value = props.systemBalance
       reason.value = 'Cocokkan saldo aktual'
       errorMsg.value = ''
     }
-  }
+  },
+  { immediate: true }
 )
 
 const handleSubmit = () => {
@@ -80,7 +81,7 @@ const handleSubmit = () => {
       aria-label="Cocokkan Saldo Akun"
       @click.self="requestClose"
     >
-      <div class="modal-panel w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden">
+      <div class="modal-panel w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-2xl shadow-xl">
       <div class="px-5 py-4 border-b border-sky-100 flex items-center justify-between bg-sky-50/60">
         <div class="flex items-center gap-2">
           <Scale class="w-4 h-4 text-sky-700" aria-hidden="true" />
@@ -97,7 +98,7 @@ const handleSubmit = () => {
         </button>
       </div>
 
-      <form class="p-5 space-y-4" @submit.prevent="handleSubmit">
+      <form class="p-5 safe-bottom-sheet space-y-4" @submit.prevent="handleSubmit">
         <div class="p-3 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-between">
           <div>
             <p class="text-xs font-semibold text-sky-900">{{ account.name }}</p>
@@ -116,7 +117,7 @@ const handleSubmit = () => {
           <label for="reconcile-actual" class="block text-xs font-semibold text-slate-700">
             Saldo Aktual (Sesuai Rekening / Dompet)
           </label>
-          <CurrencyInput id="reconcile-actual" v-model="actualBalance" allow-zero />
+          <CurrencyInput id="reconcile-actual" v-model="actualBalance" allow-zero allow-negative />
         </div>
 
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">

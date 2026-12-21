@@ -192,7 +192,7 @@
         <article class="card">
           <h1>Kebijakan Privasi Cataty</h1>
           <p class="meta">
-            Terakhir diperbarui: 9 Desember 2026 &bull; Berlaku untuk
+            Terakhir diperbarui: 21 Desember 2026 &bull; Berlaku untuk
             <strong>cataty.awanbeo.my.id</strong> dan <strong>cataty.pages.dev</strong>
           </p>
 
@@ -206,8 +206,9 @@
           <h2>1. Penyimpanan Data Lokal (Offline-First)</h2>
           <p>
             Seluruh catatan keuangan Anda—termasuk daftar akun, transaksi pemasukan/pengeluaran,
-            transfer, kategori, merchant, anggaran, utang, piutang, dan jadwal berulang—disimpan
-            <strong>secara lokal di browser perangkat Anda</strong> menggunakan IndexedDB.
+            transfer, kategori, merchant, rekonsiliasi saldo, anggaran, utang, piutang, dan jadwal
+            berulang—disimpan <strong>secara lokal di browser perangkat Anda</strong> menggunakan
+            IndexedDB.
           </p>
           <ul>
             <li>
@@ -215,8 +216,16 @@
               menganalisis, atau menyimpan data keuangan Anda.
             </li>
             <li>
-              Preferensi antarmuka ringan (seperti status penyembunyian saldo aset dan pengaturan
-              cadangan otomatis) disimpan di <code>localStorage</code> browser Anda.
+              Data ringan di <code>localStorage</code> browser hanya mencakup preferensi tampilan
+              (<code>cataty_hide_asset_metrics</code>, <code>cataty_auto_backup</code>) dan metadata
+              sinkronisasi cadangan (<code>cataty_gdrive_user</code> berisi alamat email,
+              <code>cataty_gdrive_last_backup</code>, <code>cataty_gdrive_remote_mtime</code>, serta
+              <code>cataty_pending_backup</code>).
+            </li>
+            <li>
+              Skrip Google Identity Services (<code>accounts.google.com/gsi/client</code>) dimuat
+              secara asinkron oleh browser agar fitur koneksi Google Drive siap dipakai saat Anda
+              memilih menghubungkannya, tanpa mengirimkan data keuangan Anda.
             </li>
           </ul>
 
@@ -228,10 +237,8 @@
           </p>
           <ul>
             <li>
-              <code>https://www.googleapis.com/auth/userinfo.email</code> dan
-              <code>https://www.googleapis.com/auth/userinfo.profile</code>: digunakan hanya untuk
-              menampilkan nama, alamat email, dan foto profil akun Google yang sedang terhubung di
-              halaman Pencadangan.
+              <code>https://www.googleapis.com/auth/userinfo.email</code>: digunakan hanya untuk
+              menampilkan alamat email akun Google yang sedang terhubung di halaman Pencadangan.
             </li>
             <li>
               <code>https://www.googleapis.com/auth/drive.file</code>: digunakan hanya untuk
@@ -242,7 +249,8 @@
             </li>
           </ul>
           <p>
-            Token akses Google disimpan sementara di browser Anda untuk menjalankan sinkronisasi
+            Token akses Google hanya disimpan <strong>sementara di memori tab browser</strong>
+            (tidak disimpan permanen ke <code>localStorage</code>) untuk menjalankan sinkronisasi
             langsung antara browser Anda dan Google Drive API tanpa melalui server perantara pihak
             ketiga.
           </p>

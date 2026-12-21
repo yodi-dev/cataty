@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
-const siteUrl = (process.env.VITE_SITE_URL || process.env.CF_PAGES_URL || 'https://cataty.pages.dev').replace(/\/$/, '')
+const siteUrl = (process.env.VITE_SITE_URL || 'https://cataty.awanbeo.my.id').replace(/\/$/, '')
 
 const ogUrlPlugin = () => ({
   name: 'cataty-og-url',
