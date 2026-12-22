@@ -1,14 +1,16 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { Plus, Pencil, Trash2 } from '@lucide/vue'
+import { Plus, Pencil, Trash2, X } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
-import { formatRupiah } from '../utils/format.js'
+import { formatRupiah, formatBulanTahun } from '../utils/format.js'
 import { useClock } from '../composables/useClock.js'
+import { useModalBehavior } from '../composables/useModalBehavior.js'
 
 const props = defineProps({
   budgets: { type: Array, default: () => [] },
   categories: { type: Array, default: () => [] },
-  expenseBreakdown: { type: Array, default: () => [] }
+  expenseBreakdown: { type: Array, default: () => [] },
+  showFloatingFab: { type: Boolean, default: true }
 })
 
 const emit = defineEmits(['upsert', 'delete'])
@@ -18,8 +20,17 @@ const showForm = ref(false)
 const categoryId = ref('')
 const limitAmount = ref(0)
 const errorMsg = ref('')
-
 const editingBudgetCatId = ref(null)
+
+const closeForm = () => {
+  showForm.value = false
+  editingBudgetCatId.value = null
+}
+
+useModalBehavior(
+  () => showForm.value,
+  closeForm
+)
 
 const expenseCategories = computed(() =>
   props.categories.filter(
@@ -102,102 +113,50 @@ const handleSave = () => {
       limit_amount: limitAmount.value
     },
     onDone: () => {
-      editingBudgetCatId.value = null
-      showForm.value = false
+      closeForm()
     },
     onError: (err) => {
       errorMsg.value = err?.message || 'Gagal menyimpan anggaran.'
     }
   })
 }
+
+defineExpose({ openForm })
 </script>
 
 <template>
   <div class="space-y-4">
-    <div class="flex items-center justify-between">
-      <div>
-        <h2 class="text-base font-bold text-slate-900">Anggaran Bulan {{ currentMonthKey }}</h2>
-        <p class="text-xs text-slate-600">Pantau batas pengeluaran per kategori (termasuk subkategori)</p>
-      </div>
-      <button
-        type="button"
-        class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5"
-        @click="openForm"
-      >
-        <Plus class="w-4 h-4" aria-hidden="true" />
-        <span>Atur Budget</span>
-      </button>
+    <!-- Header Info Murni (tanpa tombol kontrol di atas) -->
+    <div>
+      <h2 class="text-base font-bold text-[#0B2545]">Anggaran {{ formatBulanTahun(currentMonthKey) }}</h2>
+      <p class="text-xs text-[#4B647D]">Pantau batas pengeluaran per kategori (termasuk subkategori)</p>
     </div>
-
-    <form
-      v-if="showForm"
-      class="bg-white border border-sky-200 rounded-2xl p-4 space-y-3"
-      @submit.prevent="handleSave"
-    >
-      <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-rose-50 text-xs text-rose-700">
-        {{ errorMsg }}
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div class="space-y-1">
-          <label for="budget-cat" class="text-xs font-semibold text-slate-700">Kategori Pengeluaran</label>
-          <select
-            id="budget-cat"
-            v-model="categoryId"
-            required
-            class="w-full min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm"
-          >
-            <option v-for="cat in expenseCategories" :key="cat.id" :value="cat.id">
-              {{ cat.name }}{{ !cat.is_active ? ' (Diarsipkan)' : '' }}
-            </option>
-          </select>
-        </div>
-        <div class="space-y-1">
-          <label for="budget-limit" class="text-xs font-semibold text-slate-700">Batas Anggaran</label>
-          <CurrencyInput id="budget-limit" v-model="limitAmount" required />
-        </div>
-      </div>
-      <div class="flex justify-end gap-2">
-        <button
-          type="button"
-          class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
-          @click="showForm = false"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold"
-        >
-          Simpan
-        </button>
-      </div>
-    </form>
 
     <div
       v-if="currentBudgets.length === 0"
-      class="bg-white border border-sky-100 rounded-2xl p-6 text-center text-xs text-slate-600"
+      class="card-elevated rounded-2xl p-8 text-center text-xs text-[#4B647D]"
     >
-      Belum ada anggaran diatur untuk bulan ini.
+      Belum ada anggaran diatur untuk bulan ini. Tekan tombol + di kanan bawah untuk menambahkan.
     </div>
 
     <div v-else class="space-y-2.5">
       <article
         v-for="b in currentBudgets"
         :key="b.id"
-        class="bg-white border border-sky-100 rounded-2xl p-4 space-y-2.5"
+        class="card-elevated rounded-2xl p-4 space-y-2.5"
       >
         <div class="flex items-start justify-between gap-2 text-xs">
           <div class="min-w-0 space-y-0.5">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <h3 class="font-bold text-slate-900 break-words">{{ b.categoryName }}</h3>
+              <h3 class="font-bold text-[#0B2545] break-words">{{ b.categoryName }}</h3>
               <span
                 class="px-2 py-0.5 rounded-full text-[10px] font-semibold"
                 :class="
                   b.isOver
-                    ? 'bg-rose-50 text-rose-700'
+                    ? 'bg-[#FCEBEF] text-[#C41E3A]'
                     : b.isWarning
-                      ? 'bg-amber-50 text-amber-800'
-                      : 'bg-sky-50 text-sky-800'
+                      ? 'bg-[#FEF6E4] text-[#945D00]'
+                      : 'bg-[#E8F3FC] text-[#0E5A9C]'
                 "
               >
                 {{ b.statusLabel }} &bull; {{ b.rawPct }}%
@@ -205,7 +164,7 @@ const handleSave = () => {
             </div>
             <span
               class="block font-semibold tabular-nums"
-              :class="b.isOver ? 'text-rose-700' : b.isWarning ? 'text-amber-800' : 'text-sky-800'"
+              :class="b.isOver ? 'text-[#C41E3A]' : b.isWarning ? 'text-[#945D00]' : 'text-[#0A4D7A]'"
             >
               {{ formatRupiah(b.spent) }} / {{ formatRupiah(b.limit_amount) }}
             </span>
@@ -213,7 +172,7 @@ const handleSave = () => {
           <div class="flex items-center gap-1 shrink-0">
             <button
               type="button"
-              class="min-h-11 min-w-11 rounded-xl text-slate-600 hover:bg-sky-50 flex items-center justify-center"
+              class="min-h-10 min-w-10 rounded-xl text-[#4B647D] hover:bg-[#E8F3FC] flex items-center justify-center"
               :aria-label="`Edit anggaran ${b.categoryName}`"
               @click="openEdit(b)"
             >
@@ -221,7 +180,7 @@ const handleSave = () => {
             </button>
             <button
               type="button"
-              class="min-h-11 min-w-11 rounded-xl text-slate-600 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
+              class="min-h-10 min-w-10 rounded-xl text-[#4B647D] hover:bg-[#FCEBEF] hover:text-[#C41E3A] flex items-center justify-center"
               :aria-label="`Hapus anggaran ${b.categoryName}`"
               @click="emit('delete', b.id)"
             >
@@ -235,15 +194,98 @@ const handleSave = () => {
           :aria-valuenow="b.rawPct"
           aria-valuemin="0"
           aria-valuemax="100"
-          class="w-full h-2.5 rounded-full bg-sky-50 overflow-hidden"
+          class="w-full h-2.5 rounded-full bg-[#E6F0F8] overflow-hidden"
         >
           <div
             class="h-full rounded-full transition-all"
-            :class="b.isOver ? 'bg-rose-600' : b.isWarning ? 'bg-amber-500' : 'bg-sky-600'"
+            :class="b.isOver ? 'bg-[#C41E3A]' : b.isWarning ? 'bg-[#F5B82E]' : 'bg-[#2B8CE8]'"
             :style="{ width: `${b.pct}%` }"
           />
         </div>
       </article>
     </div>
+
+    <!-- Floating FAB (+) kanan bawah saat dibuka mandiri di Lainnya -> Anggaran -->
+    <div
+      v-if="showFloatingFab"
+      class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 pointer-events-none"
+    >
+      <div class="max-w-3xl mx-auto px-4 flex justify-end">
+        <button
+          type="button"
+          class="pointer-events-auto w-14 h-14 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+          aria-label="Atur anggaran baru"
+          @click="openForm"
+        >
+          <Plus class="w-6 h-6" :stroke-width="2.5" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet Atur / Edit Anggaran -->
+    <Transition name="sheet-modal">
+      <div
+        v-if="showForm"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B2545]/45 backdrop-blur-xs"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Atur anggaran"
+        @click.self="closeForm"
+      >
+        <div class="modal-panel w-full sm:max-w-md max-h-[85dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
+          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-[#F2F7FB] border-b border-[#E6F0F8]">
+            <h3 class="text-base font-bold text-[#0B2545]">
+              {{ editingBudgetCatId ? 'Edit Anggaran' : 'Atur Anggaran' }}
+            </h3>
+            <button
+              type="button"
+              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-[#4B647D] hover:bg-[#E6F0F8]"
+              aria-label="Tutup form anggaran"
+              @click="closeForm"
+            >
+              <X class="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <form class="flex-1 min-h-0 overflow-y-auto p-4 safe-bottom-sheet space-y-3.5" @submit.prevent="handleSave">
+            <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-[#FCEBEF] text-xs text-[#C41E3A]">
+              {{ errorMsg }}
+            </div>
+            <div class="space-y-1">
+              <label for="budget-cat" class="text-xs font-semibold text-[#4B647D]">Kategori Pengeluaran</label>
+              <select
+                id="budget-cat"
+                v-model="categoryId"
+                required
+                class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+              >
+                <option v-for="cat in expenseCategories" :key="cat.id" :value="cat.id">
+                  {{ cat.name }}{{ !cat.is_active ? ' (Diarsipkan)' : '' }}
+                </option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label for="budget-limit" class="text-xs font-semibold text-[#4B647D]">Batas Anggaran</label>
+              <CurrencyInput id="budget-limit" v-model="limitAmount" required />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                class="min-h-11 px-4 rounded-xl bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
+                @click="closeForm"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                class="min-h-11 px-5 rounded-xl bg-[#0A4D7A] text-white text-xs font-semibold hover:bg-[#083D61]"
+              >
+                Simpan
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>

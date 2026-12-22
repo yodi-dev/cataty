@@ -13,6 +13,7 @@ import TransactionFormModal from '../components/TransactionFormModal.vue'
 import BackupSettingsView from '../components/BackupSettingsView.vue'
 import RecurringView from '../components/RecurringView.vue'
 import BudgetsView from '../components/BudgetsView.vue'
+import ReportsView from '../components/ReportsView.vue'
 import CurrencyInput from '../components/CurrencyInput.vue'
 import { formatTanggalSingkat, getJakartaDateInput } from '../utils/format.js'
 
@@ -758,6 +759,64 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     fireSwipe(120, 300, 260, 302)
     await flushPromises()
     expect(wrapper.text()).toContain('Saldo Tersedia')
+    wrapper.unmount()
+  })
+
+  it('v1.4.0: ReportsView menampilkan 3 tab (Ringkasan/Bulanan/Anggaran), Donut SVG, floating period slider, Bottom Sheet kategori, dan Rekap Saldo Bulanan', async () => {
+    const monthKey = getJakartaDateInput().slice(0, 7)
+    const accounts = [{ id: 'a1', name: 'BCA', opening_balance: 1000000, is_active: true }]
+    const categories = [{ id: 'c1', name: 'Makan & Minum', type: 'expense', color: '#C41E3A', is_active: true }]
+    const transactions = [
+      { id: 't1', type: 'income', title: 'Gaji', account_id: 'a1', total_amount: 2000000, transaction_date: `${monthKey}-05T09:00`, deleted_at: null },
+      { id: 't2', type: 'expense', title: 'Makan Siang', account_id: 'a1', total_amount: 50000, transaction_date: `${monthKey}-10T12:00`, deleted_at: null },
+      { id: 't3', type: 'adjustment', title: 'Koreksi Bank', account_id: 'a1', total_amount: -10000, transaction_date: `${monthKey}-12T15:00`, deleted_at: null }
+    ]
+    const transactionItems = [
+      { id: 'i1', transaction_id: 't2', description: 'Nasi Padang', category_id: 'c1', amount: 50000 }
+    ]
+
+    const wrapper = mount(ReportsView, {
+      props: {
+        accounts,
+        accountBalances: new Map([['a1', 2940000]]),
+        categories,
+        transactions,
+        transactionItems
+      }
+    })
+
+    // 3 tab floating di bawah
+    const tabLabels = wrapper.findAll('[role="tab"]').map((b) => b.text().trim())
+    expect(tabLabels).toEqual(['Ringkasan', 'Bulanan', 'Anggaran'])
+    // Donut SVG & floating period slider di bawah (tanpa toggle pil terpisah)
+    expect(wrapper.find('svg[role="img"]').exists()).toBe(true)
+    expect(wrapper.find('div[aria-label="Navigasi periode laporan"]').exists()).toBe(true)
+    expect(wrapper.find('div[aria-label="Filter tipe kategori"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Ketuk grafik untuk ganti ke')
+
+    // Ketuk seluruh area Donut Chart untuk berganti Keluar -> Masuk -> Keluar
+    await wrapper.find('button[aria-label="Ganti grafik ke pemasukan"]').trigger('click')
+    expect(wrapper.text()).toContain('Rincian Pemasukan')
+    await wrapper.find('button[aria-label="Ganti grafik ke pengeluaran"]').trigger('click')
+    expect(wrapper.text()).toContain('Rincian Pengeluaran')
+
+    // Tap baris kategori -> buka Bottom Sheet setengah layar tanpa emit select-category
+    await wrapper.findAll('section button').find((b) => b.text().includes('Makan & Minum')).trigger('click')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Makan Siang')
+    expect(wrapper.emitted('select-category')).toBeUndefined()
+    await wrapper.find('button[aria-label="Tutup rincian kategori"]').trigger('click')
+
+    // Pindah ke tab Bulanan -> cek Rekap Arus Saldo Bulanan lengkap
+    await wrapper.findAll('[role="tab"]').find((b) => b.text().trim() === 'Bulanan').trigger('click')
+    expect(wrapper.text()).toContain('Saldo Awal')
+    expect(wrapper.text()).toContain('Penyesuaian Saldo')
+    expect(wrapper.text()).toContain('Saldo Akhir')
+
+    // Pindah ke tab Anggaran -> FAB (+) muncul di samping 3 tab floating & membuka Bottom Sheet Atur Anggaran
+    await wrapper.findAll('[role="tab"]').find((b) => b.text().trim() === 'Anggaran').trigger('click')
+    await wrapper.find('button[aria-label="Atur anggaran baru"]').trigger('click')
+    expect(wrapper.find('[role="dialog"][aria-label="Atur anggaran"]').exists()).toBe(true)
     wrapper.unmount()
   })
 })

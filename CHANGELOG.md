@@ -9,6 +9,16 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.4.0] - 2026-12-22
+
+### Added
+- **Donut Chart SVG Ringan & Rekap Arus Saldo Bulanan (`Laporan`):**
+  - Menambahkan `computeMonthlyBalanceStatement()` di [ledgerEngine.js](file:///d:/web/cataty/src/utils/ledgerEngine.js) untuk menghitung **`Saldo Awal`**, **`Pemasukan`**, **`Pengeluaran`**, **`Selisih`**, **`Penyesuaian Saldo`** (reconcile/transfer ke akun arsip), dan **`Saldo Akhir`** secara kronologis akurat.
+  - Merombak [ReportsView.vue](file:///d:/web/cataty/src/components/ReportsView.vue) dengan prinsip **info di atas, semua kontrol floating di bawah**: 3 tab floating (**`Ringkasan | Bulanan | Anggaran`**), **Slider Periode `< Des 2026 >` lebar penuh** di atas tab (plus popover `Bulan Ini`, `Tahun Ini`, `Kustom`), **Donut Chart SVG murni** (zero library, **tap tengah donut** *atau* pill **`Keluar | Masuk`** tepat di bawah donut untuk mengganti tipe!), serta **Bottom Sheet Rincian Kategori** setengah layar (scrollable & lazy load `+15`).
+  - Memindahkan tombol tambah di [BudgetsView.vue](file:///d:/web/cataty/src/components/BudgetsView.vue) menjadi **FAB `+`** floating di samping 3 tab `Laporan` (atau pojok kanan bawah saat dibuka dari `Lainnya`) dengan form **`Atur Anggaran`** di dalam Bottom Sheet.
+  - Menyeragamkan bahasa (`Kustom`, `Rincian Pengeluaran/Pemasukan`, `Anggaran`) dan tampilan `card-elevated` sesuai Brand Kit `Cataty by Awanbeo`.
+  - Menambahkan unit test `computeMonthlyBalanceStatement` di [ledgerEngine.test.js](file:///d:/web/cataty/src/__tests__/ledgerEngine.test.js) dan `ReportsView` di [app.test.js](file:///d:/web/cataty/src/__tests__/app.test.js).
+
 ## [1.3.10] - 2026-12-22
 
 ### Fixed

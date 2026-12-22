@@ -436,3 +436,91 @@ export function sortAccountsByUsage(accounts = [], transactions = []) {
     return String(a.name).localeCompare(String(b.name), 'id')
   })
 }
+
+/**
+ * Menghitung laporan arus saldo bulanan (Saldo Awal, Pemasukan, Pengeluaran,
+ * Selisih, Penyesuaian Saldo/Reconcile, dan Saldo Akhir) untuk seluruh akun aktif.
+ * Urutan hasil: bulan terbaru paling atas.
+ */
+export function computeMonthlyBalanceStatement({
+  accounts = [],
+  transactions = [],
+  endMonthKey = null,
+  months = 12
+}) {
+  const activeAccounts = accounts.filter((a) => a.is_active)
+  const activeIds = new Set(activeAccounts.map((a) => a.id))
+  const totalOpening = activeAccounts.reduce(
+    (sum, a) => sum + (Number(a.opening_balance) || 0),
+    0
+  )
+
+  const resolvedEnd = endMonthKey || getJakartaDateInput().slice(0, 7)
+  const monthlyDeltas = new Map()
+  let earliestMonth = resolvedEnd
+
+  for (const tx of transactions) {
+    if (tx?.deleted_at) continue
+    const mKey = String(tx.transaction_date || '').slice(0, 7)
+    if (!/^\d{4}-\d{2}$/.test(mKey)) continue
+    if (mKey > resolvedEnd) continue
+    if (mKey < earliestMonth) earliestMonth = mKey
+
+    if (!monthlyDeltas.has(mKey)) {
+      monthlyDeltas.set(mKey, { income: 0, expense: 0, correction: 0 })
+    }
+    const bucket = monthlyDeltas.get(mKey)
+    const amount = Number(tx.total_amount) || 0
+
+    if (tx.type === 'income' && activeIds.has(tx.account_id)) {
+      bucket.income += amount
+    } else if (tx.type === 'expense' && activeIds.has(tx.account_id)) {
+      bucket.expense += amount
+    } else if (tx.type === 'adjustment' && activeIds.has(tx.account_id)) {
+      bucket.correction += amount
+    } else if (tx.type === 'transfer') {
+      const fromActive = activeIds.has(tx.from_account_id)
+      const toActive = activeIds.has(tx.to_account_id)
+      if (fromActive && !toActive) bucket.correction -= amount
+      else if (!fromActive && toActive) bucket.correction += amount
+    }
+  }
+
+  // Bangun daftar bulan kronologis dari earliestMonth sampai resolvedEnd
+  const allMonths = []
+  let [curY, curM] = earliestMonth.split('-').map(Number)
+  const [endY, endM] = resolvedEnd.split('-').map(Number)
+  let safety = 0
+  while ((curY < endY || (curY === endY && curM <= endM)) && safety < 240) {
+    allMonths.push(`${curY}-${String(curM).padStart(2, '0')}`)
+    curM += 1
+    if (curM > 12) {
+      curM = 1
+      curY += 1
+    }
+    safety += 1
+  }
+
+  let runningBalance = totalOpening
+  const statements = []
+  for (const mKey of allMonths) {
+    const d = monthlyDeltas.get(mKey) || { income: 0, expense: 0, correction: 0 }
+    const startBalance = runningBalance
+    const netCashFlow = d.income - d.expense
+    const endBalance = startBalance + netCashFlow + d.correction
+    runningBalance = endBalance
+
+    statements.push({
+      monthKey: mKey,
+      startBalance,
+      income: d.income,
+      expense: d.expense,
+      netCashFlow,
+      correction: d.correction,
+      endBalance
+    })
+  }
+
+  const trimmed = months > 0 ? statements.slice(-months) : statements
+  return trimmed.reverse()
+}

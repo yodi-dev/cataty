@@ -6,7 +6,8 @@ import {
   computeSummaryMetrics,
   computeCategoryBreakdown,
   getAutoFillSuggestions,
-  computeMonthlyTrend
+  computeMonthlyTrend,
+  computeMonthlyBalanceStatement
 } from '../utils/ledgerEngine.js'
 import { getMonthEndDate, formatBulanSingkat } from '../utils/format.js'
 
@@ -291,5 +292,45 @@ describe('Ledger Engine & Financial Invariants', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('v1.4.0: computeMonthlyBalanceStatement menghitung Saldo Awal, Masuk, Keluar, Selisih, Penyesuaian, dan Saldo Akhir secara akurat', () => {
+    const accounts = [
+      { id: 'a1', name: 'BCA', opening_balance: 1000000, is_active: true },
+      { id: 'a2', name: 'Arsip', opening_balance: 999999, is_active: false }
+    ]
+    const transactions = [
+      { id: 't1', type: 'income', account_id: 'a1', total_amount: 500000, transaction_date: '2026-11-10T09:00', deleted_at: null },
+      { id: 't2', type: 'expense', account_id: 'a1', total_amount: 200000, transaction_date: '2026-11-20T12:00', deleted_at: null },
+      { id: 't3', type: 'adjustment', account_id: 'a1', total_amount: -50000, transaction_date: '2026-12-05T15:00', deleted_at: null },
+      { id: 't4', type: 'expense', account_id: 'a1', total_amount: 100000, transaction_date: '2026-12-10T18:00', deleted_at: null }
+    ]
+
+    const stmts = computeMonthlyBalanceStatement({
+      accounts,
+      transactions,
+      endMonthKey: '2026-12',
+      months: 12
+    })
+
+    expect(stmts.map((s) => s.monthKey)).toEqual(['2026-12', '2026-11'])
+    expect(stmts[1]).toMatchObject({
+      monthKey: '2026-11',
+      startBalance: 1000000,
+      income: 500000,
+      expense: 200000,
+      netCashFlow: 300000,
+      correction: 0,
+      endBalance: 1300000
+    })
+    expect(stmts[0]).toMatchObject({
+      monthKey: '2026-12',
+      startBalance: 1300000,
+      income: 0,
+      expense: 100000,
+      netCashFlow: -100000,
+      correction: -50000,
+      endBalance: 1150000
+    })
   })
 })
