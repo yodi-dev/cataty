@@ -6,13 +6,30 @@ const needRefresh = ref(false)
 const isCheckingUpdate = ref(false)
 const isApplyingUpdate = ref(false)
 
-let updateSWFn = null
 let swRegistration = null
 let initialized = false
 let lastAutoCheckAt = 0
 
+const forceFreshNavigate = () => {
+  if (typeof window === 'undefined') return
+  const nextUrl = `${window.location.pathname}?_r=${Date.now()}`
+  window.location.replace(nextUrl)
+}
+
 export function usePwaUpdate() {
   const initPwaUpdate = async () => {
+    if (typeof window !== 'undefined' && window.location.search.includes('_r=')) {
+      try {
+        const params = new URLSearchParams(window.location.search)
+        params.delete('_r')
+        const cleanSearch = params.toString()
+        const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${window.location.hash}`
+        window.history.replaceState(null, '', cleanUrl)
+      } catch {
+        // Abaikan jika replaceState tidak tersedia
+      }
+    }
+
     if (initialized || typeof window === 'undefined' || !('serviceWorker' in navigator)) {
       return
     }
@@ -23,7 +40,7 @@ export function usePwaUpdate() {
 
     try {
       const { registerSW } = await import('virtual:pwa-register')
-      updateSWFn = registerSW({
+      registerSW({
         immediate: true,
         onNeedRefresh() {
           needRefresh.value = true
@@ -31,6 +48,10 @@ export function usePwaUpdate() {
         onRegisteredSW(_swUrl, registration) {
           swRegistration = registration || null
           if (!registration) return
+
+          if (registration.waiting) {
+            needRefresh.value = true
+          }
 
           document.addEventListener('visibilitychange', () => {
             if (document.visibilityState !== 'visible') return
@@ -68,7 +89,6 @@ export function usePwaUpdate() {
     try {
       lastAutoCheckAt = Date.now()
       await swRegistration.update()
-      // Beri waktu singkat bagi SW baru masuk status waiting/installing
       await new Promise((resolve) => setTimeout(resolve, 600))
       if (needRefresh.value || swRegistration.waiting) {
         needRefresh.value = true
@@ -83,16 +103,37 @@ export function usePwaUpdate() {
   }
 
   const applyUpdate = async () => {
-    if (isApplyingUpdate.value) return
+    if (isApplyingUpdate.value || typeof window === 'undefined') return
     isApplyingUpdate.value = true
     try {
-      if (typeof updateSWFn === 'function') {
-        await updateSWFn(true)
-      } else if (typeof window !== 'undefined') {
-        window.location.reload()
+      if (!('serviceWorker' in navigator)) {
+        forceFreshNavigate()
+        return
       }
+
+      const reg = swRegistration || (await navigator.serviceWorker.getRegistration())
+      const waiting = reg?.waiting
+      if (!waiting) {
+        forceFreshNavigate()
+        return
+      }
+
+      // Gunakan cache-busting navigate setelah controllerchange agar iOS Safari PWA
+      // tidak memuat index.html lama yang mereferensikan file CSS ber-hash lama.
+      let navigated = false
+      const doNavigate = () => {
+        if (navigated) return
+        navigated = true
+        forceFreshNavigate()
+      }
+
+      navigator.serviceWorker.addEventListener('controllerchange', doNavigate, { once: true })
+      waiting.postMessage({ type: 'SKIP_WAITING' })
+
+      // Fallback pengaman bila controllerchange tidak terpanggil cepat di iOS WebKit
+      setTimeout(doNavigate, 1500)
     } catch {
-      isApplyingUpdate.value = false
+      forceFreshNavigate()
     }
   }
 

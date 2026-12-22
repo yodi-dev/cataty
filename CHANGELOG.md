@@ -9,6 +9,13 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.3.10] - 2026-12-22
+
+### Fixed
+- **CSS Hilang Setelah Update In-App di PWA Lama (iOS Safari):**
+  - Menambahkan header `Cache-Control` eksplisit di [public/_headers](file:///d:/web/cataty/public/_headers) (`no-cache, no-store, must-revalidate` untuk `/index.html` dan `/sw.js`, serta `immutable` 1 tahun untuk `/assets/*`).
+  - Memperbarui `applyUpdate()` di [usePwaUpdate.js](file:///d:/web/cataty/src/composables/usePwaUpdate.js) agar menunggu `controllerchange` lalu memuat ulang dengan cache-busting query (`?_r=...`) yang langsung dibersihkan otomatis saat boot — mencegah iOS WebKit menyajikan `index.html` lama yang mereferensikan hash CSS lama setelah cache lama dibersihkan Service Worker.
+
 ## [1.3.9] - 2026-12-22
 
 ### Added
