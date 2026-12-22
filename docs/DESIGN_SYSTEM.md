@@ -133,13 +133,13 @@ body {
 
 ### 5.2 Unified Hero Card (Halaman Transaksi)
 - **Wadah Utama:** Gradien Navy (`160deg, #0C588B 0%, #0A4D7A 65%, #083D61 100%`), radius `16px–20px`, padding `16px`, shadow `--shadow-hero`.
-- **Baris Atas:** Label `AVAILABLE BALANCE` (`11px Medium #CBE2F4`, uppercase, tracking `+0.06em`) di kiri + tombol ikon mata (`44px × 44px`, ikon `#FFFFFF`) di kanan.
-- **Nominal Utama:** `Available Balance` (`2xl–3xl Bold #FFFFFF`, `tabular-nums`).
-- **Lipatan Ekspansi (`Total Aset` & `Net Worth` — Default Terlipat):** Ikon mata melipat/membuka panel `Total Aset` dan `Net Worth` secara bersih (tanpa teks sensor `Rp ••••••`) sehingga ruang layar utama tetap lega dan privat secara bawaan.
-- **Strip Putih 3 Kolom (Hari Terpilih):** Wadah `#FFFFFF`, radius `12px–14px`, grid `repeat(3, 1fr)` dengan divider vertikal `#D5E2EE`:
-  - `Masuk`: label `#4B647D`, nominal `#0B7A4B`.
-  - `Keluar`: label `#4B647D`, nominal `#C41E3A`.
-  - `Selisih`: label `#4B647D`, nominal `#0A4D7A` (nol/positif) atau `#C41E3A` (negatif).
+- **Baris Atas:** Label `SALDO TERSEDIA` (`11px Medium #CBE2F4`, uppercase, tracking `+0.06em`) di kiri + tombol ikon mata (`44px × 44px`, ikon `#FFFFFF`) di kanan.
+- **Nominal Utama:** `Saldo Tersedia` (`2xl–3xl Bold #FFFFFF`, `tabular-nums`).
+- **Lipatan Ekspansi (`Total Aset` & `Net Worth` — Default Terlipat):** Ikon mata melipat/membuka panel `Total Aset` dan `Net Worth` secara bersih (tanpa teks sensor `Rp ••••••`) dengan panel transparan gelap (`bg-black/15`) sehingga ruang layar utama tetap lega dan privat secara bawaan.
+- **Strip Transparan 3 Kolom (Hari Terpilih):** Wadah `bg-black/15` serasi dengan lipatan `Total Aset` & `Net Worth`, radius `12px–14px`, grid `repeat(3, 1fr)` dengan divider vertikal `white/15`:
+  - `Masuk`: label `#CBE2F4`, nominal `emerald-300` (kontras tinggi di atas Navy).
+  - `Keluar`: label `#CBE2F4`, nominal `rose-200`.
+  - `Selisih`: label `#CBE2F4`, nominal putih (nol/positif) atau `rose-200` (negatif).
 
 ### 5.3 Floating Dock (Date Slider + FAB `+`)
 - **Posisi:** Fixed di atas Bottom Nav (`bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))]`), memberi jarak napas yang jelas agar tampak melayang.

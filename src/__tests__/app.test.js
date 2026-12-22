@@ -30,7 +30,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     // Tag sinkronisasi tersembunyi saat aman / tidak perlu sinkronisasi
     expect(header.find('button[aria-label^="Status cadangan Google Drive"]').exists()).toBe(false)
 
-    expect(wrapper.text()).toContain('Available Balance')
+    expect(wrapper.text()).toContain('Saldo Tersedia')
     expect(wrapper.text()).toContain('Masuk')
     expect(wrapper.text()).toContain('Keluar')
     expect(wrapper.text()).toContain('Selisih')
@@ -69,7 +69,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
       expect(wrapper.text()).toContain('Net Worth')
 
       const heroCard = wrapper.find('section[aria-label="Ringkasan Saldo dan Arus Kas Harian"]')
-      expect(heroCard.find('p').text()).toBe('Available Balance')
+      expect(heroCard.find('p').text()).toBe('Saldo Tersedia')
       expect(heroCard.findAll('p')[1].text()).toContain('Rp')
 
       await toggleBtn.trigger('click')

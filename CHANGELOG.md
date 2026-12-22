@@ -9,6 +9,16 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.3.1] - 2026-12-22
+
+### Changed
+- **Penyempurnaan Layar Awal `Transaksi`:**
+  - Mengganti label `Available Balance` menjadi **`Saldo Tersedia`** (100% Bahasa Indonesia) serta menyelaraskan strip harian **`Masuk | Keluar | Selisih`** memakai panel transparan gelap (`bg-black/15`) dengan divider `white/15` dan kontras tinggi di atas Navy (`#CBE2F4`, `emerald-300`, `rose-200`, putih).
+  - Menambahkan *radial glow* halus **Accent Blue (`#2B8CE8`)** & **Coin Gold (`#F5B82E`)** di Hero Card, titik aksen emas di samping `SALDO TERSEDIA`, serta titik indikator **`Hari ini`** pada *Floating Date Slider*.
+  - Merampingkan kartu transaksi di [TransactionHistoryView.vue](file:///d:/web/cataty/src/components/TransactionHistoryView.vue) menjadi **1 baris kompak** di dalam `card-elevated` (ikon | judul + `Kategori · Akun` | nominal) dengan laci rincian & tombol **Edit/Hapus** saat kartu di-tap.
+  - Memperkaya *empty state* dengan ikon `NotebookPen` berlatar `#E8F3FC` dan lencana aksen **Coin Gold `#F5B82E`**.
+- **Utilitas Dev:** Menambahkan [src/utils/devSeed.js](file:///d:/web/cataty/src/utils/devSeed.js) dan tombol **`Muat Data Contoh (Dev)`** khusus mode `import.meta.env.DEV` (otomatis nonaktif & *tree-shaken* dari build produksi).
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

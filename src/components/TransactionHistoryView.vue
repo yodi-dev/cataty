@@ -10,7 +10,9 @@ import {
   ArrowLeftRight,
   SlidersHorizontal,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  NotebookPen,
+  Sparkles
 } from '@lucide/vue'
 import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
 import { useModalBehavior } from '../composables/useModalBehavior.js'
@@ -23,11 +25,12 @@ const props = defineProps({
   merchants: { type: Array, default: () => [] },
   presetFilter: { type: Object, default: null },
   showControls: { type: Boolean, default: true },
+  showDevSeedButton: { type: Boolean, default: false },
   emptyTitle: { type: String, default: 'Belum ada transaksi' },
   emptySubtitle: { type: String, default: '' }
 })
 
-const emit = defineEmits(['edit', 'delete', 'clear-preset'])
+const emit = defineEmits(['edit', 'delete', 'clear-preset', 'seed-dev'])
 
 const searchQuery = ref('')
 const debouncedSearch = ref('')
@@ -175,6 +178,8 @@ const resetFilters = () => {
   emit('clear-preset')
 }
 
+const isEditableTx = (tx) => tx.type !== 'adjustment' && tx.source_type !== 'debt'
+
 const getCategorySummary = (tx) => {
   if (tx.type === 'transfer') {
     const fromName = accountsMap.value.get(tx.from_account_id)?.name || 'Asal'
@@ -312,36 +317,61 @@ const confirmDelete = () => {
     </div>
 
     <!-- Transaction List -->
-    <div v-if="visibleTransactions.length === 0" class="bg-white border border-sky-100 rounded-2xl py-10 px-6 text-center space-y-1.5">
-      <p class="text-sm font-semibold text-slate-900">{{ emptyTitle }}</p>
-      <p class="text-xs text-slate-600">
-        {{
-          emptySubtitle ||
-            (hasActiveFilters || searchQuery
-              ? 'Tidak ada transaksi yang cocok dengan filter.'
-              : 'Tekan tombol + di kanan bawah untuk mulai mencatat.')
-        }}
-      </p>
+    <div
+      v-if="visibleTransactions.length === 0"
+      class="card-elevated rounded-2xl py-12 px-6 text-center space-y-3"
+    >
+      <div class="relative mx-auto w-14 h-14 flex items-center justify-center" aria-hidden="true">
+        <div class="w-14 h-14 rounded-2xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center">
+          <NotebookPen class="w-7 h-7" :stroke-width="1.8" />
+        </div>
+        <span
+          class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#F5B82E] border-2 border-white flex items-center justify-center text-[#0B2545]"
+        >
+          <Sparkles class="w-2.5 h-2.5" :stroke-width="2.5" />
+        </span>
+      </div>
+      <div class="space-y-1">
+        <p class="text-sm font-bold text-[#0B2545]">{{ emptyTitle }}</p>
+        <p class="text-xs text-[#4B647D] max-w-[260px] mx-auto leading-relaxed">
+          {{
+            emptySubtitle ||
+              (hasActiveFilters || searchQuery
+                ? 'Tidak ada transaksi yang cocok dengan filter.'
+                : 'Tekan tombol + di kanan bawah untuk mulai mencatat.')
+          }}
+        </p>
+      </div>
+      <button
+        v-if="showDevSeedButton"
+        type="button"
+        class="mt-1 inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full bg-[#E6F0F8] hover:bg-[#D5E2EE] text-[11px] font-semibold text-[#0A4D7A] transition-colors"
+        @click="emit('seed-dev')"
+      >
+        <span>Muat Data Contoh (Dev)</span>
+      </button>
     </div>
 
-    <div v-else class="space-y-2.5">
-      <article
-        v-for="tx in visibleTransactions"
-        :key="tx.id"
-        class="bg-white border border-sky-100 rounded-2xl p-4 space-y-2.5"
-      >
-        <div class="flex items-start justify-between gap-2.5">
-          <div class="flex items-start gap-3 min-w-0 flex-1">
+    <div v-else class="card-elevated rounded-2xl divide-y divide-[#E6F0F8] overflow-hidden">
+      <article v-for="tx in visibleTransactions" :key="tx.id">
+        <div class="flex items-center gap-3 px-3.5 py-3">
+          <button
+            type="button"
+            class="flex items-center gap-3 min-w-0 flex-1 text-left focus-visible:outline-2 focus-visible:outline-[#2B8CE8] focus-visible:outline-offset-2 rounded-xl"
+            :aria-expanded="expandedTxIds.has(tx.id)"
+            :aria-label="`Rincian transaksi ${tx.title}`"
+            @click="toggleExpand(tx.id)"
+          >
             <div
               class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
               :class="
                 tx.type === 'income'
-                  ? 'bg-emerald-50 text-emerald-700'
+                  ? 'bg-[#E6F6EE] text-[#0B7A4B]'
                   : tx.type === 'expense'
-                    ? 'bg-rose-50 text-rose-700'
+                    ? 'bg-[#FCEBEF] text-[#C41E3A]'
                     : tx.type === 'transfer'
-                      ? 'bg-sky-50 text-sky-700'
-                      : 'bg-amber-50 text-amber-700'
+                      ? 'bg-[#E8F3FC] text-[#0E5A9C]'
+                      : 'bg-[#FEF6E4] text-[#945D00]'
               "
               aria-hidden="true"
             >
@@ -352,119 +382,127 @@ const confirmDelete = () => {
             </div>
 
             <div class="min-w-0 flex-1 space-y-0.5">
-              <h3 class="text-sm font-bold text-slate-900 leading-snug break-words">
+              <h3 class="text-sm font-semibold text-[#0B2545] leading-snug truncate">
                 {{ tx.title }}
               </h3>
-              <p class="text-[11px] text-slate-600 leading-relaxed">
-                {{ formatTanggalSingkat(tx.transaction_date) }} • {{ getCategorySummary(tx) }}
-                <template v-if="tx.merchant_id && merchantsMap.get(tx.merchant_id)">
-                  • {{ merchantsMap.get(tx.merchant_id).name }}
+              <p class="text-[11px] text-[#4B647D] truncate">
+                {{ getCategorySummary(tx) }}
+                <template v-if="tx.account_id && accountsMap.get(tx.account_id)">
+                  &middot; {{ accountsMap.get(tx.account_id).name }}
+                </template>
+                <template v-else-if="showControls">
+                  &middot; {{ formatTanggalSingkat(tx.transaction_date) }}
                 </template>
               </p>
             </div>
-          </div>
 
-          <button
-            v-if="canExpand(tx)"
-            type="button"
-            class="min-h-10 min-w-10 -mr-1 rounded-xl text-slate-500 hover:bg-sky-50 hover:text-sky-700 flex items-center justify-center shrink-0"
-            :aria-expanded="expandedTxIds.has(tx.id)"
-            :aria-label="`Rincian transaksi ${tx.title}`"
-            @click="toggleExpand(tx.id)"
-          >
-            <ChevronUp v-if="expandedTxIds.has(tx.id)" class="w-4 h-4" aria-hidden="true" />
-            <ChevronDown v-else class="w-4 h-4" aria-hidden="true" />
+            <div class="text-right shrink-0 space-y-0.5 pl-1">
+              <p
+                class="text-sm font-bold tabular-nums whitespace-nowrap"
+                :class="
+                  tx.type === 'income'
+                    ? 'text-[#0B7A4B]'
+                    : tx.type === 'expense'
+                      ? 'text-[#C41E3A]'
+                      : tx.type === 'transfer'
+                        ? 'text-[#0E5A9C]'
+                        : 'text-[#4B647D]'
+                "
+              >
+                {{
+                  tx.type === 'income'
+                    ? `+${formatRupiah(tx.total_amount)}`
+                    : tx.type === 'expense'
+                      ? `-${formatRupiah(tx.total_amount)}`
+                      : formatRupiah(tx.total_amount, { withSign: tx.type === 'adjustment' })
+                }}
+              </p>
+              <p
+                v-if="canExpand(tx) && tx.type !== 'transfer'"
+                class="text-[10px] font-medium text-[#56708A] inline-flex items-center gap-0.5 justify-end"
+              >
+                <span>Rincian</span>
+                <ChevronUp v-if="expandedTxIds.has(tx.id)" class="w-3 h-3" aria-hidden="true" />
+                <ChevronDown v-else class="w-3 h-3" aria-hidden="true" />
+              </p>
+            </div>
           </button>
         </div>
 
-        <!-- Expandable Multi-Item / Transfer / Note Detail -->
-        <div
-          v-if="expandedTxIds.has(tx.id)"
-          class="p-3 rounded-xl bg-sky-50/60 border border-sky-100 space-y-1.5 text-xs"
-        >
+        <!-- Expandable Multi-Item / Transfer / Note / Actions Drawer -->
+        <Transition name="collapse-fade">
           <div
-            v-for="item in itemsByTx.get(tx.id) || []"
-            :key="item.id"
-            class="flex items-center justify-between gap-2"
+            v-if="expandedTxIds.has(tx.id)"
+            class="px-3.5 pb-3 pt-0.5"
           >
-            <div class="min-w-0">
-              <p class="font-medium text-slate-800 break-words">{{ item.description }}</p>
-              <p class="text-[10px] text-slate-500">
-                {{ categoriesMap.get(item.category_id)?.name || '-' }}
+            <div class="p-3 rounded-xl bg-[#F2F7FB] border border-[#E6F0F8] space-y-2 text-xs">
+              <p class="text-[11px] text-[#4B647D]">
+                {{ formatTanggalSingkat(tx.transaction_date) }}
+                <template v-if="tx.merchant_id && merchantsMap.get(tx.merchant_id)">
+                  &middot; {{ merchantsMap.get(tx.merchant_id).name }}
+                </template>
               </p>
+
+              <div
+                v-for="item in itemsByTx.get(tx.id) || []"
+                :key="item.id"
+                class="flex items-center justify-between gap-2"
+              >
+                <div class="min-w-0">
+                  <p class="font-medium text-[#0B2545] break-words">{{ item.description }}</p>
+                  <p class="text-[10px] text-[#56708A]">
+                    {{ categoriesMap.get(item.category_id)?.name || '-' }}
+                  </p>
+                </div>
+                <span class="font-semibold tabular-nums text-[#0B2545] shrink-0">
+                  {{ formatRupiah(item.amount) }}
+                </span>
+              </div>
+
+              <p v-if="tx.type === 'transfer'" class="text-[11px] text-[#0E5A9C] font-medium">
+                Rute: {{ getCategorySummary(tx) }}
+              </p>
+              <p v-if="tx.note" class="text-[11px] text-[#4B647D] italic">
+                Catatan: {{ tx.note }}
+              </p>
+
+              <div
+                v-if="isEditableTx(tx)"
+                class="flex items-center justify-end gap-2 pt-2 border-t border-[#D5E2EE]"
+              >
+                <button
+                  type="button"
+                  class="min-h-9 px-3 rounded-lg bg-white border border-[#D5E2EE] text-[11px] font-semibold text-[#0A4D7A] hover:bg-[#E8F3FC] inline-flex items-center gap-1"
+                  :aria-label="`Edit transaksi ${tx.title}`"
+                  @click="emit('edit', { transaction: tx, items: itemsByTx.get(tx.id) || [] })"
+                >
+                  <Pencil class="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  class="min-h-9 px-3 rounded-lg bg-white border border-[#D5E2EE] text-[11px] font-semibold text-[#C41E3A] hover:bg-[#FCEBEF] inline-flex items-center gap-1"
+                  :aria-label="`Hapus transaksi ${tx.title}`"
+                  @click="confirmDeleteTx = tx"
+                >
+                  <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Hapus</span>
+                </button>
+              </div>
             </div>
-            <span class="font-semibold tabular-nums text-slate-800 shrink-0">
-              {{ formatRupiah(item.amount) }}
-            </span>
           </div>
-          <p v-if="tx.type === 'transfer'" class="text-[11px] text-sky-800 font-medium">
-            Rute: {{ getCategorySummary(tx) }}
-          </p>
-          <p v-if="tx.note" class="text-[11px] text-slate-600 italic">
-            Catatan: {{ tx.note }}
-          </p>
-        </div>
-
-        <div class="flex items-center justify-between gap-2 pt-2 border-t border-sky-50">
-          <div class="min-w-0">
-            <p
-              class="text-base font-bold tabular-nums"
-              :class="
-                tx.type === 'income'
-                  ? 'text-emerald-700'
-                  : tx.type === 'expense'
-                    ? 'text-rose-700'
-                    : tx.type === 'transfer'
-                      ? 'text-sky-700'
-                      : 'text-slate-700'
-              "
-            >
-              {{
-                tx.type === 'income'
-                  ? `+${formatRupiah(tx.total_amount)}`
-                  : tx.type === 'expense'
-                    ? `-${formatRupiah(tx.total_amount)}`
-                    : formatRupiah(tx.total_amount, { withSign: tx.type === 'adjustment' })
-              }}
-            </p>
-            <p v-if="tx.account_id" class="text-[11px] text-slate-500 truncate">
-              {{ accountsMap.get(tx.account_id)?.name }}
-            </p>
-          </div>
-
-          <div
-            v-if="tx.type !== 'adjustment' && tx.source_type !== 'debt'"
-            class="flex items-center gap-1 shrink-0"
-          >
-            <button
-              type="button"
-              class="min-h-10 min-w-10 rounded-xl text-slate-600 hover:bg-sky-50 hover:text-sky-700 flex items-center justify-center"
-              :aria-label="`Edit transaksi ${tx.title}`"
-              @click="emit('edit', { transaction: tx, items: itemsByTx.get(tx.id) || [] })"
-            >
-              <Pencil class="w-4 h-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
-              :aria-label="`Hapus transaksi ${tx.title}`"
-              @click="confirmDeleteTx = tx"
-            >
-              <Trash2 class="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
+        </Transition>
       </article>
-
-      <button
-        v-if="filteredTransactions.length > visibleLimit"
-        type="button"
-        class="w-full min-h-11 rounded-xl bg-white border border-sky-200 text-xs font-semibold text-sky-700 hover:bg-sky-50"
-        @click="visibleLimit += 30"
-      >
-        Muat Lebih Banyak ({{ filteredTransactions.length - visibleLimit }} tersisa)
-      </button>
     </div>
+
+    <button
+      v-if="filteredTransactions.length > visibleLimit"
+      type="button"
+      class="w-full min-h-11 rounded-xl bg-white border border-[#D5E2EE] text-xs font-semibold text-[#0A4D7A] hover:bg-[#E8F3FC]"
+      @click="visibleLimit += 30"
+    >
+      Muat Lebih Banyak ({{ filteredTransactions.length - visibleLimit }} tersisa)
+    </button>
 
     <!-- Confirm Delete Dialog -->
     <div

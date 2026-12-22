@@ -559,6 +559,27 @@ const showSyncBadge = computed(() => {
   return false
 })
 
+const isDevMode = import.meta.env.DEV
+const isSeedingDev = ref(false)
+
+const handleSeedDevData = async () => {
+  if (!isDevMode || isSeedingDev.value) return
+  isSeedingDev.value = true
+  try {
+    const { seedDevSampleData } = await import('./utils/devSeed.js')
+    const res = await seedDevSampleData(store, todayDate.value)
+    if (res.skipped) {
+      showToast('Data sudah ada, contoh tidak ditambahkan.')
+    } else {
+      showToast(`${res.added} transaksi contoh dimuat untuk pratinjau lokal.`)
+    }
+  } catch (err) {
+    showToast(err?.message || 'Gagal memuat data contoh.', { tone: 'error' })
+  } finally {
+    isSeedingDev.value = false
+  }
+}
+
 const syncStatusLabel = computed(() => {
   if (drive.isSyncing?.value || drive.isBackingUp.value) return 'Menyinkronkan...'
   if (drive.remoteConflictFile?.value) return 'Perlu Konfirmasi'
@@ -638,10 +659,11 @@ const syncStatusLabel = computed(() => {
               aria-label="Ringkasan Saldo dan Arus Kas Harian"
               class="hero-sky-card rounded-2xl p-4 text-white space-y-3"
             >
-              <div class="flex items-start justify-between gap-2">
+              <div class="relative z-10 flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                  <p class="text-[11px] font-medium text-sky-100 uppercase tracking-wider">
-                    Available Balance
+                  <p class="text-[11px] font-medium text-[#CBE2F4] uppercase tracking-wider flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#F5B82E] shrink-0" aria-hidden="true"></span>
+                    <span>Saldo Tersedia</span>
                   </p>
                   <p class="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums mt-0.5 break-words">
                     {{ formatRupiah(store.todaySummary.value.availableBalance) }}
@@ -661,15 +683,15 @@ const syncStatusLabel = computed(() => {
 
               <!-- Lipatan Total Aset & Net Worth -->
               <Transition name="collapse-fade">
-                <div v-if="!hideAssetMetrics" class="grid grid-cols-2 gap-2">
+                <div v-if="!hideAssetMetrics" class="relative z-10 grid grid-cols-2 gap-2">
                   <div class="bg-black/15 rounded-xl px-3 py-2 min-w-0">
-                    <p class="text-[11px] text-sky-50">Total Aset</p>
+                    <p class="text-[11px] text-[#CBE2F4]">Total Aset</p>
                     <p class="text-xs sm:text-sm font-semibold tabular-nums mt-0.5 text-white break-words">
                       {{ formatRupiah(store.todaySummary.value.totalTrackedAssets) }}
                     </p>
                   </div>
                   <div class="bg-black/15 rounded-xl px-3 py-2 min-w-0">
-                    <p class="text-[11px] text-sky-50">Net Worth</p>
+                    <p class="text-[11px] text-[#CBE2F4]">Net Worth</p>
                     <p class="text-xs sm:text-sm font-semibold tabular-nums mt-0.5 text-white break-words">
                       {{ formatRupiah(store.todaySummary.value.netWorth) }}
                     </p>
@@ -678,24 +700,24 @@ const syncStatusLabel = computed(() => {
               </Transition>
 
               <!-- Strip Ringkas 3 Kolom: Masuk | Keluar | Selisih Hari Terpilih -->
-              <div class="bg-white rounded-xl grid grid-cols-3 divide-x divide-sky-100 text-center py-2.5 px-1 shadow-xs">
+              <div class="relative z-10 bg-black/15 rounded-xl grid grid-cols-3 divide-x divide-white/15 text-center py-2.5 px-1">
                 <div class="px-1.5 min-w-0">
-                  <p class="text-[11px] font-medium text-slate-600">Masuk</p>
-                  <p class="text-xs sm:text-sm font-bold tabular-nums text-emerald-700 mt-0.5 break-words">
+                  <p class="text-[11px] font-medium text-[#CBE2F4]">Masuk</p>
+                  <p class="text-xs sm:text-sm font-bold tabular-nums text-emerald-300 mt-0.5 break-words">
                     {{ formatRupiah(periodSummary.income) }}
                   </p>
                 </div>
                 <div class="px-1.5 min-w-0">
-                  <p class="text-[11px] font-medium text-slate-600">Keluar</p>
-                  <p class="text-xs sm:text-sm font-bold tabular-nums text-rose-700 mt-0.5 break-words">
+                  <p class="text-[11px] font-medium text-[#CBE2F4]">Keluar</p>
+                  <p class="text-xs sm:text-sm font-bold tabular-nums text-rose-200 mt-0.5 break-words">
                     {{ formatRupiah(periodSummary.expense) }}
                   </p>
                 </div>
                 <div class="px-1.5 min-w-0">
-                  <p class="text-[11px] font-medium text-slate-600">Selisih</p>
+                  <p class="text-[11px] font-medium text-[#CBE2F4]">Selisih</p>
                   <p
                     class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 break-words"
-                    :class="periodSummary.balance >= 0 ? 'text-sky-800' : 'text-rose-700'"
+                    :class="periodSummary.balance >= 0 ? 'text-white' : 'text-rose-200'"
                   >
                     {{ formatRupiah(periodSummary.balance, { withSign: true }) }}
                   </p>
@@ -756,11 +778,13 @@ const syncStatusLabel = computed(() => {
               :merchants="store.merchants.value"
               :preset-filter="historyPresetFilter"
               :show-controls="isDrillDownActive"
+              :show-dev-seed-button="isDevMode && !isDrillDownActive"
               empty-title="Belum ada transaksi"
               empty-subtitle="Tekan tombol + di kanan bawah untuk mencatat transaksi pada tanggal ini."
               @edit="openEditTransaction"
               @delete="handleDeleteTransaction"
               @clear-preset="closeDrillDown"
+              @seed-dev="handleSeedDevData"
             />
           </template>
 
@@ -1077,13 +1101,19 @@ const syncStatusLabel = computed(() => {
 
             <button
               type="button"
-              class="flex-1 min-w-0 min-h-11 px-1 rounded-full flex items-center justify-center gap-1.5 text-sm font-bold text-slate-900 hover:bg-sky-50 transition-colors"
+              class="flex-1 min-w-0 min-h-11 px-1 rounded-full flex items-center justify-center gap-1.5 text-sm font-bold text-[#0B2545] hover:bg-[#E8F3FC] transition-colors"
               :aria-label="`Pilih tanggal: ${periodLabel}`"
               :aria-expanded="datePickerOpen"
               @click="datePickerOpen = !datePickerOpen"
             >
-              <Calendar class="w-4 h-4 text-sky-700 shrink-0" aria-hidden="true" />
+              <Calendar class="w-4 h-4 text-[#2B8CE8] shrink-0" aria-hidden="true" />
               <span class="whitespace-nowrap truncate">{{ periodLabel }}</span>
+              <span
+                v-if="isViewingToday"
+                class="w-1.5 h-1.5 rounded-full bg-[#F5B82E] shrink-0"
+                title="Hari ini"
+                aria-hidden="true"
+              ></span>
             </button>
 
             <button
