@@ -68,7 +68,12 @@ const formatSizeKb = (bytes) => {
 
 const handleConnect = async () => {
   try {
-    await props.drive.connect()
+    const res = await props.drive.connect()
+    if (res?.status === 'redirecting') {
+      emit('toast', 'Mengalihkan ke halaman login Google...')
+      return
+    }
+    if (res?.status === 'busy') return
     emit(
       'toast',
       props.drive.remoteConflictFile?.value
@@ -83,7 +88,9 @@ const handleConnect = async () => {
 const handleSyncNow = async () => {
   try {
     const res = await props.drive.syncNow()
-    if (res?.status === 'conflict') {
+    if (res?.status === 'redirecting') {
+      emit('toast', 'Mengalihkan ke halaman login Google...')
+    } else if (res?.status === 'conflict') {
       showSyncChoiceModal.value = true
     } else if (res?.status === 'backed_up') {
       emit('toast', 'Sinkronisasi ke Google Drive berhasil.')
@@ -99,8 +106,10 @@ const handleRestoreDrive = async () => {
   showSyncChoiceModal.value = false
   confirmRestoreDrive.value = false
   try {
-    await props.drive.restoreFromDrive(props.drive.onRestoredCallback)
-    emit('toast', 'Data berhasil dipulihkan dari Google Drive.')
+    const ok = await props.drive.restoreFromDrive(props.drive.onRestoredCallback)
+    if (ok) {
+      emit('toast', 'Data berhasil dipulihkan dari Google Drive.')
+    }
   } catch (err) {
     emit('toast', err?.message || 'Gagal memulihkan dari Google Drive.')
   }
@@ -137,11 +146,13 @@ const handleRestoreRevision = async () => {
   if (!rev) return
   pendingRevisionRestore.value = null
   try {
-    await props.drive.restoreFromRevision(rev.fileId, rev.id, props.drive.onRestoredCallback)
-    emit(
-      'toast',
-      'Versi lama dipulihkan di perangkat ini. Drive belum diubah — tekan Sinkronkan Sekarang jika ingin menimpa.'
-    )
+    const ok = await props.drive.restoreFromRevision(rev.fileId, rev.id, props.drive.onRestoredCallback)
+    if (ok) {
+      emit(
+        'toast',
+        'Versi lama dipulihkan di perangkat ini. Drive belum diubah — tekan Sinkronkan Sekarang jika ingin menimpa.'
+      )
+    }
   } catch (err) {
     emit('toast', err?.message || 'Gagal memulihkan versi cadangan.', { tone: 'error' })
   }

@@ -9,6 +9,11 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.3.3] - 2026-12-22
+
+### Fixed
+- **Notifikasi OAuth Redirect Google Drive:** Memperbaiki toast palsu `"Berhasil terhubung ke Google Drive."` yang muncul sebelum redirect selesai dengan mengembalikan status `{ status: 'redirecting' }` dari `connect()`, `syncNow()`, `restoreFromDrive()`, `listBackupRevisions()`, dan `restoreFromRevision()` di [useGoogleDrive.js](file:///d:/web/cataty/src/composables/useGoogleDrive.js) serta menanganinya di [BackupSettingsView.vue](file:///d:/web/cataty/src/components/BackupSettingsView.vue).
+
 ## [1.3.2] - 2026-12-22
 
 ### Fixed

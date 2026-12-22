@@ -582,15 +582,19 @@ export function useGoogleDrive(database = defaultDb) {
   }
 
   const connect = async () => {
-    if (isConnecting.value || isSyncing.value) return
+    if (isConnecting.value || isSyncing.value) return { status: 'busy' }
     isConnecting.value = true
     statusMessage.value = ''
     try {
       const token = await ensureToken(true)
       statusMessage.value = 'Terhubung ke Google Drive.'
       await checkRemoteAfterConnect(token)
+      return { status: 'connected' }
     } catch (err) {
-      if (err?.isRedirecting) return
+      if (err?.isRedirecting) {
+        statusMessage.value = 'Mengalihkan ke halaman login Google...'
+        return { status: 'redirecting' }
+      }
       throw err
     } finally {
       isConnecting.value = false
@@ -785,6 +789,12 @@ export function useGoogleDrive(database = defaultDb) {
         statusMessage.value = 'Data berhasil dipulihkan dari Google Drive.'
         return true
       })
+    } catch (err) {
+      if (err?.isRedirecting) {
+        statusMessage.value = 'Mengalihkan ke halaman login Google...'
+        return false
+      }
+      throw err
     } finally {
       isRestoring.value = false
     }
@@ -818,6 +828,12 @@ export function useGoogleDrive(database = defaultDb) {
         revisions.value = list
         return list
       })
+    } catch (err) {
+      if (err?.isRedirecting) {
+        statusMessage.value = 'Mengalihkan ke halaman login Google...'
+        return revisions.value
+      }
+      throw err
     } finally {
       isLoadingRevisions.value = false
     }
@@ -866,6 +882,12 @@ export function useGoogleDrive(database = defaultDb) {
           'Versi cadangan lama dipulihkan di perangkat ini. Google Drive belum diubah — tekan Sinkronkan Sekarang lalu pilih Timpa jika ingin mengganti cadangan Drive.'
         return true
       })
+    } catch (err) {
+      if (err?.isRedirecting) {
+        statusMessage.value = 'Mengalihkan ke halaman login Google...'
+        return false
+      }
+      throw err
     } finally {
       isRestoring.value = false
     }
