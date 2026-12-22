@@ -392,3 +392,47 @@ export function computeMonthlyTrend({ transactions = [], months = 6, endMonthKey
 
   return Array.from(buckets.values())
 }
+
+const ACCOUNT_TYPE_SORT_ORDER = {
+  cash: 1,
+  bank: 2,
+  e_wallet: 3,
+  savings: 4,
+  investment: 5,
+  other: 6
+}
+
+/**
+ * Mengurutkan akun:
+ * 1) Saldo Tersedia (include_in_available_balance = true) selalu di atas Non-Tersedia.
+ * 2) Di dalam tiap grup, urut dari akun yang paling sering dipakai transaksi aktif.
+ * 3) Jika jumlah pemakaian sama, fallback ke urutan jenis akun lalu abjad.
+ */
+export function sortAccountsByUsage(accounts = [], transactions = []) {
+  const usageCounts = new Map()
+  for (const tx of transactions) {
+    if (tx?.deleted_at) continue
+    if (tx.account_id) {
+      usageCounts.set(tx.account_id, (usageCounts.get(tx.account_id) ?? 0) + 1)
+    }
+    if (tx.from_account_id) {
+      usageCounts.set(tx.from_account_id, (usageCounts.get(tx.from_account_id) ?? 0) + 1)
+    }
+    if (tx.to_account_id) {
+      usageCounts.set(tx.to_account_id, (usageCounts.get(tx.to_account_id) ?? 0) + 1)
+    }
+  }
+
+  return [...accounts].sort((a, b) => {
+    const availDiff = (b.include_in_available_balance ? 1 : 0) - (a.include_in_available_balance ? 1 : 0)
+    if (availDiff !== 0) return availDiff
+
+    const usageDiff = (usageCounts.get(b.id) ?? 0) - (usageCounts.get(a.id) ?? 0)
+    if (usageDiff !== 0) return usageDiff
+
+    const typeDiff = (ACCOUNT_TYPE_SORT_ORDER[a.type] ?? 99) - (ACCOUNT_TYPE_SORT_ORDER[b.type] ?? 99)
+    if (typeDiff !== 0) return typeDiff
+
+    return String(a.name).localeCompare(String(b.name), 'id')
+  })
+}

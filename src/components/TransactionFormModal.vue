@@ -16,6 +16,7 @@ import {
 } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
 import { formatRupiah, getJakartaDateInput } from '../utils/format.js'
+import { sortAccountsByUsage } from '../utils/ledgerEngine.js'
 import { useModalBehavior } from '../composables/useModalBehavior.js'
 
 const props = defineProps({
@@ -71,7 +72,12 @@ const accountPickerMode = ref('grid') // 'grid' | 'list'
 let saveSeq = 0
 let suppressPickerOnTypeSwitch = false
 
-const activeAccounts = computed(() => props.accounts.filter((a) => a.is_active))
+const activeAccounts = computed(() =>
+  sortAccountsByUsage(
+    props.accounts.filter((a) => a.is_active),
+    props.transactions
+  )
+)
 const activeMerchants = computed(() => props.merchants.filter((m) => m.is_active))
 const activeCategoriesByType = computed(() =>
   props.categories.filter((c) => c.is_active && c.type === txType.value)
@@ -83,7 +89,10 @@ const selectableAccounts = computed(() => {
   const tx = props.editTransaction
   if (!tx) return activeAccounts.value
   const refIds = new Set([tx.account_id, tx.from_account_id, tx.to_account_id].filter(Boolean))
-  return props.accounts.filter((a) => a.is_active || refIds.has(a.id))
+  return sortAccountsByUsage(
+    props.accounts.filter((a) => a.is_active || refIds.has(a.id)),
+    props.transactions
+  )
 })
 
 const selectableMerchants = computed(() => {

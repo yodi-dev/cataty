@@ -106,7 +106,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     wrapper.unmount()
   })
 
-  it('AccountsView mengurutkan akun kompak 1 baris, menghitung total, dan membuka sheet aksi cepat', async () => {
+  it('AccountsView mengurutkan akun (Tersedia -> paling sering dipakai -> Non-Tersedia), label Bahasa Indonesia, dan menampilkan sheet riwayat setengah layar dengan lazy load', async () => {
     const accounts = [
       { id: '1', name: 'Tabungan Emas', type: 'savings', include_in_available_balance: false, is_active: true },
       { id: '2', name: 'Dompet Tunai', type: 'cash', include_in_available_balance: true, is_active: true },
@@ -117,26 +117,66 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
       ['2', 100000],
       ['3', 400000]
     ])
+    const transactions = [
+      ...Array.from({ length: 18 }, (_, i) => ({
+        id: `tx-${i + 1}`,
+        type: 'expense',
+        title: `Transaksi BCA ${i + 1}`,
+        transaction_date: `2026-12-${String(Math.max(1, 22 - i)).padStart(2, '0')}T10:00`,
+        account_id: '3',
+        total_amount: 10000 + i,
+        deleted_at: null
+      })),
+      {
+        id: 'tx-tabungan',
+        type: 'transfer',
+        title: 'Nabung Emas',
+        transaction_date: '2026-12-22T12:00',
+        from_account_id: '3',
+        to_account_id: '1',
+        total_amount: 200000,
+        deleted_at: null
+      }
+    ]
 
     const wrapper = mount(AccountsView, {
-      props: { accounts, accountBalances: balances }
+      props: { accounts, accountBalances: balances, transactions }
     })
 
     expect(wrapper.text()).toContain('Total Saldo Aktif')
-    expect(wrapper.text()).toContain('Total Available')
-    expect(wrapper.text()).toContain('Total Non-Available')
+    expect(wrapper.text()).toContain('Total Saldo Tersedia')
+    expect(wrapper.text()).toContain('Total Non-Tersedia')
+    // BCA Utama paling sering dipakai -> di atas Dompet Tunai; Non-Tersedia (Tabungan Emas) selalu paling bawah
     const headings = wrapper.findAll('article h3').map((h) => h.text())
-    expect(headings).toEqual(['Dompet Tunai', 'BCA Utama', 'Tabungan Emas'])
+    expect(headings).toEqual(['BCA Utama', 'Dompet Tunai', 'Tabungan Emas'])
 
-    // Tap baris akun -> buka sheet aksi cepat (Reconcile / Riwayat / Edit / Arsipkan)
+    // Tap baris akun -> buka sheet riwayat setengah layar + 3 tombol sejajar + lazy load 15 item awal
     await wrapper.find('button[aria-label="Aksi akun BCA Utama"]').trigger('click')
-    expect(wrapper.text()).toContain('Lihat Riwayat Akun')
-    expect(wrapper.text()).toContain('Cocokkan Saldo (Reconcile)')
-    expect(wrapper.text()).toContain('Edit Akun')
-    expect(wrapper.text()).toContain('Arsipkan Akun')
+    expect(wrapper.text()).toContain('Sesuaikan')
+    expect(wrapper.text()).toContain('Edit')
+    expect(wrapper.text()).toContain('Arsipkan')
+    expect(wrapper.text()).toContain('Riwayat Transaksi (19)')
+    expect(wrapper.text()).toContain('Muat lebih banyak (4 tersisa)')
+    expect(wrapper.text()).toContain('Ke Tabungan Emas')
 
-    await wrapper.findAll('[role="dialog"] button').find((b) => b.text().includes('Lihat Riwayat Akun')).trigger('click')
-    expect(wrapper.emitted('view-history')[0][0].id).toBe('3')
+    // Klik lazy load -> tampilkan sisanya
+    await wrapper.findAll('[role="dialog"] button').find((b) => b.text().includes('Muat lebih banyak')).trigger('click')
+    expect(wrapper.text()).not.toContain('Muat lebih banyak')
+
+    // Sub-mode Sesuaikan Saldo di dalam modal yang sama + kembali
+    await wrapper.findAll('[role="dialog"] button').find((b) => b.text().trim() === 'Sesuaikan').trigger('click')
+    expect(wrapper.text()).toContain('Sesuaikan Saldo')
+    expect(wrapper.text()).toContain('Saldo Asli Saat Ini')
+    await wrapper.find('button[aria-label="Kembali ke riwayat akun"]').trigger('click')
+    expect(wrapper.text()).toContain('Riwayat Transaksi (19)')
+
+    // Sub-mode Edit Akun di dalam modal yang sama + kembali
+    await wrapper.findAll('[role="dialog"] button').find((b) => b.text().trim() === 'Edit').trigger('click')
+    expect(wrapper.text()).toContain('Edit Akun')
+    expect(wrapper.find('#inline-acc-name').element.value).toBe('BCA Utama')
+    await wrapper.find('button[aria-label="Kembali ke riwayat akun"]').trigger('click')
+    expect(wrapper.text()).toContain('Riwayat Transaksi (19)')
+    expect(wrapper.emitted('view-history')).toBeUndefined()
   })
 
   it('DebtsView menampilkan ringkasan Utang Saya vs Utang Orang ke Saya, melipat catatan Lunas, dan bisa berpindah tab Orang Berutang', async () => {

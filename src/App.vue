@@ -803,9 +803,11 @@ const syncStatusLabel = computed(() => {
             v-else-if="activeTab === 'akun'"
             :accounts="store.accounts.value"
             :account-balances="store.accountBalances.value"
+            :transactions="store.transactions.value"
             @create="handleAccountCreate"
             @update="handleAccountUpdate"
             @reconcile="(acc) => (reconcileTargetAcc = acc)"
+            @reconcile-submit="handleReconcileSubmit"
             @view-history="openAccountHistory"
           />
 

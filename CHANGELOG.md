@@ -9,6 +9,15 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.3.6] - 2026-12-22
+
+### Changed
+- **UX Halaman & Modal `Akun` Terpadu:**
+  - Menambahkan helper `sortAccountsByUsage()` di [ledgerEngine.js](file:///d:/web/cataty/src/utils/ledgerEngine.js) sehingga baik daftar [AccountsView.vue](file:///d:/web/cataty/src/components/AccountsView.vue) maupun picker akun di [TransactionFormModal.vue](file:///d:/web/cataty/src/components/TransactionFormModal.vue) selalu mengurutkan **`Saldo Tersedia`** di atas **`Non-Tersedia`**, dan di dalam tiap grup urut dari **paling sering dipakai**.
+  - Mengubah bottom sheet akun di [AccountsView.vue](file:///d:/web/cataty/src/components/AccountsView.vue) menjadi modal setengah layar terpadu: zona atas (**Info & Saldo**), zona tengah (3 tombol sejajar **`Sesuaikan | Edit | Arsipkan`**), dan zona bawah (**Riwayat Transaksi** scrollable dengan **lazy load** 15 item awal + muat otomatis saat scroll serta arah perspektif transfer `Ke`/`Dari`).
+  - Memindahkan **`Sesuaikan Saldo` (reconcile)**, **`Edit Akun`**, dan konfirmasi **`Arsipkan`** ke dalam modal akun yang sama dengan tombol **`←` Kembali** (tanpa memindahkan user ke modal/tab lain; sub-mode filter ditiadakan agar modal tetap ringan).
+  - Menyeragamkan seluruh label halaman `Akun` ke Bahasa Indonesia (**`Total Saldo Tersedia`**, **`Total Non-Tersedia`**, **`Saldo Tersedia`**, **`Non-Tersedia`**, **`Sesuaikan Saldo`**).
+
 ## [1.3.5] - 2026-12-22
 
 ### Changed
