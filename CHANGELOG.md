@@ -9,6 +9,16 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.4.2] - 2026-12-23
+
+### Changed
+- **Penyeragaman UX & Brand Kit Seluruh Menu `Lainnya`:**
+  - **`CategoriesView.vue`:** Header murni info, **tab pill 2 kolom floating (`Pengeluaran | Pemasukan`)** dengan warna semantik (`#C41E3A` / `#0B7A4B`) tepat di samping **FAB `+`**, interaksi **tap baris untuk membuka drawer aksi `Edit`/`Hapus`** (seragam dengan `TransactionHistoryView`, termasuk mendukung edit kategori bawaan non-sistem-terkunci serta edit warna pada kategori sistem), form tambah/edit di **Bottom Sheet** dengan *fixed bottom dock* (`Batal | Simpan`), serta **palet 15 warna visual + tombol `Kustom`** yang otomatis memilih warna unik, menandai warna **`Pakai`** milik kategori lain, dan mencegah simpan warna duplikat (dengan 1-tap **`Warna Lain`**).
+  - **`MerchantsView.vue`:** Header murni info, **FAB `+`** floating di kanan bawah (`z-[35]`), form tambah/edit dipindah ke **Bottom Sheet** dengan autofocus nama merchant dan *fixed bottom dock* (`Batal | Simpan`), plus token Brand Kit.
+  - **`BudgetsView.vue` & `App.vue`:** Memindahkan **FAB `+`** untuk `Lainnya → Anggaran` ke luar `<Transition>` di `App.vue` (`z-[35]`, via template ref `budgetsViewRef`) agar selalu tampil stabil di iOS Safari, serta menyeragamkan *fixed bottom dock* (`Batal | Simpan`) pada Bottom Sheet **`Atur Anggaran`**.
+  - **`RecurringView.vue`:** Header murni info, **FAB `+`** floating di kanan bawah (`z-[35]`), dan mekanisme tambah jadwal **disamakan penuh dengan `TransactionFormModal`**: tab 3 kolom **`Keluar | Masuk | Transfer`** di *floating bottom dock* samping **`Simpan`**, **otomatis membuka `AccountPickerSheet`** (1 langkah Keluar/Masuk, 2 langkah `1/2 → 2/2` Transfer, urut **`sortAccountsByUsage()`**), urutan *speed-first* (**`Akun → Nominal → Judul → Kategori → Frekuensi & Jatuh Tempo`**), tombol tukar akun Transfer, autofocus ke Nominal, validasi inline akun kembar, transisi `sheet-modal` pada dialog hapus, dan token Brand Kit.
+  - **`BackupSettingsView.vue` & Menu `Lainnya` (`App.vue`):** Penyeragaman seluruh warna kartu, tombol, border, dan modal ke token Brand Kit `Cataty by Awanbeo` (`card-elevated`, `#0B2545`, `#4B647D`, `#0A4D7A`, `#E6F0F8`, `#D5E2EE`, `#F5B82E`) serta meneruskan prop `transactions` ke `RecurringView`.
+
 ## [1.4.1] - 2026-12-23
 
 ### Added

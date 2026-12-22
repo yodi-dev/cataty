@@ -208,12 +208,12 @@ defineExpose({ openForm })
     <!-- Floating FAB (+) kanan bawah saat dibuka mandiri di Lainnya -> Anggaran -->
     <div
       v-if="showFloatingFab"
-      class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 pointer-events-none"
+      class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none"
     >
       <div class="max-w-3xl mx-auto px-4 flex justify-end">
         <button
           type="button"
-          class="pointer-events-auto w-14 h-14 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+          class="pointer-events-auto shrink-0 w-14 h-14 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
           aria-label="Atur anggaran baru"
           @click="openForm"
         >
@@ -247,12 +247,16 @@ defineExpose({ openForm })
             </button>
           </div>
 
-          <form class="flex-1 min-h-0 overflow-y-auto p-4 safe-bottom-sheet space-y-3.5" @submit.prevent="handleSave">
+          <form
+            id="cataty-budget-form"
+            class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3.5"
+            @submit.prevent="handleSave"
+          >
             <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-[#FCEBEF] text-xs text-[#C41E3A]">
               {{ errorMsg }}
             </div>
             <div class="space-y-1">
-              <label for="budget-cat" class="text-xs font-semibold text-[#4B647D]">Kategori Pengeluaran</label>
+              <label for="budget-cat" class="block text-[11px] font-semibold text-[#4B647D]">Kategori Pengeluaran</label>
               <select
                 id="budget-cat"
                 v-model="categoryId"
@@ -265,25 +269,27 @@ defineExpose({ openForm })
               </select>
             </div>
             <div class="space-y-1">
-              <label for="budget-limit" class="text-xs font-semibold text-[#4B647D]">Batas Anggaran</label>
+              <label for="budget-limit" class="block text-[11px] font-semibold text-[#4B647D]">Batas Anggaran</label>
               <CurrencyInput id="budget-limit" v-model="limitAmount" required />
             </div>
-            <div class="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                class="min-h-11 px-4 rounded-xl bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
-                @click="closeForm"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                class="min-h-11 px-5 rounded-xl bg-[#0A4D7A] text-white text-xs font-semibold hover:bg-[#083D61]"
-              >
-                Simpan
-              </button>
-            </div>
           </form>
+
+          <div class="shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-white/95 backdrop-blur-md border-t border-[#E6F0F8] flex items-center justify-end gap-2">
+            <button
+              type="button"
+              class="h-11 px-4 rounded-full bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
+              @click="closeForm"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              form="cataty-budget-form"
+              class="h-11 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25"
+            >
+              Simpan
+            </button>
+          </div>
         </div>
       </div>
     </Transition>

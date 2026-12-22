@@ -75,6 +75,7 @@ const editingTx = ref(null)
 const editingTxItems = ref([])
 const reconcileTargetAcc = ref(null)
 const historyPresetFilter = ref(null)
+const budgetsViewRef = ref(null)
 const toastMessage = ref('')
 const toastTone = ref('info')
 let toastTimer = null
@@ -968,91 +969,94 @@ const syncStatusLabel = computed(() => {
           <!-- LAINNYA -->
           <template v-else-if="activeTab === 'lainnya'">
             <div v-if="moreSubView === 'menu'" class="space-y-3">
-              <h2 class="text-base font-bold text-slate-900">Pengaturan &amp; Data Master</h2>
-              <div class="bg-white border border-sky-100 rounded-2xl divide-y divide-sky-50">
+              <div>
+                <h2 class="text-base font-bold text-[#0B2545]">Pengaturan &amp; Data Master</h2>
+                <p class="text-xs text-[#4B647D]">Kategori, merchant, anggaran, jadwal, dan cadangan data</p>
+              </div>
+              <div class="card-elevated rounded-2xl divide-y divide-[#E6F0F8] overflow-hidden">
                 <button
                   type="button"
-                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
                   @click="moreSubView = 'categories'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                    <div class="w-9 h-9 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0">
                       <Tags class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
-                      <p class="text-sm font-semibold text-slate-900">Kelola Kategori &amp; Subkategori</p>
-                      <p class="text-[11px] text-slate-600">Pemasukan &amp; pengeluaran Bahasa Indonesia</p>
+                      <p class="text-sm font-semibold text-[#0B2545]">Kelola Kategori &amp; Subkategori</p>
+                      <p class="text-[11px] text-[#4B647D]">Pemasukan &amp; pengeluaran Bahasa Indonesia</p>
                     </div>
                   </div>
-                  <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+                  <ChevronRight class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
-                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
                   @click="moreSubView = 'merchants'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                    <div class="w-9 h-9 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0">
                       <Store class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
-                      <p class="text-sm font-semibold text-slate-900">Daftar Merchant</p>
-                      <p class="text-[11px] text-slate-600">Toko, warung, atau pihak transaksi</p>
+                      <p class="text-sm font-semibold text-[#0B2545]">Daftar Merchant</p>
+                      <p class="text-[11px] text-[#4B647D]">Toko, warung, atau pihak transaksi</p>
                     </div>
                   </div>
-                  <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+                  <ChevronRight class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
-                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
                   @click="moreSubView = 'budgets'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                    <div class="w-9 h-9 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0">
                       <Target class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
-                      <p class="text-sm font-semibold text-slate-900">Anggaran (Budget)</p>
-                      <p class="text-[11px] text-slate-600">Batas pengeluaran bulanan per kategori</p>
+                      <p class="text-sm font-semibold text-[#0B2545]">Anggaran (Budget)</p>
+                      <p class="text-[11px] text-[#4B647D]">Batas pengeluaran bulanan per kategori</p>
                     </div>
                   </div>
-                  <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+                  <ChevronRight class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
-                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
                   @click="moreSubView = 'recurring'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                    <div class="w-9 h-9 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0">
                       <Repeat class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
-                      <p class="text-sm font-semibold text-slate-900">Transaksi Berulang</p>
-                      <p class="text-[11px] text-slate-600">Jadwal tagihan atau pemasukan rutin</p>
+                      <p class="text-sm font-semibold text-[#0B2545]">Transaksi Berulang</p>
+                      <p class="text-[11px] text-[#4B647D]">Jadwal tagihan atau pemasukan rutin</p>
                     </div>
                   </div>
-                  <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+                  <ChevronRight class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
-                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
                   @click="moreSubView = 'backup'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                    <div class="w-9 h-9 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0">
                       <HardDriveDownload class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
-                      <p class="text-sm font-semibold text-slate-900">Pencadangan &amp; Ekspor Data</p>
-                      <p class="text-[11px] text-slate-600">Google Drive auto-backup, JSON &amp; CSV</p>
+                      <p class="text-sm font-semibold text-[#0B2545]">Pencadangan &amp; Ekspor Data</p>
+                      <p class="text-[11px] text-[#4B647D]">Google Drive auto-backup, JSON &amp; CSV</p>
                     </div>
                   </div>
-                  <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+                  <ChevronRight class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -1074,9 +1078,11 @@ const syncStatusLabel = computed(() => {
 
             <BudgetsView
               v-else-if="moreSubView === 'budgets'"
+              ref="budgetsViewRef"
               :budgets="store.budgets.value"
               :categories="store.categories.value"
               :expense-breakdown="currentMonthExpenseBreakdown"
+              :show-floating-fab="false"
               @upsert="handleBudgetUpsert"
               @delete="handleBudgetDelete"
             />
@@ -1087,6 +1093,7 @@ const syncStatusLabel = computed(() => {
               :accounts="store.accounts.value"
               :account-balances="store.accountBalances.value"
               :categories="store.categories.value"
+              :transactions="store.transactions.value"
               :confirming-ids="confirmingRecurringIds"
               @create="handleRecurringCreate"
               @update="handleRecurringUpdate"
@@ -1109,11 +1116,11 @@ const syncStatusLabel = computed(() => {
 
       <footer
         v-if="activeTab === 'lainnya' && moreSubView === 'menu'"
-        class="pt-4 pb-2 text-center text-[11px] text-slate-500 space-y-0.5"
+        class="pt-4 pb-2 text-center text-[11px] text-[#56708A] space-y-0.5"
       >
-        <p class="font-medium text-slate-600 tabular-nums flex items-center justify-center gap-2">
+        <p class="font-medium text-[#4B647D] tabular-nums flex items-center justify-center gap-2">
           <span>Cataty v{{ appVersion }}</span>
-          <span aria-hidden="true" class="text-slate-300">&bull;</span>
+          <span aria-hidden="true" class="text-[#D5E2EE]">&bull;</span>
           <button
             type="button"
             :disabled="pwa.isCheckingUpdate.value"
@@ -1125,24 +1132,24 @@ const syncStatusLabel = computed(() => {
         </p>
         <p class="flex items-center justify-center gap-1">
           <span>Crafted with</span>
-          <Heart class="w-3.5 h-3.5 text-rose-500 fill-rose-500 inline" aria-hidden="true" />
+          <Heart class="w-3.5 h-3.5 text-[#C41E3A] fill-[#C41E3A] inline" aria-hidden="true" />
           <span class="sr-only">love</span>
           <span>by</span>
           <a
             href="https://awanbeo.my.id"
             target="_blank"
             rel="noopener noreferrer"
-            class="font-semibold text-sky-700 hover:underline"
+            class="font-semibold text-[#0A4D7A] hover:underline"
           >
             Awanbeo
           </a>
         </p>
         <p class="flex items-center justify-center gap-2 pt-1">
-          <a href="/privacy.html" class="text-slate-600 hover:text-sky-700 hover:underline">
+          <a href="/privacy.html" class="text-[#4B647D] hover:text-[#0A4D7A] hover:underline">
             Kebijakan Privasi
           </a>
-          <span aria-hidden="true" class="text-slate-300">&bull;</span>
-          <a href="/terms.html" class="text-slate-600 hover:text-sky-700 hover:underline">
+          <span aria-hidden="true" class="text-[#D5E2EE]">&bull;</span>
+          <a href="/terms.html" class="text-[#4B647D] hover:text-[#0A4D7A] hover:underline">
             Syarat &amp; Ketentuan
           </a>
         </p>
@@ -1285,6 +1292,23 @@ const syncStatusLabel = computed(() => {
             <Plus class="w-6 h-6" :stroke-width="2.5" aria-hidden="true" />
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- Floating FAB (+) khusus Lainnya -> Anggaran (di luar <Transition> agar selalu stabil di iOS Safari) -->
+    <div
+      v-if="activeTab === 'lainnya' && moreSubView === 'budgets'"
+      class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none"
+    >
+      <div class="max-w-3xl mx-auto px-4 flex justify-end">
+        <button
+          type="button"
+          class="pointer-events-auto shrink-0 w-14 h-14 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+          aria-label="Atur anggaran baru"
+          @click="budgetsViewRef?.openForm()"
+        >
+          <Plus class="w-6 h-6" :stroke-width="2.5" aria-hidden="true" />
+        </button>
       </div>
     </div>
 

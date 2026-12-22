@@ -188,34 +188,34 @@ const confirmImportJson = () => {
 <template>
   <div class="space-y-4">
     <div>
-      <h2 class="text-base font-bold text-slate-900">Pencadangan &amp; Ekspor Data</h2>
-      <p class="text-xs text-slate-600">
+      <h2 class="text-base font-bold text-[#0B2545]">Pencadangan &amp; Ekspor Data</h2>
+      <p class="text-xs text-[#4B647D]">
         Data tersimpan lokal di perangkat dan dicadangkan otomatis ke Google Drive pribadimu
       </p>
     </div>
 
     <!-- Google Drive Section -->
-    <section class="bg-white border border-sky-100 rounded-2xl p-4 space-y-4">
+    <section class="card-elevated rounded-2xl p-4 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-3">
           <div
-            class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0"
+            class="w-10 h-10 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0"
           >
             <Cloud class="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h3 class="text-sm font-bold text-slate-900">Google Drive Backup</h3>
-            <p v-if="drive.isConnected.value" class="text-xs text-slate-600">
+            <h3 class="text-sm font-bold text-[#0B2545]">Google Drive Backup</h3>
+            <p v-if="drive.isConnected.value" class="text-xs text-[#4B647D]">
               {{ drive.userProfile.value?.email }}
             </p>
-            <p v-else class="text-xs text-slate-500">Belum terhubung</p>
+            <p v-else class="text-xs text-[#56708A]">Belum terhubung</p>
           </div>
         </div>
 
         <button
           v-if="drive.isConnected.value"
           type="button"
-          class="min-h-10 px-3 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1"
+          class="min-h-10 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-xs font-semibold text-[#4B647D] hover:bg-[#E6F0F8] flex items-center gap-1"
           @click="drive.disconnect()"
         >
           <LogOut class="w-3.5 h-3.5" aria-hidden="true" />
@@ -225,7 +225,7 @@ const confirmImportJson = () => {
 
       <div
         v-if="!drive.isConfigured.value"
-        class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900"
+        class="p-3 rounded-xl bg-[#FEF6E4] border border-[#F5B82E] text-xs text-[#945D00]"
       >
         <code>VITE_GOOGLE_CLIENT_ID</code> belum diatur pada environment. Kamu tetap dapat menggunakan
         ekspor/impor file JSON &amp; CSV lokal di bawah ini.
@@ -236,7 +236,7 @@ const confirmImportJson = () => {
           v-if="!drive.isConnected.value"
           type="button"
           :disabled="drive.isConnecting.value"
-          class="w-full min-h-11 rounded-xl bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800 disabled:opacity-60"
+          class="w-full min-h-11 rounded-full bg-[#0A4D7A] text-white text-xs font-bold hover:bg-[#083D61] disabled:opacity-60"
           @click="handleConnect"
         >
           {{ drive.isConnecting.value ? 'Menghubungkan...' : 'Hubungkan Akun Google' }}
@@ -247,11 +247,11 @@ const confirmImportJson = () => {
           <div
             v-if="drive.remoteConflictFile.value"
             role="alert"
-            class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5"
+            class="p-3.5 rounded-xl bg-[#FEF6E4] border border-[#F5B82E] space-y-2.5"
           >
             <div class="flex items-start gap-2.5">
-              <AlertTriangle class="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
-              <div class="space-y-1 text-xs text-amber-950">
+              <AlertTriangle class="w-4 h-4 text-[#945D00] shrink-0 mt-0.5" aria-hidden="true" />
+              <div class="space-y-1 text-xs text-[#0B2545]">
                 <p class="font-bold">
                   {{
                     drive.remoteConflictFile.value.remoteDeleted
@@ -259,16 +259,16 @@ const confirmImportJson = () => {
                       : 'Cadangan Google Drive Berbeda / Lebih Baru'
                   }}
                 </p>
-                <p v-if="drive.remoteConflictFile.value.remoteDeleted" class="text-[11px] leading-relaxed">
+                <p v-if="drive.remoteConflictFile.value.remoteDeleted" class="text-[11px] leading-relaxed text-[#4B647D]">
                   File <code>cataty-backup.json</code> yang sebelumnya disinkronkan sudah tidak ada
                   di Google Drive. Auto-backup dijeda agar file baru tidak dibuat tanpa konfirmasi.
                 </p>
-                <p v-else class="text-[11px] leading-relaxed">
+                <p v-else class="text-[11px] leading-relaxed text-[#4B647D]">
                   File <code>cataty-backup.json</code> ({{ formatSizeKb(drive.remoteConflictFile.value.size) }})
                   terakhir diubah {{ formatDateTimeJakarta(drive.remoteConflictFile.value.modifiedTime) }}.
                   Auto-backup dijeda agar data tidak tertimpa otomatis.
                 </p>
-                <p v-if="drive.duplicateFileCount?.value > 0" class="text-[11px] font-semibold text-rose-700">
+                <p v-if="drive.duplicateFileCount?.value > 0" class="text-[11px] font-semibold text-[#C41E3A]">
                   Peringatan: terdeteksi {{ drive.duplicateFileCount.value + 1 }} file
                   <code>cataty-backup.json</code> di Google Drive. Sebaiknya hapus duplikat di Drive.
                 </p>
@@ -281,14 +281,14 @@ const confirmImportJson = () => {
               <button
                 v-if="!drive.remoteConflictFile.value.remoteDeleted"
                 type="button"
-                class="min-h-10 px-3 rounded-xl bg-sky-700 text-white text-xs font-semibold"
+                class="min-h-10 px-3 rounded-xl bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-semibold"
                 @click="confirmRestoreDrive = true"
               >
                 Pulihkan dari Drive
               </button>
               <button
                 type="button"
-                class="min-h-10 px-3 rounded-xl bg-white border border-amber-300 text-rose-700 text-xs font-semibold"
+                class="min-h-10 px-3 rounded-xl bg-white border border-[#F5B82E] text-[#C41E3A] text-xs font-semibold"
                 @click="confirmForceOverwrite = true"
               >
                 {{
@@ -300,29 +300,29 @@ const confirmImportJson = () => {
             </div>
           </div>
 
-          <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-sky-50/70 cursor-pointer">
+          <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F2F7FB] border border-[#E6F0F8] cursor-pointer">
             <div>
-              <p class="text-xs font-semibold text-slate-900">Auto-Backup Cerdas</p>
-              <p class="text-[11px] text-slate-600">
+              <p class="text-xs font-semibold text-[#0B2545]">Auto-Backup Cerdas</p>
+              <p class="text-[11px] text-[#4B647D]">
                 Cadangkan otomatis 20 detik setelah perubahan saat online
               </p>
             </div>
             <input
               type="checkbox"
               :checked="drive.autoBackupEnabled.value"
-              class="w-4 h-4 accent-sky-700"
+              class="w-4 h-4 accent-[#0A4D7A]"
               @change="drive.setAutoBackupEnabled($event.target.checked)"
             />
           </label>
 
-          <div class="text-xs text-slate-600 space-y-0.5">
+          <div class="text-xs text-[#4B647D] space-y-0.5">
             <p>
               Status:
               <strong
                 :class="
                   drive.remoteConflictFile.value || drive.hasPendingBackup.value
-                    ? 'text-amber-700'
-                    : 'text-emerald-700'
+                    ? 'text-[#945D00]'
+                    : 'text-[#0B7A4B]'
                 "
               >
                 {{
@@ -339,7 +339,7 @@ const confirmImportJson = () => {
             <p v-if="drive.lastBackupTime.value">
               Backup terakhir: {{ formatDateTimeJakarta(drive.lastBackupTime.value) }}
             </p>
-            <p v-if="drive.statusMessage?.value" class="text-[11px] text-slate-500 pt-0.5">
+            <p v-if="drive.statusMessage?.value" class="text-[11px] text-[#56708A] pt-0.5">
               {{ drive.statusMessage.value }}
             </p>
           </div>
@@ -350,7 +350,7 @@ const confirmImportJson = () => {
               :disabled="
                 drive.isSyncing?.value || drive.isBackingUp.value || drive.isRestoring.value
               "
-              class="w-full min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold flex items-center justify-center gap-2 hover:bg-sky-800 disabled:opacity-60"
+              class="w-full min-h-11 px-4 rounded-full bg-[#0A4D7A] text-white text-xs font-bold flex items-center justify-center gap-2 hover:bg-[#083D61] disabled:opacity-60 shadow-md shadow-[#0A4D7A]/20"
               @click="handleSyncNow"
             >
               <RefreshCw
@@ -371,18 +371,18 @@ const confirmImportJson = () => {
                 }}
               </span>
             </button>
-            <p class="text-[11px] text-slate-500 text-center">
+            <p class="text-[11px] text-[#56708A] text-center">
               Otomatis mencadangkan jika aman, atau menawarkan pemulihan jika ada data lebih baru di
               Drive.
             </p>
           </div>
 
           <!-- Opsi Lanjutan (Tertutup secara default) -->
-          <div class="pt-3 border-t border-sky-100">
+          <div class="pt-3 border-t border-[#E6F0F8]">
             <button
               type="button"
               :aria-expanded="showAdvanced"
-              class="w-full min-h-10 px-2 rounded-xl flex items-center justify-between text-xs font-semibold text-slate-600 hover:text-sky-700 hover:bg-sky-50/60 transition-colors"
+              class="w-full min-h-10 px-2 rounded-xl flex items-center justify-between text-xs font-semibold text-[#4B647D] hover:text-[#0A4D7A] hover:bg-[#F2F7FB] transition-colors"
               @click="showAdvanced = !showAdvanced"
             >
               <span>Opsi Lanjutan (Pulihkan &amp; Riwayat Versi)</span>
@@ -396,13 +396,13 @@ const confirmImportJson = () => {
             <Transition name="collapse-fade">
               <div
                 v-if="showAdvanced"
-                class="mt-2.5 p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-3"
+                class="mt-2.5 p-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] space-y-3"
               >
               <div class="space-y-1.5">
                 <button
                   type="button"
                   :disabled="drive.isRestoring.value"
-                  class="w-full min-h-11 px-3 rounded-xl bg-white border border-sky-200 text-sky-800 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-sky-50 disabled:opacity-60"
+                  class="w-full min-h-11 px-3 rounded-xl bg-white border border-[#D5E2EE] text-[#0A4D7A] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#E8F3FC] disabled:opacity-60"
                   @click="confirmRestoreDrive = true"
                 >
                   <CloudDownload class="w-4 h-4" aria-hidden="true" />
@@ -410,34 +410,34 @@ const confirmImportJson = () => {
                     {{ drive.isRestoring.value ? 'Memulihkan...' : 'Pulihkan Data Terbaru dari Drive' }}
                   </span>
                 </button>
-                <p class="text-[11px] text-slate-500">
+                <p class="text-[11px] text-[#56708A]">
                   Ganti data lokal di perangkat ini dengan file cadangan terbaru di Google Drive.
                 </p>
               </div>
 
               <!-- Riwayat Versi Google Drive (Pemulihan Darurat) -->
-              <div class="pt-3 border-t border-slate-200/80 space-y-2.5">
+              <div class="pt-3 border-t border-[#D5E2EE] space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-1.5">
-                    <History class="w-4 h-4 text-sky-700" aria-hidden="true" />
-                    <p class="text-xs font-bold text-slate-900">Riwayat Versi Google Drive</p>
+                    <History class="w-4 h-4 text-[#0A4D7A]" aria-hidden="true" />
+                    <p class="text-xs font-bold text-[#0B2545]">Riwayat Versi Google Drive</p>
                   </div>
                   <button
                     type="button"
                     :disabled="drive.isLoadingRevisions.value"
-                    class="min-h-9 px-3 rounded-lg bg-white border border-sky-200 text-sky-800 text-[11px] font-semibold disabled:opacity-60"
+                    class="min-h-9 px-3 rounded-lg bg-white border border-[#D5E2EE] text-[#0A4D7A] text-[11px] font-semibold hover:bg-[#E8F3FC] disabled:opacity-60"
                     @click="handleLoadRevisions"
                   >
                     {{ drive.isLoadingRevisions.value ? 'Memuat...' : 'Muat Riwayat Versi' }}
                   </button>
                 </div>
-                <p class="text-[11px] text-slate-500">
+                <p class="text-[11px] text-[#56708A]">
                   Jika data sempat tertimpa, kamu dapat memulihkan versi cadangan sebelumnya dari sini.
                 </p>
 
                 <div
                   v-if="drive.revisions.value.length > 0"
-                  class="rounded-xl border border-sky-100 divide-y divide-sky-50 bg-white"
+                  class="rounded-xl border border-[#D5E2EE] divide-y divide-[#E6F0F8] bg-white overflow-hidden"
                 >
                   <div
                     v-for="rev in drive.revisions.value"
@@ -445,17 +445,17 @@ const confirmImportJson = () => {
                     class="px-3 py-2.5 flex items-center justify-between gap-2"
                   >
                     <div class="min-w-0">
-                      <p class="text-xs font-semibold text-slate-800 truncate">
+                      <p class="text-xs font-semibold text-[#0B2545] truncate">
                         {{ formatDateTimeJakarta(rev.modifiedTime) }}
                       </p>
-                      <p class="text-[10px] text-slate-500">
+                      <p class="text-[10px] text-[#56708A]">
                         Versi #{{ rev.id }} • {{ formatSizeKb(rev.size) }}
                       </p>
                     </div>
                     <button
                       type="button"
                       :disabled="drive.isRestoring.value"
-                      class="min-h-9 px-3 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-semibold text-sky-800 shrink-0 hover:bg-sky-100"
+                      class="min-h-9 px-3 rounded-lg bg-[#E8F3FC] border border-[#D5E2EE] text-[11px] font-semibold text-[#0A4D7A] shrink-0 hover:bg-[#D5E2EE]"
                       @click="pendingRevisionRestore = rev"
                     >
                       Pulihkan Versi Ini
@@ -471,13 +471,13 @@ const confirmImportJson = () => {
     </section>
 
     <!-- Local JSON & CSV Section -->
-    <section class="bg-white border border-sky-100 rounded-2xl p-4 space-y-3">
-      <h3 class="text-sm font-bold text-slate-900">Cadangan File Lokal</h3>
+    <section class="card-elevated rounded-2xl p-4 space-y-3">
+      <h3 class="text-sm font-bold text-[#0B2545]">Cadangan File Lokal</h3>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button
           type="button"
-          class="min-h-11 px-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-sky-100"
+          class="min-h-11 px-3 rounded-xl bg-[#E8F3FC] border border-[#D5E2EE] text-[#0A4D7A] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#D5E2EE]"
           @click="emit('export-json')"
         >
           <Download class="w-4 h-4" aria-hidden="true" />
@@ -486,7 +486,7 @@ const confirmImportJson = () => {
 
         <button
           type="button"
-          class="min-h-11 px-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-sky-100"
+          class="min-h-11 px-3 rounded-xl bg-[#E8F3FC] border border-[#D5E2EE] text-[#0A4D7A] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#D5E2EE]"
           @click="fileInputRef?.click()"
         >
           <Upload class="w-4 h-4" aria-hidden="true" />
@@ -495,7 +495,7 @@ const confirmImportJson = () => {
 
         <button
           type="button"
-          class="min-h-11 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-emerald-100"
+          class="min-h-11 px-3 rounded-xl bg-[#E6F6EE] border border-[#BFE6D2] text-[#0B7A4B] text-xs font-semibold flex items-center justify-center gap-1.5 hover:brightness-95"
           @click="emit('export-csv')"
         >
           <FileSpreadsheet class="w-4 h-4" aria-hidden="true" />
@@ -516,7 +516,7 @@ const confirmImportJson = () => {
     <Transition name="sheet-modal">
       <div
         v-if="showSyncChoiceModal"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B2545]/45 backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Pilihan sinkronisasi Google Drive"
@@ -524,10 +524,10 @@ const confirmImportJson = () => {
       >
         <div class="modal-panel w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
         <div class="flex items-start gap-2.5">
-          <AlertTriangle class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertTriangle class="w-5 h-5 text-[#945D00] shrink-0 mt-0.5" aria-hidden="true" />
           <div class="space-y-1">
-            <h3 class="text-base font-bold text-slate-900">Data Google Drive Berbeda</h3>
-            <p class="text-xs text-slate-600 leading-relaxed">
+            <h3 class="text-base font-bold text-[#0B2545]">Data Google Drive Berbeda</h3>
+            <p class="text-xs text-[#4B647D] leading-relaxed">
               Ditemukan file <code>cataty-backup.json</code> ({{
                 formatSizeKb(drive.remoteConflictFile.value?.size)
               }}) yang terakhir diubah
@@ -540,21 +540,21 @@ const confirmImportJson = () => {
         <div class="flex flex-col gap-2">
           <button
             type="button"
-            class="w-full min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800"
+            class="w-full min-h-11 px-4 rounded-full bg-[#0A4D7A] text-white text-xs font-bold hover:bg-[#083D61]"
             @click="handleRestoreDrive"
           >
             Pulihkan dari Drive
           </button>
           <button
             type="button"
-            class="w-full min-h-11 px-4 rounded-xl bg-white border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50"
+            class="w-full min-h-11 px-4 rounded-full bg-white border border-[#F5B82E] text-[#C41E3A] text-xs font-semibold hover:bg-[#FCEBEF]"
             @click="openForceOverwriteFromChoice"
           >
             Timpa Drive dengan Data Perangkat Ini
           </button>
           <button
             type="button"
-            class="w-full min-h-10 px-4 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold"
+            class="w-full min-h-10 px-4 rounded-full bg-[#E6F0F8] text-[#4B647D] text-xs font-semibold"
             @click="showSyncChoiceModal = false"
           >
             Batal
@@ -568,29 +568,29 @@ const confirmImportJson = () => {
     <Transition name="sheet-modal">
       <div
         v-if="confirmRestoreDrive"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B2545]/45 backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Konfirmasi pulihkan data Google Drive"
         @click.self="confirmRestoreDrive = false"
       >
         <div class="modal-panel w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
-        <h3 class="text-base font-bold text-slate-900">Pulihkan dari Google Drive?</h3>
-        <p class="text-xs text-slate-600 leading-relaxed">
+        <h3 class="text-base font-bold text-[#0B2545]">Pulihkan dari Google Drive?</h3>
+        <p class="text-xs text-[#4B647D] leading-relaxed">
           Seluruh data lokal saat ini akan diganti dengan data dari file
           <code>cataty-backup.json</code> di Google Drive.
         </p>
         <div class="flex justify-end gap-2">
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+            class="min-h-11 px-4 rounded-full bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
             @click="confirmRestoreDrive = false"
           >
             Batal
           </button>
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold"
+            class="min-h-11 px-4 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold"
             @click="handleRestoreDrive"
           >
             Ya, Pulihkan
@@ -604,29 +604,29 @@ const confirmImportJson = () => {
     <Transition name="sheet-modal">
       <div
         v-if="confirmForceOverwrite"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B2545]/45 backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Konfirmasi timpa cadangan Google Drive"
         @click.self="confirmForceOverwrite = false"
       >
         <div class="modal-panel w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
-        <h3 class="text-base font-bold text-rose-700">Timpa Cadangan di Google Drive?</h3>
-        <p class="text-xs text-slate-600 leading-relaxed">
+        <h3 class="text-base font-bold text-[#C41E3A]">Timpa Cadangan di Google Drive?</h3>
+        <p class="text-xs text-[#4B647D] leading-relaxed">
           Data yang ada di Google Drive saat ini akan ditimpa dengan data lokal di perangkat ini.
           Pastikan kamu memang ingin memakai data lokal saat ini.
         </p>
         <div class="flex justify-end gap-2">
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+            class="min-h-11 px-4 rounded-full bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
             @click="confirmForceOverwrite = false"
           >
             Batal
           </button>
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-rose-700 text-white text-xs font-semibold"
+            class="min-h-11 px-4 rounded-full bg-[#C41E3A] hover:bg-[#A61730] text-white text-xs font-bold"
             @click="handleForceOverwrite"
           >
             Ya, Timpa Drive
@@ -640,30 +640,30 @@ const confirmImportJson = () => {
     <Transition name="sheet-modal">
       <div
         v-if="pendingRevisionRestore"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B2545]/45 backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Konfirmasi pulihkan versi Google Drive"
         @click.self="pendingRevisionRestore = null"
       >
         <div class="modal-panel w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
-        <h3 class="text-base font-bold text-slate-900">Pulihkan Versi Ini?</h3>
-        <p class="text-xs text-slate-600 leading-relaxed">
+        <h3 class="text-base font-bold text-[#0B2545]">Pulihkan Versi Ini?</h3>
+        <p class="text-xs text-[#4B647D] leading-relaxed">
           Data lokal akan diganti dengan cadangan dari
-          <strong>{{ formatDateTimeJakarta(pendingRevisionRestore.modifiedTime) }}</strong>
+          <strong class="text-[#0B2545]">{{ formatDateTimeJakarta(pendingRevisionRestore.modifiedTime) }}</strong>
           ({{ formatSizeKb(pendingRevisionRestore.size) }}).
         </p>
         <div class="flex justify-end gap-2">
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+            class="min-h-11 px-4 rounded-full bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
             @click="pendingRevisionRestore = null"
           >
             Batal
           </button>
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold"
+            class="min-h-11 px-4 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold"
             @click="handleRestoreRevision"
           >
             Ya, Pulihkan
@@ -677,28 +677,28 @@ const confirmImportJson = () => {
     <Transition name="sheet-modal">
       <div
         v-if="pendingJsonSnapshot"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B2545]/45 backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Konfirmasi impor file JSON"
         @click.self="pendingJsonSnapshot = null"
       >
         <div class="modal-panel w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
-        <h3 class="text-base font-bold text-slate-900">Impor Cadangan JSON?</h3>
-        <p class="text-xs text-slate-600 leading-relaxed">
+        <h3 class="text-base font-bold text-[#0B2545]">Impor Cadangan JSON?</h3>
+        <p class="text-xs text-[#4B647D] leading-relaxed">
           Data lokal saat ini akan diganti dengan isi file cadangan yang dipilih.
         </p>
         <div class="flex justify-end gap-2">
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700"
+            class="min-h-11 px-4 rounded-full bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
             @click="pendingJsonSnapshot = null"
           >
             Batal
           </button>
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-sky-700 text-white text-xs font-semibold"
+            class="min-h-11 px-4 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold"
             @click="confirmImportJson"
           >
             Ya, Impor

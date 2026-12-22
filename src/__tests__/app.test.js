@@ -480,7 +480,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(wrapper.text()).toContain('Sarapan')
     expect(wrapper.text()).toContain('Harian')
 
-    const addBtn = wrapper.findAll('button').find((b) => b.text().includes('Tambah Jadwal'))
+    const addBtn = wrapper.find('button[aria-label="Tambah jadwal berulang"]')
     await addBtn.trigger('click')
 
     const freqSelect = wrapper.find('#rec-freq')
@@ -569,7 +569,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
       }
     })
 
-    const addBtn = wrapper.findAll('button').find((b) => b.text().includes('Tambah Jadwal'))
+    const addBtn = wrapper.find('button[aria-label="Tambah jadwal berulang"]')
     await addBtn.trigger('click')
 
     // Awalnya expense -> hanya kategori expense dengan subkategori di bawah induknya
@@ -578,8 +578,12 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(optionTexts).toEqual(['Makan & Minum', '↳ Kopi', 'Transportasi'])
     expect(catSelect.element.value).toBe('exp-1')
 
-    // Ganti ke income -> opsi & value otomatis sinkron ke kategori income
-    await wrapper.find('#rec-type').setValue('income')
+    // Tab 3 kolom di bawah (Keluar | Masuk | Transfer)
+    const tabLabels = wrapper.findAll('[role="tab"]').map((t) => t.text().trim())
+    expect(tabLabels).toEqual(['Keluar', 'Masuk', 'Transfer'])
+
+    // Ganti ke income via tab bottom dock -> opsi & value otomatis sinkron ke kategori income
+    await wrapper.findAll('[role="tab"]').find((t) => t.text().trim() === 'Masuk').trigger('click')
     catSelect = wrapper.find('#rec-category')
     optionTexts = catSelect.findAll('option').map((o) => o.text())
     expect(optionTexts).toEqual(['Gaji'])
@@ -597,10 +601,11 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     })
 
     // Tutup dan buka kembali tambah -> ganti ke income lalu balik ke expense
+    await wrapper.find('button[aria-label="Tutup form jadwal berulang"]').trigger('click')
     await addBtn.trigger('click')
-    await wrapper.find('#rec-type').setValue('income')
+    await wrapper.findAll('[role="tab"]').find((t) => t.text().trim() === 'Masuk').trigger('click')
     expect(wrapper.find('#rec-category').element.value).toBe('inc-1')
-    await wrapper.find('#rec-type').setValue('expense')
+    await wrapper.findAll('[role="tab"]').find((t) => t.text().trim() === 'Keluar').trigger('click')
     catSelect = wrapper.find('#rec-category')
     expect(catSelect.findAll('option').map((o) => o.text())).toEqual([
       'Makan & Minum',
@@ -654,15 +659,17 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(formatTanggalSingkat('2026-12-08T23:45')).toBe('8 Des 2026')
   })
 
-  it('P2: CategoriesView mereset form saat berpindah tab Pengeluaran ke Pemasukan', async () => {
+  it('P2: CategoriesView mereset form saat berpindah tab Pengeluaran ke Pemasukan dan mendukung tap-to-expand Edit kategori bawaan', async () => {
     const wrapper = mount(CategoriesView, {
       props: {
         categories: [
-          { id: 'e1', name: 'Makan', type: 'expense', parent_id: null, is_active: true, is_system: false },
+          { id: 'e1', name: 'Makan', type: 'expense', parent_id: null, is_active: true, is_system: true },
           { id: 'i1', name: 'Gaji', type: 'income', parent_id: null, is_active: true, is_system: false }
         ]
       }
     })
+    // Tap baris kategori (konsep sama dengan Transaksi) untuk membuka aksi Edit
+    await wrapper.find('button[aria-label="Rincian kategori Makan"]').trigger('click')
     await wrapper.find('button[aria-label="Edit kategori Makan"]').trigger('click')
     expect(wrapper.find('#cat-name').exists()).toBe(true)
 
@@ -767,6 +774,51 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     fireSwipe(120, 300, 260, 302)
     await flushPromises()
     expect(wrapper.text()).toContain('Saldo Tersedia')
+    wrapper.unmount()
+  })
+
+  it('CategoriesView auto-pilih warna unik, menandai warna terpakai, dan mencegah simpan warna duplikat', async () => {
+    const wrapper = mount(CategoriesView, {
+      props: {
+        categories: [
+          { id: 'e1', name: 'Makan', type: 'expense', color: '#0A4D7A', parent_id: null, is_active: true, is_system: false },
+          { id: 'e2', name: 'Transport', type: 'expense', color: '#2B8CE8', parent_id: null, is_active: true, is_system: false }
+        ]
+      }
+    })
+
+    await wrapper.find('button[aria-label="Tambah kategori baru"]').trigger('click')
+    // Warna default harus langsung memilih warna yang belum dipakai (bukan #0A4D7A / #2B8CE8)
+    expect(wrapper.find('#cat-color').element.value.toUpperCase()).not.toBe('#0A4D7A')
+    expect(wrapper.find('#cat-color').element.value.toUpperCase()).not.toBe('#2B8CE8')
+    expect(wrapper.text()).toContain('Unik')
+
+    // Pilih warna yang sudah dipakai Makan (#0A4D7A) -> muncul peringatan & Simpan nonaktif
+    const usedSwatch = wrapper.find('button[role="radio"][aria-label*="sudah dipakai Makan"]')
+    expect(usedSwatch.exists()).toBe(true)
+    await usedSwatch.trigger('click')
+    expect(wrapper.text()).toContain('Sudah dipakai oleh')
+    expect(wrapper.text()).toContain('Makan')
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeDefined()
+
+    // Klik 1-tap "Warna Lain" -> kembali unik & Simpan aktif
+    await wrapper.findAll('button').find((b) => b.text().includes('Warna Lain')).trigger('click')
+    expect(wrapper.text()).toContain('Unik')
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('Lainnya -> Anggaran menampilkan FAB + di luar Transition dan membuka Bottom Sheet Atur Anggaran', async () => {
+    const wrapper = mount(App)
+    await flushPromises()
+    await wrapper.findAll('nav button').find((b) => b.text().includes('Lainnya')).trigger('click')
+    await flushPromises()
+    await wrapper.findAll('button').find((b) => b.text().includes('Anggaran (Budget)')).trigger('click')
+    await flushPromises()
+
+    const fab = wrapper.find('button[aria-label="Atur anggaran baru"]')
+    expect(fab.exists()).toBe(true)
+    await fab.trigger('click')
+    expect(wrapper.find('[role="dialog"][aria-label="Atur anggaran"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
