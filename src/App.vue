@@ -566,7 +566,6 @@ const showSyncBadge = computed(() => {
   if (drive.isSyncing?.value || drive.isBackingUp.value) return true
   if (drive.remoteConflictFile?.value) return true
   if (drive.hasPendingBackup.value) return true
-  if (drive.isConnected.value && (!drive.isOnline.value || drive.needsReauth?.value)) return true
   return false
 })
 
@@ -594,8 +593,8 @@ const handleSeedDevData = async () => {
 const syncStatusLabel = computed(() => {
   if (drive.isSyncing?.value || drive.isBackingUp.value) return 'Menyinkronkan...'
   if (drive.remoteConflictFile?.value) return 'Perlu Konfirmasi'
-  if (drive.isConnected.value && !drive.isOnline.value) return 'Offline'
-  if (drive.needsReauth?.value) return 'Perlu Sinkron'
+  if (!drive.isOnline.value && drive.hasPendingBackup.value) return 'Offline'
+  if (drive.needsReauth?.value && drive.hasPendingBackup.value) return 'Perlu Sinkron'
   if (drive.hasPendingBackup.value) return 'Pending Sync'
   return 'Tersinkron'
 })

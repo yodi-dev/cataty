@@ -9,6 +9,11 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.3.4] - 2026-12-22
+
+### Fixed
+- **False Positive Status `Perlu Sinkron`:** Memperbaiki pill header di [App.vue](file:///d:/web/cataty/src/App.vue) yang sebelumnya muncul `Perlu Sinkron` saat token OAuth di memori belum aktif kembali (setelah aplikasi ditutup/dibuka ulang) padahal belum ada perubahan lokal (`hasPendingBackup === false`), serta memperbaiki warna teks status **`Tersinkron`** di [BackupSettingsView.vue](file:///d:/web/cataty/src/components/BackupSettingsView.vue) agar tampil hijau (`text-emerald-700`) bukan kuning/amber.
+
 ## [1.3.3] - 2026-12-22
 
 ### Fixed

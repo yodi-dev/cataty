@@ -320,9 +320,7 @@ const confirmImportJson = () => {
               Status:
               <strong
                 :class="
-                  drive.remoteConflictFile.value ||
-                  drive.hasPendingBackup.value ||
-                  drive.needsReauth?.value
+                  drive.remoteConflictFile.value || drive.hasPendingBackup.value
                     ? 'text-amber-700'
                     : 'text-emerald-700'
                 "
