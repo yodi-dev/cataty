@@ -15,6 +15,8 @@ const SCOPES = [
 ].join(' ')
 
 const BACKUP_FILENAME = 'cataty-backup.json'
+const OAUTH_STATE_KEY = 'cataty_gdrive_oauth_state'
+const OAUTH_STATE_MAX_AGE_MS = 10 * 60 * 1000
 const AUTO_BACKUP_DEBOUNCE_MS = 20000
 const TOKEN_EXPIRY_BUFFER_MS = 60000
 const FETCH_TIMEOUT_MS = 20000
@@ -45,6 +47,55 @@ const safeRemoveItem = (key) => {
   } catch {
     // Abaikan jika penyimpanan diblokir
   }
+}
+
+const safeSessionGet = (key) => {
+  try {
+    if (typeof sessionStorage === 'undefined') return null
+    return sessionStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+const safeSessionSet = (key, value) => {
+  try {
+    if (typeof sessionStorage === 'undefined') return
+    sessionStorage.setItem(key, value)
+  } catch {
+    // Abaikan jika penyimpanan sesi diblokir
+  }
+}
+
+const safeSessionRemove = (key) => {
+  try {
+    if (typeof sessionStorage === 'undefined') return
+    sessionStorage.removeItem(key)
+  } catch {
+    // Abaikan jika penyimpanan sesi diblokir
+  }
+}
+
+const createOAuthState = () => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16)
+    crypto.getRandomValues(bytes)
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+const isStandalonePwa = () => {
+  if (typeof window === 'undefined') return false
+  try {
+    if (window.matchMedia?.('(display-mode: standalone)').matches) return true
+  } catch {
+    // Abaikan browser tanpa matchMedia
+  }
+  return window.navigator?.standalone === true
 }
 
 const loadJson = (key, fallback) => {
@@ -163,6 +214,73 @@ export function useGoogleDrive(database = defaultDb) {
     safeSetItem('cataty_auto_backup', String(autoBackupEnabled.value))
   }
 
+  const fetchAndStoreUserProfile = async (token, reqAuthEpoch) => {
+    try {
+      const infoRes = await fetchWithTimeout(
+        'https://www.googleapis.com/oauth2/v3/userinfo',
+        { headers: { Authorization: `Bearer ${token}` } },
+        10000
+      )
+      if (reqAuthEpoch !== authEpoch) {
+        const staleErr = new Error('Koneksi Google Drive telah diputus.')
+        staleErr.isUserCancelled = true
+        throw staleErr
+      }
+      if (infoRes.ok) {
+        const profile = await infoRes.json()
+        const prevEmail = userProfile.value?.email || ''
+        const nextEmail = profile.email || ''
+        if (prevEmail && nextEmail && prevEmail !== nextEmail) {
+          setRemoteMtime('')
+          remoteConflictFile.value = null
+          duplicateFileCount.value = 0
+          revisions.value = []
+          lastBackupTime.value = null
+          safeRemoveItem('cataty_gdrive_last_backup')
+        }
+        userProfile.value = { email: nextEmail }
+        safeSetItem('cataty_gdrive_user', JSON.stringify(userProfile.value))
+      }
+    } catch (err) {
+      if (err?.isUserCancelled) throw err
+      // Abaikan error profil opsional
+    }
+  }
+
+  const startRedirectAuth = (promptType = '') => {
+    if (!CLIENT_ID) {
+      throw new Error('VITE_GOOGLE_CLIENT_ID belum dikonfigurasi pada environment.')
+    }
+    if (typeof window === 'undefined') {
+      throw new Error('Lingkungan browser tidak tersedia untuk autentikasi Google.')
+    }
+
+    const state = createOAuthState()
+    safeSessionSet(
+      OAUTH_STATE_KEY,
+      JSON.stringify({ state, createdAt: Date.now() })
+    )
+
+    const redirectUri = window.location.origin
+    const params = new URLSearchParams({
+      client_id: CLIENT_ID,
+      redirect_uri: redirectUri,
+      response_type: 'token',
+      scope: SCOPES,
+      state,
+      include_granted_scopes: 'true'
+    })
+    if (promptType) {
+      params.set('prompt', promptType)
+    }
+    if (promptType !== 'select_account' && userProfile.value?.email) {
+      params.set('login_hint', userProfile.value.email)
+    }
+
+    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
+    window.location.assign(authUrl)
+  }
+
   const requestToken = (promptType = '') => {
     return new Promise((resolve, reject) => {
       if (!CLIENT_ID) {
@@ -226,34 +344,12 @@ export function useGoogleDrive(database = defaultDb) {
             tokenExpiresAt.value = Date.now() + (resp.expires_in || 3500) * 1000
 
             try {
-              const infoRes = await fetchWithTimeout(
-                'https://www.googleapis.com/oauth2/v3/userinfo',
-                { headers: { Authorization: `Bearer ${resp.access_token}` } },
-                10000
-              )
-              if (reqAuthEpoch !== authEpoch) {
-                const staleErr = new Error('Koneksi Google Drive telah diputus.')
-                staleErr.isUserCancelled = true
-                finishReject(staleErr)
+              await fetchAndStoreUserProfile(resp.access_token, reqAuthEpoch)
+            } catch (err) {
+              if (err?.isUserCancelled) {
+                finishReject(err)
                 return
               }
-              if (infoRes.ok) {
-                const profile = await infoRes.json()
-                const prevEmail = userProfile.value?.email || ''
-                const nextEmail = profile.email || ''
-                if (prevEmail && nextEmail && prevEmail !== nextEmail) {
-                  setRemoteMtime('')
-                  remoteConflictFile.value = null
-                  duplicateFileCount.value = 0
-                  revisions.value = []
-                  lastBackupTime.value = null
-                  safeRemoveItem('cataty_gdrive_last_backup')
-                }
-                userProfile.value = { email: nextEmail }
-                safeSetItem('cataty_gdrive_user', JSON.stringify(userProfile.value))
-              }
-            } catch {
-              // Abaikan error profil opsional
             }
 
             finishResolve(resp.access_token)
@@ -292,6 +388,16 @@ export function useGoogleDrive(database = defaultDb) {
     clearTokenOnly()
     if (!interactive) {
       throw createAuthExpiredError()
+    }
+
+    // Pada mode PWA standalone (terutama iOS/WebKit), gunakan OAuth redirect
+    // di tab utama agar keyboard selalu muncul dan tidak terblokir popup overlay.
+    if (isStandalonePwa()) {
+      const promptType = userProfile.value?.email ? '' : 'select_account'
+      startRedirectAuth(promptType)
+      const redirectErr = new Error('Mengalihkan ke halaman login Google...')
+      redirectErr.isRedirecting = true
+      throw redirectErr
     }
 
     try {
@@ -446,6 +552,35 @@ export function useGoogleDrive(database = defaultDb) {
     return true
   }
 
+  const checkRemoteAfterConnect = async (token) => {
+    try {
+      const { file: existingFile, duplicateCount } = await findBackupFiles(token)
+      if (existingFile && existingFile.modifiedTime !== lastKnownRemoteMtime.value) {
+        remoteConflictFile.value = existingFile
+        statusMessage.value =
+          duplicateCount > 0
+            ? `Terdeteksi ${duplicateCount + 1} file cadangan di Google Drive! Pulihkan atau rapikan duplikat sebelum backup.`
+            : 'Cadangan ditemukan di Google Drive! Pulihkan data terlebih dahulu sebelum backup.'
+      } else if (!existingFile && lastKnownRemoteMtime.value) {
+        remoteConflictFile.value = {
+          id: null,
+          name: BACKUP_FILENAME,
+          modifiedTime: lastKnownRemoteMtime.value,
+          remoteDeleted: true
+        }
+        statusMessage.value =
+          'File cadangan sebelumnya tidak ditemukan di Google Drive. Konfirmasi sebelum membuat cadangan baru.'
+      } else {
+        remoteConflictFile.value = null
+        if (duplicateCount > 0) {
+          statusMessage.value = `Terhubung. Peringatan: ada ${duplicateCount + 1} file ${BACKUP_FILENAME} di Google Drive.`
+        }
+      }
+    } catch {
+      // Jangan gagalkan proses connect bila pengecekan metadata sementara gagal
+    }
+  }
+
   const connect = async () => {
     if (isConnecting.value || isSyncing.value) return
     isConnecting.value = true
@@ -453,32 +588,75 @@ export function useGoogleDrive(database = defaultDb) {
     try {
       const token = await ensureToken(true)
       statusMessage.value = 'Terhubung ke Google Drive.'
-      try {
-        const { file: existingFile, duplicateCount } = await findBackupFiles(token)
-        if (existingFile && existingFile.modifiedTime !== lastKnownRemoteMtime.value) {
-          remoteConflictFile.value = existingFile
-          statusMessage.value =
-            duplicateCount > 0
-              ? `Terdeteksi ${duplicateCount + 1} file cadangan di Google Drive! Pulihkan atau rapikan duplikat sebelum backup.`
-              : 'Cadangan ditemukan di Google Drive! Pulihkan data terlebih dahulu sebelum backup.'
-        } else if (!existingFile && lastKnownRemoteMtime.value) {
-          remoteConflictFile.value = {
-            id: null,
-            name: BACKUP_FILENAME,
-            modifiedTime: lastKnownRemoteMtime.value,
-            remoteDeleted: true
-          }
-          statusMessage.value =
-            'File cadangan sebelumnya tidak ditemukan di Google Drive. Konfirmasi sebelum membuat cadangan baru.'
-        } else {
-          remoteConflictFile.value = null
-          if (duplicateCount > 0) {
-            statusMessage.value = `Terhubung. Peringatan: ada ${duplicateCount + 1} file ${BACKUP_FILENAME} di Google Drive.`
-          }
-        }
-      } catch {
-        // Jangan gagalkan proses connect bila pengecekan metadata sementara gagal
-      }
+      await checkRemoteAfterConnect(token)
+    } catch (err) {
+      if (err?.isRedirecting) return
+      throw err
+    } finally {
+      isConnecting.value = false
+    }
+  }
+
+  const handleOAuthRedirectCallback = async () => {
+    if (typeof window === 'undefined') return { handled: false }
+    const rawHash = window.location.hash || ''
+    if (!rawHash || (!rawHash.includes('access_token=') && !rawHash.includes('error='))) {
+      return { handled: false }
+    }
+
+    const params = new URLSearchParams(rawHash.startsWith('#') ? rawHash.slice(1) : rawHash)
+
+    // Hapus token/error dari URL hash secepat mungkin agar tidak tersisa di riwayat browser
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    } catch {
+      // Abaikan jika replaceState diblokir
+    }
+
+    const returnedState = params.get('state') || ''
+    let savedState = null
+    try {
+      const rawSaved = safeSessionGet(OAUTH_STATE_KEY)
+      savedState = rawSaved ? JSON.parse(rawSaved) : null
+    } catch {
+      savedState = null
+    }
+    safeSessionRemove(OAUTH_STATE_KEY)
+
+    const stateAgeMs = savedState?.createdAt ? Date.now() - savedState.createdAt : Infinity
+    if (!savedState?.state || returnedState !== savedState.state || stateAgeMs > OAUTH_STATE_MAX_AGE_MS) {
+      statusMessage.value = 'Sesi login Google tidak valid atau sudah kedaluwarsa. Silakan coba lagi.'
+      return { handled: true, status: 'error', openBackupTab: true }
+    }
+
+    const oauthError = params.get('error')
+    if (oauthError) {
+      statusMessage.value =
+        oauthError === 'access_denied'
+          ? 'Izin Google ditolak.'
+          : 'Login Google gagal. Silakan coba lagi.'
+      return { handled: true, status: 'error', openBackupTab: true }
+    }
+
+    const token = params.get('access_token')
+    if (!token) {
+      return { handled: false }
+    }
+
+    const expiresInSec = Number(params.get('expires_in')) || 3500
+    const reqAuthEpoch = authEpoch
+    accessToken.value = token
+    tokenExpiresAt.value = Date.now() + expiresInSec * 1000
+    isConnecting.value = true
+    statusMessage.value = 'Terhubung ke Google Drive.'
+
+    try {
+      await fetchAndStoreUserProfile(token, reqAuthEpoch)
+      await checkRemoteAfterConnect(token)
+      return { handled: true, status: 'connected', openBackupTab: true }
+    } catch (err) {
+      statusMessage.value = err?.message || 'Gagal menyelesaikan koneksi Google Drive.'
+      return { handled: true, status: 'error', openBackupTab: true }
     } finally {
       isConnecting.value = false
     }
@@ -561,6 +739,7 @@ export function useGoogleDrive(database = defaultDb) {
         return await performUpload(token, existingFile, snapshot, snapshotEpoch)
       })
     } catch (err) {
+      if (err?.isRedirecting) return false
       if (!remoteConflictFile.value) {
         markPending(true)
       }
@@ -722,6 +901,7 @@ export function useGoogleDrive(database = defaultDb) {
         return { status: 'backed_up' }
       })
     } catch (err) {
+      if (err?.isRedirecting) return { status: 'redirecting' }
       if (!remoteConflictFile.value) {
         markPending(true)
       }
@@ -814,6 +994,7 @@ export function useGoogleDrive(database = defaultDb) {
     statusMessage,
     setAutoBackupEnabled,
     connect,
+    handleOAuthRedirectCallback,
     disconnect,
     syncNow,
     backupNow,

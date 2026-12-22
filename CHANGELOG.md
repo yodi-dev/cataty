@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.3.2] - 2026-12-22
+
+### Fixed
+- **Login Google di PWA Standalone (iOS/WebKit Keyboard Bug):**
+  - Menambahkan mode **OAuth 2.0 Redirect** di [useGoogleDrive.js](file:///d:/web/cataty/src/composables/useGoogleDrive.js) khusus saat aplikasi berjalan dalam mode `standalone` (`display-mode: standalone` / `navigator.standalone === true`), sehingga halaman login Google terbuka di tab utama dan keyboard selalu muncul normal (desktop browser tetap memakai GIS popup seperti biasa).
+  - Dilengkapi validasi **CSRF `state`** satu kali pakai di `sessionStorage` (masa berlaku 10 menit), pembersihan URL hash segera via `history.replaceState`, penyimpanan token **tetap di memori saja**, serta auto-navigasi ke tab **Pencadangan & Ekspor Data** setelah callback di [App.vue](file:///d:/web/cataty/src/App.vue).
+  - Menambahkan 2 unit test callback OAuth redirect (state valid & state tidak cocok) di [googleDrive.test.js](file:///d:/web/cataty/src/__tests__/googleDrive.test.js).
+
 ## [1.3.1] - 2026-12-22
 
 ### Changed

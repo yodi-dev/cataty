@@ -617,4 +617,57 @@ describe('useGoogleDrive Conflict Guard & Revisions Recovery', () => {
     expect(freshDrive.lastKnownRemoteMtime.value).toBe('')
     expect(freshDrive.lastBackupTime.value).toBeNull()
   })
+
+  it('OAuth redirect: memvalidasi state CSRF, membersihkan URL hash, menyimpan token di memori, dan mengambil profil', async () => {
+    const state = 'csrf-state-ok'
+    sessionStorage.setItem(
+      'cataty_gdrive_oauth_state',
+      JSON.stringify({ state, createdAt: Date.now() })
+    )
+    window.history.replaceState(
+      null,
+      '',
+      `/#access_token=redir-token-123&expires_in=3600&state=${state}`
+    )
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => {
+        if (url.includes('/oauth2/v3/userinfo')) {
+          return new Response(JSON.stringify({ email: 'pwa@example.com' }), { status: 200 })
+        }
+        if (url.includes('/drive/v3/files?q=')) {
+          return new Response(JSON.stringify({ files: [] }), { status: 200 })
+        }
+        return new Response('{}', { status: 404 })
+      })
+    )
+
+    const drive = useGoogleDrive(db)
+    const res = await drive.handleOAuthRedirectCallback()
+    expect(res).toEqual({ handled: true, status: 'connected', openBackupTab: true })
+    expect(window.location.hash).toBe('')
+    expect(sessionStorage.getItem('cataty_gdrive_oauth_state')).toBeNull()
+    expect(localStorage.getItem('cataty_gdrive_token')).toBeNull()
+    expect(drive.userProfile.value?.email).toBe('pwa@example.com')
+  })
+
+  it('OAuth redirect: menolak state CSRF yang tidak cocok dan tetap menghapus hash URL', async () => {
+    sessionStorage.setItem(
+      'cataty_gdrive_oauth_state',
+      JSON.stringify({ state: 'expected-state', createdAt: Date.now() })
+    )
+    window.history.replaceState(
+      null,
+      '',
+      '/#access_token=evil-token&expires_in=3600&state=wrong-state'
+    )
+
+    const drive = useGoogleDrive(db)
+    const res = await drive.handleOAuthRedirectCallback()
+    expect(res).toEqual({ handled: true, status: 'error', openBackupTab: true })
+    expect(window.location.hash).toBe('')
+    expect(sessionStorage.getItem('cataty_gdrive_oauth_state')).toBeNull()
+    expect(drive.statusMessage.value).toContain('tidak valid')
+  })
 })

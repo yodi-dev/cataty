@@ -113,6 +113,17 @@ onMounted(() => {
     showToast(err?.message || 'Gagal membuka database lokal.', { tone: 'error' })
   })
   drive.initNetworkWatchers()
+  drive.handleOAuthRedirectCallback().then((res) => {
+    if (res?.openBackupTab) {
+      activeTab.value = 'lainnya'
+      moreSubView.value = 'backup'
+    }
+    if (res?.handled && res.status === 'connected') {
+      showToast('Terhubung ke Google Drive.')
+    } else if (res?.handled && res.status === 'error') {
+      showToast(drive.statusMessage.value || 'Login Google gagal.', { tone: 'error' })
+    }
+  })
 })
 
 const navItems = [
