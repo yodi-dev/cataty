@@ -17,72 +17,96 @@ import CurrencyInput from '../components/CurrencyInput.vue'
 import { formatTanggalSingkat, getJakartaDateInput } from '../utils/format.js'
 
 describe('Cataty App Shell & Fase 2 Flows', () => {
-  it('merender identitas Cataty, Available Balance, ringkasan harian, dan navigasi utama tanpa section Akun Aktif', async () => {
+  it('v1.3.0: merender header bersih (by Awanbeo tanpa versi), unified hero card, slider tanggal floating, dan 5 tab', async () => {
+    localStorage.removeItem('cataty_hide_asset_metrics')
     const wrapper = mount(App)
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Cataty')
+    const header = wrapper.find('header')
+    expect(header.text()).toContain('Cataty')
+    expect(header.text()).toContain('by Awanbeo')
+    expect(header.text()).not.toContain(`v${pkg.version}`)
+    expect(header.find('button[aria-label="Cari dan filter transaksi"]').exists()).toBe(false)
+    // Tag sinkronisasi tersembunyi saat aman / tidak perlu sinkronisasi
+    expect(header.find('button[aria-label^="Status cadangan Google Drive"]').exists()).toBe(false)
+
     expect(wrapper.text()).toContain('Available Balance')
-    expect(wrapper.text()).toContain('Total Aset')
-    expect(wrapper.text()).toContain('Net Worth')
-    expect(wrapper.text()).toContain('Pemasukan Hari Ini')
-    expect(wrapper.text()).toContain('Pengeluaran Hari Ini')
-    expect(wrapper.text()).not.toContain('Pemasukan Bulan Ini')
-    expect(wrapper.text()).not.toContain('Pengeluaran Bulan Ini')
-    expect(wrapper.text()).not.toContain('Akun Aktif')
+    expect(wrapper.text()).toContain('Masuk')
+    expect(wrapper.text()).toContain('Keluar')
+    expect(wrapper.text()).toContain('Selisih')
+    // Total Aset & Net Worth terlipat secara default
+    expect(wrapper.text()).not.toContain('Total Aset')
+    expect(wrapper.text()).not.toContain('Net Worth')
+    expect(wrapper.text()).not.toContain('Harian')
+    expect(wrapper.text()).not.toContain('Bulanan')
+
+    const navLabels = wrapper.findAll('nav button').map((b) => b.text().trim())
+    expect(navLabels).toEqual(['Transaksi', 'Akun', 'Laporan', 'Utang', 'Lainnya'])
     expect(wrapper.find('button[aria-label="Catat transaksi baru"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Hari sebelumnya"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Hari berikutnya"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
-  it('dapat menyembunyikan dan menampilkan kembali Total Aset dan Net Worth dengan ikon mata', async () => {
+  it('dapat membuka dan melipat Total Aset dan Net Worth dengan ikon mata', async () => {
     localStorage.removeItem('cataty_hide_asset_metrics')
     const wrapper = mount(App)
     await flushPromises()
 
     try {
-      const toggleBtn = wrapper.find('button[aria-label="Sembunyikan Total Aset dan Net Worth"]')
+      const toggleBtn = wrapper.find(
+        'button[aria-label="Tampilkan atau sembunyikan Total Aset dan Net Worth"]'
+      )
       expect(toggleBtn.exists()).toBe(true)
-      expect(toggleBtn.attributes('aria-pressed')).toBe('false')
-      expect(wrapper.text()).not.toContain('Rp ••••••')
+      expect(toggleBtn.attributes('aria-expanded')).toBe('false')
+      expect(wrapper.text()).not.toContain('Total Aset')
+      expect(wrapper.text()).not.toContain('Net Worth')
 
       await toggleBtn.trigger('click')
-      expect(toggleBtn.attributes('aria-pressed')).toBe('true')
-      expect(localStorage.getItem('cataty_hide_asset_metrics')).toBe('true')
-      expect(wrapper.text()).toContain('Rp ••••••')
-      expect(wrapper.text()).toContain('Nominal disembunyikan')
-
-      const heroCard = wrapper.find('section[aria-label="Ringkasan Saldo"]')
-      const availableHeading = heroCard.find('p')
-      expect(availableHeading.text()).toBe('Available Balance')
-      const availableValue = heroCard.findAll('p')[1]
-      expect(availableValue.text()).toContain('Rp')
-      expect(availableValue.text()).not.toContain('••••••')
-
-      await toggleBtn.trigger('click')
-      expect(toggleBtn.attributes('aria-pressed')).toBe('false')
+      expect(toggleBtn.attributes('aria-expanded')).toBe('true')
       expect(localStorage.getItem('cataty_hide_asset_metrics')).toBe('false')
-      expect(wrapper.text()).not.toContain('Rp ••••••')
+      expect(wrapper.text()).toContain('Total Aset')
+      expect(wrapper.text()).toContain('Net Worth')
+
+      const heroCard = wrapper.find('section[aria-label="Ringkasan Saldo dan Arus Kas Harian"]')
+      expect(heroCard.find('p').text()).toBe('Available Balance')
+      expect(heroCard.findAll('p')[1].text()).toContain('Rp')
+
+      await toggleBtn.trigger('click')
+      expect(toggleBtn.attributes('aria-expanded')).toBe('false')
+      expect(localStorage.getItem('cataty_hide_asset_metrics')).toBe('true')
+      expect(wrapper.text()).not.toContain('Total Aset')
+      expect(wrapper.text()).not.toContain('Net Worth')
     } finally {
       localStorage.removeItem('cataty_hide_asset_metrics')
       wrapper.unmount()
     }
   })
 
-  it('dapat berpindah ke tab Riwayat dan membuka modal Catat Transaksi', async () => {
+  it('v1.3.0: dapat pindah ke Akun/Utang 1-tap dan membuka modal Catat Transaksi dari FAB kanan bawah', async () => {
     const wrapper = mount(App)
-    const riwayatBtn = wrapper.findAll('nav button').find((btn) => btn.text().includes('Riwayat'))
+    await flushPromises()
 
-    expect(riwayatBtn).toBeDefined()
-    await riwayatBtn.trigger('click')
-    expect(wrapper.find('input[aria-label="Cari transaksi"]').exists()).toBe(true)
+    const akunTab = wrapper.findAll('nav button').find((btn) => btn.text().includes('Akun'))
+    await akunTab.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Akun & Dompet')
 
+    const utangTab = wrapper.findAll('nav button').find((btn) => btn.text().includes('Utang'))
+    await utangTab.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Utang & Pinjaman')
+
+    await wrapper.findAll('nav button').find((btn) => btn.text().includes('Transaksi')).trigger('click')
+    await flushPromises()
     const fab = wrapper.find('button[aria-label="Catat transaksi baru"]')
     await fab.trigger('click')
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Catat Transaksi')
+    wrapper.unmount()
   })
 
-  it('AccountsView mengurutkan akun berdasarkan tipe dan menghitung Total Available & Non-Available', () => {
+  it('AccountsView mengurutkan akun kompak 1 baris, menghitung total, dan membuka sheet aksi cepat', async () => {
     const accounts = [
       { id: '1', name: 'Tabungan Emas', type: 'savings', include_in_available_balance: false, is_active: true },
       { id: '2', name: 'Dompet Tunai', type: 'cash', include_in_available_balance: true, is_active: true },
@@ -98,17 +122,34 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
       props: { accounts, accountBalances: balances }
     })
 
+    expect(wrapper.text()).toContain('Total Saldo Aktif')
     expect(wrapper.text()).toContain('Total Available')
     expect(wrapper.text()).toContain('Total Non-Available')
     const headings = wrapper.findAll('article h3').map((h) => h.text())
     expect(headings).toEqual(['Dompet Tunai', 'BCA Utama', 'Tabungan Emas'])
+
+    // Tap baris akun -> buka sheet aksi cepat (Reconcile / Riwayat / Edit / Arsipkan)
+    await wrapper.find('button[aria-label="Aksi akun BCA Utama"]').trigger('click')
+    expect(wrapper.text()).toContain('Lihat Riwayat Akun')
+    expect(wrapper.text()).toContain('Cocokkan Saldo (Reconcile)')
+    expect(wrapper.text()).toContain('Edit Akun')
+    expect(wrapper.text()).toContain('Arsipkan Akun')
+
+    await wrapper.findAll('[role="dialog"] button').find((b) => b.text().includes('Lihat Riwayat Akun')).trigger('click')
+    expect(wrapper.emitted('view-history')[0][0].id).toBe('3')
   })
 
-  it('DebtsView menampilkan ringkasan Utang Saya vs Utang Orang ke Saya dan bisa berpindah tab Orang Berutang', async () => {
+  it('DebtsView menampilkan ringkasan Utang Saya vs Utang Orang ke Saya, melipat catatan Lunas, dan bisa berpindah tab Orang Berutang', async () => {
     const wrapper = mount(DebtsView, {
       props: {
-        debts: [{ id: 'd1', lender_name: 'Koperasi', title: 'Pinjaman', principal_amount: 500000, paid_principal: 0, status: 'open' }],
-        receivables: [{ id: 'r1', person_name: 'Danu', title: 'Talangan', principal_amount: 150000, paid_amount: 0, status: 'open' }],
+        debts: [
+          { id: 'd1', lender_name: 'Koperasi', title: 'Pinjaman', principal_amount: 500000, paid_principal: 0, status: 'open' },
+          { id: 'd2', lender_name: 'Lunas Bank', title: 'Cicilan Selesai', principal_amount: 200000, paid_principal: 200000, status: 'settled' }
+        ],
+        receivables: [
+          { id: 'r1', person_name: 'Danu', title: 'Talangan', principal_amount: 150000, paid_amount: 0, status: 'open' },
+          { id: 'r2', person_name: 'Sinta', title: 'Sudah Bayar', principal_amount: 50000, paid_amount: 50000, status: 'settled' }
+        ],
         accounts: [{ id: 'a1', name: 'BCA', is_active: true }]
       }
     })
@@ -116,11 +157,19 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(wrapper.text()).toContain('Utang Saya')
     expect(wrapper.text()).toContain('Utang Orang ke Saya')
     expect(wrapper.text()).toContain('Koperasi')
+    expect(wrapper.text()).not.toContain('Lunas Bank')
+    expect(wrapper.text()).toContain('Sudah Lunas (1)')
+
+    await wrapper.findAll('button').find((b) => b.text().includes('Sudah Lunas (1)')).trigger('click')
+    expect(wrapper.text()).toContain('Lunas Bank')
 
     const tabOrang = wrapper.findAll('button').find((b) => b.text().includes('Orang Berutang'))
     await tabOrang.trigger('click')
     expect(wrapper.text()).toContain('Danu')
     expect(wrapper.text()).toContain('Catat Utang Orang')
+    expect(wrapper.text()).not.toContain('Sinta')
+    await wrapper.findAll('button').find((b) => b.text().includes('Sudah Lunas (1)')).trigger('click')
+    expect(wrapper.text()).toContain('Sinta')
   })
 
   it('ReconcileModal dapat mencocokkan saldo menjadi Rp0 (allowZero)', async () => {
@@ -232,9 +281,16 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     txWrapper.unmount()
   })
 
-  it('menampilkan tag versi aplikasi dan footer Crafted with love by Awanbeo', () => {
+  it('menampilkan tag versi aplikasi dan footer Crafted with love by Awanbeo di tab Lainnya', async () => {
     const wrapper = mount(App)
+    await flushPromises()
 
+    expect(wrapper.find('footer').exists()).toBe(false)
+
+    await wrapper.findAll('nav button').find((btn) => btn.text().includes('Lainnya')).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('footer').exists()).toBe(true)
     expect(wrapper.text()).toContain(`v${pkg.version}`)
     expect(wrapper.text()).toContain('Crafted with')
     expect(wrapper.text()).toContain('love')
@@ -252,6 +308,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     const termsLink = wrapper.find('footer a[href="/terms.html"]')
     expect(termsLink.exists()).toBe(true)
     expect(termsLink.text()).toContain('Syarat & Ketentuan')
+    wrapper.unmount()
   })
 
   it('BackupSettingsView menyatukan tombol Sinkronkan Sekarang dan melipat Opsi Lanjutan', async () => {

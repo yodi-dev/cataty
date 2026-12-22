@@ -98,6 +98,61 @@ export function formatTanggalSingkat(dateStr) {
   }).format(date)
 }
 
+export function formatTanggalPendekHari(dateStr) {
+  if (!dateStr) return '-'
+  const raw = String(dateStr).trim().slice(0, 10)
+  const date = new Date(`${raw}T00:00:00+07:00`)
+  if (Number.isNaN(date.getTime())) return raw
+  const parts = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: '2-digit'
+  }).formatToParts(date)
+  const get = (t) => (parts.find((p) => p.type === t)?.value || '').replace(/\.$/, '')
+  return `${get('weekday')}, ${get('day')} ${get('month')} ${get('year')}`
+}
+
+const BULAN_PANJANG_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember'
+]
+
+export function formatBulanTahun(monthKey) {
+  const parts = String(monthKey || '').split('-')
+  const y = parts[0]
+  const m = Number(parts[1])
+  if (!y || !m || m < 1 || m > 12) return String(monthKey || '')
+  return `${BULAN_PANJANG_ID[m - 1]} ${y}`
+}
+
+export function shiftIsoDate(dateStr, deltaDays) {
+  const raw = String(dateStr || '').slice(0, 10)
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
+  if (!match) return raw
+  const d = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + deltaDays))
+  return d.toISOString().slice(0, 10)
+}
+
+export function shiftMonthKey(monthKey, deltaMonths) {
+  const raw = String(monthKey || '').slice(0, 7)
+  const match = /^(\d{4})-(\d{2})$/.exec(raw)
+  if (!match) return raw
+  const d = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1 + deltaMonths, 1))
+  return d.toISOString().slice(0, 7)
+}
+
 export function normalizeTitle(title) {
   return String(title || '')
     .trim()

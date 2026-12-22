@@ -9,6 +9,27 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.3.0] - 2026-12-22
+
+### Added
+- **Brand Kit Cataty by Awanbeo:**
+  - Merapikan seluruh aset sumber merek ke [docs/brand/](file:///d:/web/cataty/docs/brand/) (`brand-guidelines.jpeg`, `brand-mockup.jpeg`, `logo-navy.svg`, `logo-mark.svg`) dan menyinkronkan [docs/DESIGN_SYSTEM.md](file:///d:/web/cataty/docs/DESIGN_SYSTEM.md) dengan palet WCAG 2.1 AA baru (`#0A4D7A` Primary Navy, `#083D61` Navy Pressed, `#2B8CE8` Accent Blue, `#F5B82E` Coin Gold, `#F2F7FB` Canvas, `#0B2545` Primary Text, serta warna semantik `#0B7A4B`, `#C41E3A`, `#945D00`, `#0E5A9C`).
+  - Memasang font **`Outfit`** self-hosted melalui `@fontsource-variable/outfit` (100% offline-first & lolos CSP `font-src 'self'`).
+  - Mengganti seluruh aset merek di `public/` (`brand-mark.svg`, `favicon.svg` rounded, `apple-touch-icon.png`, `pwa-192x192.png`, `pwa-512x512.png`, `oauth-logo-120x120.png`, dan `og-image.png`) dari ikon buku ledger isometrik `Rp` vektor murni serta menghapus `public/og-image.svg` yang sudah tidak terpakai.
+
+### Changed
+- **Akulturasi Navigasi & Layar Awal `Transaksi`:**
+  - Mengubah bottom navigation menjadi 5 tab langsung (`Transaksi | Akun | Laporan | Utang | Lainnya`) dan memindahkan FAB `+` melingkar ke pojok kanan bawah di layar `Transaksi` untuk kenyamanan satu tangan di `375px` (iPhone 8) di [App.vue](file:///d:/web/cataty/src/App.vue).
+  - Membersihkan header atas (menghapus badge versi & tombol Search, mengganti ikon awan dengan logo transparan `/brand-mark.svg`, subtitle menjadi **`by Awanbeo`**; versi dan footer hanya tampil di menu utama `Lainnya`).
+  - Menjadikan layar awal **Transaksi** menerapkan prinsip *info di atas, kontrol di bawah*: satu *Hero Card* Navy berisi **Available Balance**, lipatan default **`Total Aset` & `Net Worth`** (ikon mata), dan strip 3 kolom **`Masuk | Keluar | Selisih`** hari terpilih.
+  - Memindahkan slider tanggal **`< Sel, 22 Des 26 >`** menjadi *floating pill* di bawah sejajar di samping FAB **`+`** (tanpa filter `Harian/Bulanan/Semua`; tap tanggal membuka *date picker* + tombol cepat **Hari Ini**). Panel cari/filter muncul otomatis hanya saat *drill-down* dari `Laporan` atau `Lihat Riwayat Akun` dengan tombol **Kembali ke Harian**.
+  - Menambahkan helper tanggal `formatTanggalPendekHari`, `formatBulanTahun`, `shiftIsoDate`, dan `shiftMonthKey` di [format.js](file:///d:/web/cataty/src/utils/format.js) serta props mode terintegrasi di [TransactionHistoryView.vue](file:///d:/web/cataty/src/components/TransactionHistoryView.vue).
+  - Menyelaraskan `theme-color` (`#0A4D7A`), `background_color` (`#F2F7FB`), dan variabel CSS di [index.html](file:///d:/web/cataty/index.html), [vite.config.js](file:///d:/web/cataty/vite.config.js), [src/style.css](file:///d:/web/cataty/src/style.css), [public/privacy.html](file:///d:/web/cataty/public/privacy.html), dan [public/terms.html](file:///d:/web/cataty/public/terms.html).
+- **Daftar Akun Kompak 1 Baris & Sheet Aksi Cepat:**
+  - Merombak [AccountsView.vue](file:///d:/web/cataty/src/components/AccountsView.vue) menjadi baris kompak 1 baris per akun (`Total Saldo Aktif`, `Total Available`, `Total Non-Available` di atas; `Nama` kiri & `Saldo >` kanan) agar banyak akun/dompet mudah dipindai sekaligus. Tap baris membuka bottom sheet aksi cepat (*Lihat Riwayat Akun*, *Cocokkan Saldo*, *Edit Akun*, *Arsipkan Akun*).
+- **Perapihan Utang & Piutang + Lipat Catatan Lunas:**
+  - Memadatkan baris aktif di [DebtsView.vue](file:///d:/web/cataty/src/components/DebtsView.vue) dan [ReceivablesView.vue](file:///d:/web/cataty/src/components/ReceivablesView.vue) dengan nominal sisa tegas di kanan serta mengelompokkan/melipat catatan berstatus **Lunas** ke bagian **`Sudah Lunas (N)`** di bawah secara default.
+
 ## [1.2.12] - 2026-12-22
 
 ### Added

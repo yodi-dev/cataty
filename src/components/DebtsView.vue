@@ -25,7 +25,11 @@ const emit = defineEmits([
 
 const activeMode = ref('my_debts') // 'my_debts' | 'others_owe_me'
 const expandedDebtIds = ref(new Set())
+const showSettledDebts = ref(false)
 const confirmDeleteDebt = ref(null)
+
+const activeDebts = computed(() => props.debts.filter((d) => d.status !== 'settled'))
+const settledDebts = computed(() => props.debts.filter((d) => d.status === 'settled'))
 
 const showForm = ref(false)
 const lenderName = ref('')
@@ -298,7 +302,7 @@ const handlePay = () => {
       </div>
     </form>
 
-    <!-- Daftar Utang -->
+    <!-- Daftar Utang Aktif & Lunas Terlipat -->
     <div
       v-if="debts.length === 0"
       class="bg-white border border-sky-100 rounded-2xl p-6 text-center text-xs text-slate-600"
@@ -306,78 +310,80 @@ const handlePay = () => {
       Tidak ada catatan utang atau pinjaman.
     </div>
 
-    <div v-else class="space-y-2.5">
-      <article
-        v-for="debt in debts"
-        :key="debt.id"
-        class="bg-white border border-sky-100 rounded-2xl p-4 space-y-2.5"
+    <div v-else class="space-y-3">
+      <div
+        v-if="activeDebts.length === 0"
+        class="bg-white border border-sky-100 rounded-2xl p-4 text-center text-xs text-slate-600"
       >
-        <div class="space-y-1">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h3 class="text-sm font-bold text-slate-900 break-words">{{ debt.lender_name }}</h3>
-            <span
-              class="px-2 py-0.5 rounded-full text-[10px] font-semibold"
-              :class="
-                debt.status === 'settled'
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-rose-50 text-rose-700'
-              "
-            >
-              {{ debt.status === 'settled' ? 'Lunas' : debt.status === 'partial' ? 'Cicil' : 'Aktif' }}
-            </span>
+        Tidak ada utang aktif saat ini.
+      </div>
+
+      <div v-else class="space-y-2">
+        <article
+          v-for="debt in activeDebts"
+          :key="debt.id"
+          class="bg-white border border-sky-100 rounded-2xl px-4 py-3 space-y-2"
+        >
+          <div class="flex items-start justify-between gap-2.5">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h3 class="text-sm font-bold text-slate-900 break-words">{{ debt.lender_name }}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700">
+                  {{ debt.status === 'partial' ? 'Cicil' : 'Aktif' }}
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-600 truncate">
+                {{ debt.title }}
+                <span v-if="debt.due_date"> &bull; Tempo {{ formatTanggalSingkat(debt.due_date) }}</span>
+              </p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-sm font-bold tabular-nums text-rose-700">
+                {{ formatRupiah(debt.principal_amount - (debt.paid_principal || 0)) }}
+              </p>
+              <p v-if="(debt.paid_principal || 0) > 0" class="text-[10px] tabular-nums text-slate-600">
+                dari {{ formatRupiah(debt.principal_amount) }}
+              </p>
+            </div>
           </div>
-          <p class="text-xs text-slate-600">
-            {{ debt.title }}
-            <span v-if="debt.due_date"> • Tempo {{ formatTanggalSingkat(debt.due_date) }}</span>
-          </p>
-        </div>
 
-        <div class="flex items-center justify-between gap-2 pt-2 border-t border-sky-50">
-          <p class="text-xs tabular-nums text-slate-700">
-            Sisa Pokok:
-            <strong class="text-sm text-rose-700">
-              {{ formatRupiah(debt.principal_amount - (debt.paid_principal || 0)) }}
-            </strong>
-            <span class="text-slate-600"> / {{ formatRupiah(debt.principal_amount) }}</span>
-          </p>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-sky-50">
+            <button
+              v-if="(paymentsByDebt.get(debt.id) || []).length > 0"
+              type="button"
+              :aria-expanded="expandedDebtIds.has(debt.id)"
+              class="text-[11px] font-semibold text-sky-700 flex items-center gap-1 hover:underline"
+              @click="toggleExpandDebt(debt.id)"
+            >
+              <ChevronUp v-if="expandedDebtIds.has(debt.id)" class="w-3.5 h-3.5" aria-hidden="true" />
+              <ChevronDown v-else class="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Cicilan ({{ (paymentsByDebt.get(debt.id) || []).length }})</span>
+            </button>
+            <span v-else class="text-[11px] text-slate-500">Belum ada cicilan</span>
 
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button
-              v-if="debt.status !== 'settled'"
-              type="button"
-              class="min-h-10 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1.5 hover:bg-sky-100"
-              @click="openPay(debt)"
-            >
-              <CreditCard class="w-4 h-4" aria-hidden="true" />
-              <span>Bayar</span>
-            </button>
-            <CheckCircle2 v-else class="w-5 h-5 text-emerald-600" aria-hidden="true" />
-            <button
-              type="button"
-              class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
-              :aria-label="`Hapus utang ${debt.lender_name}`"
-              @click="confirmDeleteDebt = debt"
-            >
-              <Trash2 class="w-4 h-4" aria-hidden="true" />
-            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                class="min-h-10 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1.5 hover:bg-sky-100"
+                @click="openPay(debt)"
+              >
+                <CreditCard class="w-4 h-4" aria-hidden="true" />
+                <span>Bayar</span>
+              </button>
+              <button
+                type="button"
+                class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center"
+                :aria-label="`Hapus utang ${debt.lender_name}`"
+                @click="confirmDeleteDebt = debt"
+              >
+                <Trash2 class="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
-        </div>
-
-        <div v-if="(paymentsByDebt.get(debt.id) || []).length > 0" class="pt-1">
-          <button
-            type="button"
-            :aria-expanded="expandedDebtIds.has(debt.id)"
-            class="text-[11px] font-semibold text-sky-700 flex items-center gap-1 hover:underline"
-            @click="toggleExpandDebt(debt.id)"
-          >
-            <ChevronUp v-if="expandedDebtIds.has(debt.id)" class="w-3.5 h-3.5" aria-hidden="true" />
-            <ChevronDown v-else class="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Riwayat Cicilan ({{ (paymentsByDebt.get(debt.id) || []).length }})</span>
-          </button>
 
           <div
-            v-if="expandedDebtIds.has(debt.id)"
-            class="mt-2 p-2.5 rounded-xl bg-sky-50/70 border border-sky-100 space-y-1.5 text-[11px]"
+            v-if="expandedDebtIds.has(debt.id) && (paymentsByDebt.get(debt.id) || []).length > 0"
+            class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-100 space-y-1.5 text-[11px]"
           >
             <div
               v-for="pay in paymentsByDebt.get(debt.id)"
@@ -393,8 +399,84 @@ const handlePay = () => {
               </span>
             </div>
           </div>
+        </article>
+      </div>
+
+      <!-- Section Lipat: Sudah Lunas -->
+      <div v-if="settledDebts.length > 0" class="space-y-2 pt-1">
+        <button
+          type="button"
+          class="w-full min-h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          :aria-expanded="showSettledDebts"
+          @click="showSettledDebts = !showSettledDebts"
+        >
+          <span class="flex items-center gap-1.5">
+            <CheckCircle2 class="w-4 h-4 text-emerald-600" aria-hidden="true" />
+            <span>Sudah Lunas ({{ settledDebts.length }})</span>
+          </span>
+          <ChevronUp v-if="showSettledDebts" class="w-4 h-4" aria-hidden="true" />
+          <ChevronDown v-else class="w-4 h-4" aria-hidden="true" />
+        </button>
+
+        <div v-if="showSettledDebts" class="space-y-2">
+          <article
+            v-for="debt in settledDebts"
+            :key="debt.id"
+            class="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 space-y-2"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-sm font-semibold text-slate-700 truncate">{{ debt.lender_name }}</h3>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">
+                    Lunas
+                  </span>
+                </div>
+                <p class="text-[11px] text-slate-600 truncate">
+                  {{ debt.title }} &bull; {{ formatRupiah(debt.principal_amount) }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="min-h-10 min-w-10 rounded-xl text-slate-500 hover:bg-rose-50 hover:text-rose-700 flex items-center justify-center shrink-0"
+                :aria-label="`Hapus utang ${debt.lender_name}`"
+                @click="confirmDeleteDebt = debt"
+              >
+                <Trash2 class="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+            <button
+              v-if="(paymentsByDebt.get(debt.id) || []).length > 0"
+              type="button"
+              :aria-expanded="expandedDebtIds.has(debt.id)"
+              class="text-[11px] font-semibold text-sky-700 flex items-center gap-1 hover:underline"
+              @click="toggleExpandDebt(debt.id)"
+            >
+              <ChevronUp v-if="expandedDebtIds.has(debt.id)" class="w-3.5 h-3.5" aria-hidden="true" />
+              <ChevronDown v-else class="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Riwayat Cicilan ({{ (paymentsByDebt.get(debt.id) || []).length }})</span>
+            </button>
+            <div
+              v-if="expandedDebtIds.has(debt.id) && (paymentsByDebt.get(debt.id) || []).length > 0"
+              class="p-2.5 rounded-xl bg-white border border-slate-200 space-y-1.5 text-[11px]"
+            >
+              <div
+                v-for="pay in paymentsByDebt.get(debt.id)"
+                :key="pay.id"
+                class="flex items-center justify-between gap-2"
+              >
+                <span class="text-slate-600">{{ formatTanggalSingkat(pay.paid_at) }}</span>
+                <span class="font-semibold tabular-nums text-slate-800">
+                  Pokok {{ formatRupiah(pay.principal_paid) }}
+                  <template v-if="pay.interest_paid > 0">
+                    + Bunga {{ formatRupiah(pay.interest_paid) }}
+                  </template>
+                </span>
+              </div>
+            </div>
+          </article>
         </div>
-      </article>
+      </div>
     </div>
     </template>
 

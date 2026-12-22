@@ -21,7 +21,10 @@ const props = defineProps({
   accounts: { type: Array, default: () => [] },
   categories: { type: Array, default: () => [] },
   merchants: { type: Array, default: () => [] },
-  presetFilter: { type: Object, default: null }
+  presetFilter: { type: Object, default: null },
+  showControls: { type: Boolean, default: true },
+  emptyTitle: { type: String, default: 'Belum ada transaksi' },
+  emptySubtitle: { type: String, default: '' }
 })
 
 const emit = defineEmits(['edit', 'delete', 'clear-preset'])
@@ -73,10 +76,12 @@ watch(
   (preset) => {
     if (!preset) return
     filterType.value = preset.type || ''
+    filterAccountId.value = preset.accountId || ''
     filterCategoryId.value = preset.categoryId || ''
+    filterMerchantId.value = preset.merchantId || ''
     filterStartDate.value = preset.startDate || ''
     filterEndDate.value = preset.endDate || ''
-    showFilters.value = true
+    if (props.showControls) showFilters.value = true
   },
   { immediate: true }
 )
@@ -197,7 +202,7 @@ const confirmDelete = () => {
 <template>
   <div class="space-y-3">
     <!-- Search & Filter Bar -->
-    <div class="bg-white border border-sky-100 rounded-2xl p-3 space-y-2.5">
+    <div v-if="showControls" class="bg-white border border-sky-100 rounded-2xl p-3 space-y-2.5">
       <div class="flex items-center gap-2">
         <div class="relative flex-1">
           <Search
@@ -307,10 +312,15 @@ const confirmDelete = () => {
     </div>
 
     <!-- Transaction List -->
-    <div v-if="visibleTransactions.length === 0" class="bg-white border border-sky-100 rounded-2xl p-6 text-center space-y-1">
-      <p class="text-sm font-semibold text-slate-900">Belum ada transaksi</p>
+    <div v-if="visibleTransactions.length === 0" class="bg-white border border-sky-100 rounded-2xl py-10 px-6 text-center space-y-1.5">
+      <p class="text-sm font-semibold text-slate-900">{{ emptyTitle }}</p>
       <p class="text-xs text-slate-600">
-        {{ hasActiveFilters || searchQuery ? 'Tidak ada transaksi yang cocok dengan filter.' : 'Tekan tombol + Catat di bawah untuk mulai mencatat.' }}
+        {{
+          emptySubtitle ||
+            (hasActiveFilters || searchQuery
+              ? 'Tidak ada transaksi yang cocok dengan filter.'
+              : 'Tekan tombol + di kanan bawah untuk mulai mencatat.')
+        }}
       </p>
     </div>
 

@@ -59,8 +59,8 @@ export default defineConfig({
           'Aplikasi pencatatan keuangan pribadi offline-first, akurat secara ledger, dengan cadangan Google Drive.',
         lang: 'id',
         categories: ['finance', 'productivity'],
-        theme_color: '#0369A1',
-        background_color: '#F0F9FF',
+        theme_color: '#0A4D7A',
+        background_color: '#F2F7FB',
         display: 'standalone',
         orientation: 'portrait',
         icons: [
@@ -92,7 +92,7 @@ export default defineConfig({
       workbox: {
         maximumFileSizeToCacheInBytes: 3500000,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
-        globIgnores: ['**/og-image.png', '**/og-image.svg', '**/oauth-logo-120x120.png'],
+        globIgnores: ['**/og-image.png', '**/oauth-logo-120x120.png'],
         navigateFallbackDenylist: [/^\/(privacy|terms)(\.html)?$/]
       }
     })

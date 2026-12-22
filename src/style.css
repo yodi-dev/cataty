@@ -1,17 +1,91 @@
 @import "tailwindcss";
 
 @theme {
-  --color-sky-canvas: #f0f9ff;
+  --color-brand-navy: #0a4d7a;
+  --color-brand-navy-hover: #083d61;
+  --color-brand-blue: #2b8ce8;
+  --color-brand-link: #1565c0;
+  --color-brand-gold: #f5b82e;
+  --color-canvas: #f2f7fb;
+  --color-surface-card: #ffffff;
+  --color-surface-soft: #e6f0f8;
+  --color-border-subtle: #d5e2ee;
+  --color-border-input: #748da6;
+  --color-text-primary: #0b2545;
+  --color-text-muted: #4b647d;
+  --color-text-subtle: #56708a;
+  --color-text-on-navy-muted: #cbe2f4;
+  --color-income-text: #0b7a4b;
+  --color-income-bg: #e6f6ee;
+  --color-expense-text: #c41e3a;
+  --color-expense-bg: #fcebef;
+  --color-warning-text: #945d00;
+  --color-warning-bg: #fef6e4;
+  --color-info-text: #0e5a9c;
+  --color-info-bg: #e8f3fc;
+
+  /* Map legacy sky/slate aliases to Cataty Brand Kit tokens so existing utility classes stay cohesive */
+  --color-sky-50: #e8f3fc;
+  --color-sky-100: #d5e2ee;
+  --color-sky-200: #c3d7ea;
+  --color-sky-300: #93bfe4;
+  --color-sky-500: #2b8ce8;
+  --color-sky-600: #1565c0;
+  --color-sky-700: #0a4d7a;
+  --color-sky-800: #083d61;
+  --color-sky-900: #0b2545;
+
+  --color-emerald-50: #e6f6ee;
+  --color-emerald-700: #0b7a4b;
+
+  --color-rose-50: #fcebef;
+  --color-rose-700: #c41e3a;
+
+  --color-amber-50: #fef6e4;
+  --color-amber-200: #f5b82e;
+  --color-amber-800: #945d00;
+  --color-amber-900: #734800;
+
+  --color-sky-canvas: #f2f7fb;
   --color-cloud-white: #ffffff;
-  --color-cloud-edge: #e0f2fe;
-  --color-sky-bold: #0369a1;
-  --color-sky-accent: #0ea5e9;
-  --color-sky-deep: #0c4a6e;
+  --color-cloud-edge: #e6f0f8;
+  --color-sky-bold: #0a4d7a;
+  --color-sky-accent: #2b8ce8;
+  --color-sky-deep: #0b2545;
+
+  --font-sans: 'Outfit Variable', 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 :root {
   color-scheme: light;
-  accent-color: var(--color-sky-bold, #0369a1);
+  accent-color: var(--color-brand-navy, #0a4d7a);
+  --color-brand-navy: #0a4d7a;
+  --color-brand-navy-hover: #083d61;
+  --color-brand-blue: #2b8ce8;
+  --color-brand-link: #1565c0;
+  --color-brand-gold: #f5b82e;
+  --color-canvas: #f2f7fb;
+  --color-surface-card: #ffffff;
+  --color-surface-soft: #e6f0f8;
+  --color-border-subtle: #d5e2ee;
+  --color-border-input: #748da6;
+  --color-text-primary: #0b2545;
+  --color-text-muted: #4b647d;
+  --color-text-subtle: #56708a;
+  --color-text-on-navy: #ffffff;
+  --color-text-on-navy-muted: #cbe2f4;
+  --color-income-text: #0b7a4b;
+  --color-income-bg: #e6f6ee;
+  --color-expense-text: #c41e3a;
+  --color-expense-bg: #fcebef;
+  --color-warning-text: #945d00;
+  --color-warning-bg: #fef6e4;
+  --color-info-text: #0e5a9c;
+  --color-info-bg: #e8f3fc;
+  --shadow-card: 0 2px 10px rgba(10, 77, 122, 0.06);
+  --shadow-hero: 0 8px 24px rgba(10, 77, 122, 0.18);
+  --shadow-dock: 0 6px 20px rgba(11, 37, 69, 0.12);
+  --shadow-fab: 0 6px 16px rgba(10, 77, 122, 0.30);
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
@@ -21,9 +95,10 @@ html {
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 38%, #f8fafc 100%);
-  color: #0f172a;
+  font-family: 'Outfit Variable', 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--color-canvas);
+  background-image: linear-gradient(180deg, #e6f0f8 0%, #f2f7fb 36%, #f2f7fb 100%);
+  color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100dvh;
@@ -76,16 +151,16 @@ body {
   }
 
   select:not([multiple]):not([size]):hover:not(:disabled) {
-    border-color: #7dd3fc;
+    border-color: #748da6;
     background-color: #ffffff;
   }
 
   select:not([multiple]):not([size]):focus-visible {
     outline: none;
-    border-color: #0ea5e9;
+    border-color: #2b8ce8;
     background-color: #ffffff;
-    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230369a1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    box-shadow: 0 0 0 3px rgba(43, 140, 232, 0.22);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230a4d7a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 
   select:disabled {
@@ -119,8 +194,8 @@ body {
   input:not([type='checkbox']):not([type='radio']):focus-visible,
   textarea:focus-visible {
     outline: none;
-    border-color: #0ea5e9;
-    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22);
+    border-color: #2b8ce8;
+    box-shadow: 0 0 0 3px rgba(43, 140, 232, 0.22);
   }
 }
 
@@ -129,8 +204,8 @@ body {
 }
 
 .hero-sky-card {
-  background: linear-gradient(135deg, #0c4a6e 0%, #075985 52%, #0369a1 100%);
-  box-shadow: 0 10px 25px -5px rgba(7, 89, 133, 0.28);
+  background: linear-gradient(160deg, #0c588b 0%, #0a4d7a 65%, #083d61 100%);
+  box-shadow: var(--shadow-hero);
 }
 
 .safe-top-header {

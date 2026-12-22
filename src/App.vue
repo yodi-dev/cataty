@@ -2,17 +2,14 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import {
   Cloud,
-  Home,
-  History,
+  BookOpen,
   Plus,
   PieChart,
   LayoutGrid,
-  ArrowDownLeft,
-  ArrowUpRight,
-  ArrowLeftRight,
   Wallet,
   Tags,
   Store,
+  ChevronLeft,
   ChevronRight,
   CreditCard,
   Target,
@@ -20,7 +17,9 @@ import {
   HardDriveDownload,
   Heart,
   Eye,
-  EyeOff
+  EyeOff,
+  Calendar,
+  X
 } from '@lucide/vue'
 import db from './db/index.js'
 import { useCatatyDB } from './composables/useCatatyDB.js'
@@ -31,7 +30,13 @@ import {
   restoreDatabaseSnapshot,
   generateTransactionsCsv
 } from './utils/exportHelper.js'
-import { formatRupiah, formatTanggalSingkat, getJakartaDateInput, getMonthEndDate } from './utils/format.js'
+import {
+  formatRupiah,
+  formatTanggalPendekHari,
+  shiftIsoDate,
+  getJakartaDateInput,
+  getMonthEndDate
+} from './utils/format.js'
 import TransactionFormModal from './components/TransactionFormModal.vue'
 import TransactionHistoryView from './components/TransactionHistoryView.vue'
 import AccountsView from './components/AccountsView.vue'
@@ -43,6 +48,7 @@ import BudgetsView from './components/BudgetsView.vue'
 import RecurringView from './components/RecurringView.vue'
 import ReportsView from './components/ReportsView.vue'
 import BackupSettingsView from './components/BackupSettingsView.vue'
+import brandMarkUrl from './assets/brand-mark.svg'
 
 const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'
 const { todayDate, currentMonthKey, initClockWatchers } = useClock()
@@ -52,8 +58,11 @@ const store = useCatatyDB({
 })
 drive.onRestoredCallback = () => store.reloadAll()
 
-const activeTab = ref('beranda')
-const moreSubView = ref('menu') // 'menu' | 'accounts' | 'categories' | 'merchants' | 'receivables' | 'debts' | 'budgets' | 'recurring'
+const activeTab = ref('transaksi') // 'transaksi' | 'akun' | 'laporan' | 'utang' | 'lainnya'
+const moreSubView = ref('menu') // 'menu' | 'categories' | 'merchants' | 'budgets' | 'recurring' | 'backup'
+const selectedDate = ref(todayDate.value)
+const isDrillDownActive = ref(false)
+const datePickerOpen = ref(false)
 const txModalOpen = ref(false)
 const txModalType = ref('expense')
 const editingTx = ref(null)
@@ -68,9 +77,11 @@ const ASSET_PRIVACY_STORAGE_KEY = 'cataty_hide_asset_metrics'
 
 const loadAssetPrivacyPref = () => {
   try {
-    return typeof window !== 'undefined' && window.localStorage?.getItem(ASSET_PRIVACY_STORAGE_KEY) === 'true'
+    if (typeof window === 'undefined' || !window.localStorage) return true
+    const saved = window.localStorage.getItem(ASSET_PRIVACY_STORAGE_KEY)
+    return saved === null ? true : saved === 'true'
   } catch {
-    return false
+    return true
   }
 }
 
@@ -105,18 +116,51 @@ onMounted(() => {
 })
 
 const navItems = [
-  { id: 'beranda', label: 'Beranda', icon: Home },
-  { id: 'riwayat', label: 'Riwayat', icon: History },
+  { id: 'transaksi', label: 'Transaksi', icon: BookOpen },
+  { id: 'akun', label: 'Akun', icon: Wallet },
   { id: 'laporan', label: 'Laporan', icon: PieChart },
+  { id: 'utang', label: 'Utang', icon: CreditCard },
   { id: 'lainnya', label: 'Lainnya', icon: LayoutGrid }
 ]
 
-const recentTransactions = computed(() =>
-  store.transactions.value
-    .filter((tx) => !tx.deleted_at)
-    .sort((a, b) => String(b.transaction_date).localeCompare(String(a.transaction_date)))
-    .slice(0, 6)
-)
+const periodTransactions = computed(() => {
+  const active = store.transactions.value.filter((tx) => !tx.deleted_at)
+  if (isDrillDownActive.value) return active
+  const day = selectedDate.value
+  return active.filter((tx) => String(tx.transaction_date).slice(0, 10) === day)
+})
+
+const periodSummary = computed(() => {
+  let income = 0
+  let expense = 0
+  for (const tx of periodTransactions.value) {
+    if (tx.type === 'income') income += tx.total_amount
+    else if (tx.type === 'expense') expense += tx.total_amount
+  }
+  return {
+    income,
+    expense,
+    balance: income - expense
+  }
+})
+
+const periodLabel = computed(() => formatTanggalPendekHari(selectedDate.value))
+
+const isViewingToday = computed(() => selectedDate.value === todayDate.value)
+
+const stepDay = (delta) => {
+  selectedDate.value = shiftIsoDate(selectedDate.value, delta)
+}
+
+const jumpToToday = () => {
+  selectedDate.value = todayDate.value
+  datePickerOpen.value = false
+}
+
+const closeDrillDown = () => {
+  isDrillDownActive.value = false
+  historyPresetFilter.value = null
+}
 
 const activeViewKey = computed(() =>
   activeTab.value === 'lainnya' ? `lainnya-${moreSubView.value}` : activeTab.value
@@ -129,8 +173,10 @@ watch(activeViewKey, () => {
 })
 
 const switchTab = (tabId) => {
-  if (activeTab.value === 'riwayat' && tabId !== 'riwayat') {
+  if (activeTab.value === 'transaksi' && tabId !== 'transaksi') {
     historyPresetFilter.value = null
+    isDrillDownActive.value = false
+    datePickerOpen.value = false
   }
   activeTab.value = tabId
   if (tabId === 'lainnya') {
@@ -279,7 +325,16 @@ const currentMonthExpenseBreakdown = computed(() => {
 
 const openCategoryHistory = (preset) => {
   historyPresetFilter.value = { ...preset }
-  activeTab.value = 'riwayat'
+  isDrillDownActive.value = true
+  datePickerOpen.value = false
+  activeTab.value = 'transaksi'
+}
+
+const openAccountHistory = (acc) => {
+  historyPresetFilter.value = { accountId: acc.id }
+  isDrillDownActive.value = true
+  datePickerOpen.value = false
+  activeTab.value = 'transaksi'
 }
 
 const handleReconcileSubmit = async ({ payload, onDone, onError }) => {
@@ -496,12 +551,19 @@ const handleExportCsv = () => {
   showToast('File CSV transaksi berhasil diunduh.')
 }
 
+const showSyncBadge = computed(() => {
+  if (drive.isSyncing?.value || drive.isBackingUp.value) return true
+  if (drive.remoteConflictFile?.value) return true
+  if (drive.hasPendingBackup.value) return true
+  if (drive.isConnected.value && (!drive.isOnline.value || drive.needsReauth?.value)) return true
+  return false
+})
+
 const syncStatusLabel = computed(() => {
-  if (!drive.isOnline.value) return 'Offline'
   if (drive.isSyncing?.value || drive.isBackingUp.value) return 'Menyinkronkan...'
-  if (!drive.isConnected.value) return 'Offline Ready'
   if (drive.remoteConflictFile?.value) return 'Perlu Konfirmasi'
-  if (drive.needsReauth?.value && drive.hasPendingBackup.value) return 'Perlu Sinkron'
+  if (drive.isConnected.value && !drive.isOnline.value) return 'Offline'
+  if (drive.needsReauth?.value) return 'Perlu Sinkron'
   if (drive.hasPendingBackup.value) return 'Pending Sync'
   return 'Tersinkron'
 })
@@ -510,35 +572,31 @@ const syncStatusLabel = computed(() => {
 <template>
   <div class="min-h-dvh flex flex-col">
     <!-- Top App Bar -->
-    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-sky-100 safe-top-header">
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-sky-100 safe-top-header">
       <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0 shrink-0">
-          <div
-            class="w-9 h-9 rounded-xl bg-sky-700 text-white flex items-center justify-center shadow-xs shrink-0"
+          <img
+            :src="brandMarkUrl"
+            width="40"
+            height="40"
+            alt=""
             aria-hidden="true"
-          >
-            <Cloud class="w-5 h-5" :stroke-width="2" />
-          </div>
+            class="w-10 h-10 shrink-0 object-contain"
+          />
           <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <h1 class="text-base font-bold text-slate-900 leading-tight whitespace-nowrap">Cataty</h1>
-              <span
-                class="px-1.5 py-0.5 rounded-md bg-sky-50 border border-sky-100 text-[10px] font-semibold text-sky-700 leading-none tabular-nums whitespace-nowrap"
-              >
-                v{{ appVersion }}
-              </span>
-            </div>
-            <p class="text-[11px] text-slate-600 leading-tight whitespace-nowrap">Keuangan Pribadi</p>
+            <h1 class="text-base font-bold text-[#0B2545] leading-tight whitespace-nowrap tracking-tight">Cataty</h1>
+            <p class="text-[11px] font-medium text-[#4B647D] leading-tight whitespace-nowrap">by Awanbeo</p>
           </div>
         </div>
 
         <button
+          v-if="showSyncBadge"
           type="button"
-          class="min-h-11 max-w-[168px] sm:max-w-none px-2.5 sm:px-3 rounded-xl border text-[11px] sm:text-xs font-medium flex items-center gap-1.5 transition-colors min-w-0"
+          class="min-h-10 max-w-[168px] sm:max-w-none px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors min-w-0"
           :class="
-            !drive.isOnline.value || drive.hasPendingBackup.value || drive.remoteConflictFile?.value
-              ? 'bg-amber-50 border-amber-200 text-amber-800'
-              : 'bg-sky-50 border-sky-100 text-sky-800 hover:bg-sky-100'
+            drive.isSyncing?.value || drive.isBackingUp.value
+              ? 'bg-[#E8F3FC] border-[#D5E2EE] text-[#0E5A9C] hover:bg-[#D5E2EE]'
+              : 'bg-[#FEF6E4] border-[#F5B82E] text-[#945D00]'
           "
           :aria-label="`Status cadangan Google Drive: ${syncStatusLabel}`"
           @click="
@@ -553,453 +611,348 @@ const syncStatusLabel = computed(() => {
     </header>
 
     <!-- Main Content -->
-    <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 pb-28 space-y-4">
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 pb-44 space-y-4">
       <Transition name="page-fade" mode="out-in">
         <div :key="activeViewKey" class="space-y-4">
-          <!-- BERANDA -->
-          <template v-if="activeTab === 'beranda'">
-        <!-- Hero Available Balance Card -->
-        <section
-          aria-label="Ringkasan Saldo"
-          class="hero-sky-card rounded-2xl p-5 text-white space-y-4"
-        >
-          <div>
-            <p class="text-xs font-medium text-sky-100 uppercase tracking-wider">
-              Available Balance
-            </p>
-            <p class="text-3xl font-bold tracking-tight tabular-nums mt-1">
-              {{ formatRupiah(store.todaySummary.value.availableBalance) }}
-            </p>
-          </div>
-
-          <div class="pt-3 border-t border-white/20 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-[11px] font-medium text-sky-100 uppercase tracking-wider">
-                Aset &amp; Net Worth
-              </p>
+          <!-- TRANSAKSI (Layar Awal) -->
+          <template v-if="activeTab === 'transaksi'">
+            <!-- Header Filter Aktif hanya saat drill-down dari Laporan / Riwayat Akun -->
+            <div
+              v-if="isDrillDownActive"
+              class="flex items-center justify-between gap-2 bg-sky-50 border border-sky-100 rounded-2xl px-3.5 py-2.5"
+            >
+              <p class="text-xs font-semibold text-sky-900">Filter riwayat aktif</p>
               <button
                 type="button"
-                class="min-h-11 min-w-11 -my-2 -mr-2 rounded-xl text-sky-50 hover:text-white hover:bg-white/15 flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
-                :aria-pressed="hideAssetMetrics"
-                aria-label="Sembunyikan Total Aset dan Net Worth"
-                @click="toggleAssetMetricsVisibility"
+                class="min-h-9 px-3 rounded-xl bg-white border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1"
+                @click="closeDrillDown"
               >
-                <EyeOff v-if="hideAssetMetrics" class="w-4 h-4" aria-hidden="true" />
-                <Eye v-else class="w-4 h-4" aria-hidden="true" />
+                <X class="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Kembali ke Harian</span>
               </button>
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5">
-              <div class="bg-black/15 rounded-xl px-3 py-2">
-                <p class="text-[11px] text-sky-50">Total Aset</p>
-                <p class="text-sm font-semibold tabular-nums mt-0.5 text-white">
-                  <template v-if="hideAssetMetrics">
-                    <span aria-hidden="true">Rp ••••••</span>
-                    <span class="sr-only">Nominal disembunyikan</span>
-                  </template>
-                  <template v-else>
-                    {{ formatRupiah(store.todaySummary.value.totalTrackedAssets) }}
-                  </template>
-                </p>
+            <!-- Unified Hero Card: Available Balance + Lipatan Total Aset/Net Worth + Strip Harian -->
+            <section
+              v-if="!isDrillDownActive"
+              aria-label="Ringkasan Saldo dan Arus Kas Harian"
+              class="hero-sky-card rounded-2xl p-4 text-white space-y-3"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-medium text-sky-100 uppercase tracking-wider">
+                    Available Balance
+                  </p>
+                  <p class="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums mt-0.5 break-words">
+                    {{ formatRupiah(store.todaySummary.value.availableBalance) }}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="min-h-11 min-w-11 -mr-2 -mt-1.5 rounded-xl text-sky-50 hover:text-white hover:bg-white/15 flex items-center justify-center transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
+                  :aria-expanded="!hideAssetMetrics"
+                  aria-label="Tampilkan atau sembunyikan Total Aset dan Net Worth"
+                  @click="toggleAssetMetricsVisibility"
+                >
+                  <EyeOff v-if="hideAssetMetrics" class="w-4 h-4" aria-hidden="true" />
+                  <Eye v-else class="w-4 h-4" aria-hidden="true" />
+                </button>
               </div>
-              <div class="bg-black/15 rounded-xl px-3 py-2">
-                <p class="text-[11px] text-sky-50">Net Worth</p>
-                <p class="text-sm font-semibold tabular-nums mt-0.5 text-white">
-                  <template v-if="hideAssetMetrics">
-                    <span aria-hidden="true">Rp ••••••</span>
-                    <span class="sr-only">Nominal disembunyikan</span>
-                  </template>
-                  <template v-else>
-                    {{ formatRupiah(store.todaySummary.value.netWorth) }}
-                  </template>
-                </p>
+
+              <!-- Lipatan Total Aset & Net Worth -->
+              <Transition name="collapse-fade">
+                <div v-if="!hideAssetMetrics" class="grid grid-cols-2 gap-2">
+                  <div class="bg-black/15 rounded-xl px-3 py-2 min-w-0">
+                    <p class="text-[11px] text-sky-50">Total Aset</p>
+                    <p class="text-xs sm:text-sm font-semibold tabular-nums mt-0.5 text-white break-words">
+                      {{ formatRupiah(store.todaySummary.value.totalTrackedAssets) }}
+                    </p>
+                  </div>
+                  <div class="bg-black/15 rounded-xl px-3 py-2 min-w-0">
+                    <p class="text-[11px] text-sky-50">Net Worth</p>
+                    <p class="text-xs sm:text-sm font-semibold tabular-nums mt-0.5 text-white break-words">
+                      {{ formatRupiah(store.todaySummary.value.netWorth) }}
+                    </p>
+                  </div>
+                </div>
+              </Transition>
+
+              <!-- Strip Ringkas 3 Kolom: Masuk | Keluar | Selisih Hari Terpilih -->
+              <div class="bg-white rounded-xl grid grid-cols-3 divide-x divide-sky-100 text-center py-2.5 px-1 shadow-xs">
+                <div class="px-1.5 min-w-0">
+                  <p class="text-[11px] font-medium text-slate-600">Masuk</p>
+                  <p class="text-xs sm:text-sm font-bold tabular-nums text-emerald-700 mt-0.5 break-words">
+                    {{ formatRupiah(periodSummary.income) }}
+                  </p>
+                </div>
+                <div class="px-1.5 min-w-0">
+                  <p class="text-[11px] font-medium text-slate-600">Keluar</p>
+                  <p class="text-xs sm:text-sm font-bold tabular-nums text-rose-700 mt-0.5 break-words">
+                    {{ formatRupiah(periodSummary.expense) }}
+                  </p>
+                </div>
+                <div class="px-1.5 min-w-0">
+                  <p class="text-[11px] font-medium text-slate-600">Selisih</p>
+                  <p
+                    class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 break-words"
+                    :class="periodSummary.balance >= 0 ? 'text-sky-800' : 'text-rose-700'"
+                  >
+                    {{ formatRupiah(periodSummary.balance, { withSign: true }) }}
+                  </p>
+                </div>
               </div>
-            </div>
-          </div>
-        </section>
+            </section>
 
-        <!-- Ringkasan Hari Ini -->
-        <section aria-label="Arus Kas Hari Ini" class="grid grid-cols-2 gap-2.5">
-          <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
-            <p class="text-[11px] font-medium text-slate-500">Pemasukan Hari Ini</p>
-            <p class="text-sm font-bold tabular-nums text-emerald-700 mt-0.5">
-              +{{ formatRupiah(store.todaySummary.value.periodIncome) }}
-            </p>
-          </div>
-          <div class="bg-white border border-sky-100 rounded-2xl p-3.5">
-            <p class="text-[11px] font-medium text-slate-500">Pengeluaran Hari Ini</p>
-            <p class="text-sm font-bold tabular-nums text-rose-700 mt-0.5">
-              -{{ formatRupiah(store.todaySummary.value.periodExpense) }}
-            </p>
-          </div>
-        </section>
-
-        <!-- Quick Actions -->
-        <section aria-label="Aksi Cepat" class="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            class="min-h-12 rounded-xl bg-white border border-sky-100 px-3 py-2.5 flex flex-col items-center justify-center gap-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors"
-            @click="openAddTransaction('expense')"
-          >
-            <ArrowUpRight class="w-4 h-4" aria-hidden="true" />
-            <span>Pengeluaran</span>
-          </button>
-          <button
-            type="button"
-            class="min-h-12 rounded-xl bg-white border border-sky-100 px-3 py-2.5 flex flex-col items-center justify-center gap-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition-colors"
-            @click="openAddTransaction('income')"
-          >
-            <ArrowDownLeft class="w-4 h-4" aria-hidden="true" />
-            <span>Pemasukan</span>
-          </button>
-          <button
-            type="button"
-            class="min-h-12 rounded-xl bg-white border border-sky-100 px-3 py-2.5 flex flex-col items-center justify-center gap-1 text-xs font-semibold text-sky-700 hover:bg-sky-50 transition-colors"
-            @click="openAddTransaction('transfer')"
-          >
-            <ArrowLeftRight class="w-4 h-4" aria-hidden="true" />
-            <span>Transfer</span>
-          </button>
-        </section>
-
-        <!-- Pengingat Transaksi Berulang Jatuh Tempo -->
-        <section
-          v-if="dueRecurringList.length > 0"
-          aria-label="Pengingat Transaksi Berulang"
-          class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2"
-        >
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-bold text-amber-900">
-              {{ dueRecurringList.length }} Transaksi Berulang Jatuh Tempo
-            </p>
-            <button
-              type="button"
-              class="text-xs font-semibold text-sky-700 hover:underline"
-              @click="
-                activeTab = 'lainnya';
-                moreSubView = 'recurring'
-              "
+            <!-- Pengingat Transaksi Berulang Jatuh Tempo -->
+            <section
+              v-if="dueRecurringList.length > 0 && !isDrillDownActive"
+              aria-label="Pengingat Transaksi Berulang"
+              class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2"
             >
-              Kelola
-            </button>
-          </div>
-          <div
-            v-for="due in dueRecurringList"
-            :key="due.id"
-            class="bg-white rounded-xl px-3 py-2 flex items-center justify-between gap-2"
-          >
-            <div class="min-w-0">
-              <p class="text-xs font-semibold text-slate-900 truncate">{{ due.title }}</p>
-              <p class="text-[11px] tabular-nums text-slate-500">{{ formatRupiah(due.amount) }}</p>
-              <p v-if="isRecurringInsufficient(due)" class="text-[11px] font-medium text-rose-700">
-                Saldo akun tidak cukup
-              </p>
-            </div>
-            <button
-              type="button"
-              :disabled="confirmingRecurringIds.has(due.id)"
-              class="min-h-9 px-3 rounded-lg bg-sky-700 text-white text-xs font-semibold shrink-0 disabled:opacity-60"
-              @click="handleRecurringConfirm(due.id)"
-            >
-              {{ confirmingRecurringIds.has(due.id) ? 'Mencatat...' : 'Catat' }}
-            </button>
-          </div>
-        </section>
-
-        <!-- Transaksi Terbaru -->
-        <section class="space-y-2">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-semibold text-slate-600 uppercase tracking-wider">
-              Transaksi Terbaru
-            </h2>
-            <button
-              v-if="recentTransactions.length > 0"
-              type="button"
-              class="text-xs font-semibold text-sky-700 hover:underline"
-              @click="switchTab('riwayat')"
-            >
-              Lihat Semua
-            </button>
-          </div>
-
-          <div
-            v-if="recentTransactions.length === 0"
-            class="bg-white border border-sky-100 rounded-2xl p-6 text-center space-y-2"
-          >
-            <p class="text-sm font-semibold text-slate-900">Belum ada transaksi</p>
-            <p class="text-xs text-slate-600">
-              Catat pemasukan, pengeluaran, atau transfer pertamamu lewat tombol <strong>+</strong> di bawah.
-            </p>
-          </div>
-
-          <div v-else class="bg-white border border-sky-100 rounded-2xl divide-y divide-sky-50">
-            <div
-              v-for="tx in recentTransactions"
-              :key="tx.id"
-              class="px-4 py-3 flex items-center justify-between gap-3"
-            >
-              <div class="min-w-0">
-                <p class="text-sm font-semibold text-slate-900 truncate">{{ tx.title }}</p>
-                <p class="text-[11px] text-slate-500">
-                  {{ formatTanggalSingkat(tx.transaction_date) }}
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-bold text-amber-900">
+                  {{ dueRecurringList.length }} Transaksi Berulang Jatuh Tempo
                 </p>
+                <button
+                  type="button"
+                  class="text-xs font-semibold text-sky-700 hover:underline"
+                  @click="
+                    activeTab = 'lainnya';
+                    moreSubView = 'recurring'
+                  "
+                >
+                  Kelola
+                </button>
               </div>
-              <p
-                class="text-sm font-bold tabular-nums shrink-0"
-                :class="
-                  tx.type === 'income'
-                    ? 'text-emerald-700'
-                    : tx.type === 'expense'
-                      ? 'text-rose-700'
-                      : tx.type === 'adjustment'
-                        ? 'text-slate-700'
-                        : 'text-sky-700'
-                "
+              <div
+                v-for="due in dueRecurringList"
+                :key="due.id"
+                class="bg-white rounded-xl px-3 py-2 flex items-center justify-between gap-2"
               >
-                {{
-                  tx.type === 'income'
-                    ? `+${formatRupiah(tx.total_amount)}`
-                    : tx.type === 'expense'
-                      ? `-${formatRupiah(tx.total_amount)}`
-                      : formatRupiah(tx.total_amount, { withSign: tx.type === 'adjustment' })
-                }}
-              </p>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-slate-900 truncate">{{ due.title }}</p>
+                  <p class="text-[11px] tabular-nums text-slate-600">{{ formatRupiah(due.amount) }}</p>
+                  <p v-if="isRecurringInsufficient(due)" class="text-[11px] font-medium text-rose-700">
+                    Saldo akun tidak cukup
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  :disabled="confirmingRecurringIds.has(due.id)"
+                  class="min-h-10 px-3 rounded-lg bg-sky-700 text-white text-xs font-semibold shrink-0 disabled:opacity-60"
+                  @click="handleRecurringConfirm(due.id)"
+                >
+                  {{ confirmingRecurringIds.has(due.id) ? 'Mencatat...' : 'Catat' }}
+                </button>
+              </div>
+            </section>
+
+            <!-- Daftar Transaksi Tanggal Terpilih -->
+            <TransactionHistoryView
+              :transactions="periodTransactions"
+              :transaction-items="store.transactionItems.value"
+              :accounts="store.accounts.value"
+              :categories="store.categories.value"
+              :merchants="store.merchants.value"
+              :preset-filter="historyPresetFilter"
+              :show-controls="isDrillDownActive"
+              empty-title="Belum ada transaksi"
+              empty-subtitle="Tekan tombol + di kanan bawah untuk mencatat transaksi pada tanggal ini."
+              @edit="openEditTransaction"
+              @delete="handleDeleteTransaction"
+              @clear-preset="closeDrillDown"
+            />
+          </template>
+
+          <!-- AKUN -->
+          <AccountsView
+            v-else-if="activeTab === 'akun'"
+            :accounts="store.accounts.value"
+            :account-balances="store.accountBalances.value"
+            @create="handleAccountCreate"
+            @update="handleAccountUpdate"
+            @reconcile="(acc) => (reconcileTargetAcc = acc)"
+            @view-history="openAccountHistory"
+          />
+
+          <!-- LAPORAN -->
+          <ReportsView
+            v-else-if="activeTab === 'laporan'"
+            :accounts="store.accounts.value"
+            :account-balances="store.accountBalances.value"
+            :transactions="store.transactions.value"
+            :transaction-items="store.transactionItems.value"
+            :categories="store.categories.value"
+            :budgets="store.budgets.value"
+            :receivables="store.receivables.value"
+            :debts="store.debts.value"
+            @select-category="openCategoryHistory"
+            @upsert-budget="handleBudgetUpsert"
+            @delete-budget="handleBudgetDelete"
+          />
+
+          <!-- UTANG & PINJAMAN -->
+          <DebtsView
+            v-else-if="activeTab === 'utang'"
+            :debts="store.debts.value"
+            :debt-payments="store.debtPayments.value"
+            :receivables="store.receivables.value"
+            :receivable-payments="store.receivablePayments.value"
+            :accounts="store.accounts.value"
+            @create="handleDebtCreate"
+            @pay="handleDebtPay"
+            @delete="handleDebtDelete"
+            @create-receivable="handleReceivableCreate"
+            @pay-receivable="handleReceivablePay"
+            @delete-receivable="handleReceivableDelete"
+          />
+
+          <!-- LAINNYA -->
+          <template v-else-if="activeTab === 'lainnya'">
+            <div v-if="moreSubView === 'menu'" class="space-y-3">
+              <h2 class="text-base font-bold text-slate-900">Pengaturan &amp; Data Master</h2>
+              <div class="bg-white border border-sky-100 rounded-2xl divide-y divide-sky-50">
+                <button
+                  type="button"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+                  @click="moreSubView = 'categories'"
+                >
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                      <Tags class="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-slate-900">Kelola Kategori &amp; Subkategori</p>
+                      <p class="text-[11px] text-slate-600">Pemasukan &amp; pengeluaran Bahasa Indonesia</p>
+                    </div>
+                  </div>
+                  <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+                  @click="moreSubView = 'merchants'"
+                >
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                      <Store class="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-slate-900">Daftar Merchant</p>
+                      <p class="text-[11px] text-slate-600">Toko, warung, atau pihak transaksi</p>
+                    </div>
+                  </div>
+                  <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+                  @click="moreSubView = 'budgets'"
+                >
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                      <Target class="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-slate-900">Anggaran (Budget)</p>
+                      <p class="text-[11px] text-slate-600">Batas pengeluaran bulanan per kategori</p>
+                    </div>
+                  </div>
+                  <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+                  @click="moreSubView = 'recurring'"
+                >
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                      <Repeat class="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-slate-900">Transaksi Berulang</p>
+                      <p class="text-[11px] text-slate-600">Jadwal tagihan atau pemasukan rutin</p>
+                    </div>
+                  </div>
+                  <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
+                  @click="moreSubView = 'backup'"
+                >
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+                      <HardDriveDownload class="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-slate-900">Pencadangan &amp; Ekspor Data</p>
+                      <p class="text-[11px] text-slate-600">Google Drive auto-backup, JSON &amp; CSV</p>
+                    </div>
+                  </div>
+                  <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
+                </button>
+              </div>
             </div>
-          </div>
-        </section>
-      </template>
 
-      <!-- RIWAYAT -->
-      <TransactionHistoryView
-        v-else-if="activeTab === 'riwayat'"
-        :transactions="store.transactions.value"
-        :transaction-items="store.transactionItems.value"
-        :accounts="store.accounts.value"
-        :categories="store.categories.value"
-        :merchants="store.merchants.value"
-        :preset-filter="historyPresetFilter"
-        @edit="openEditTransaction"
-        @delete="handleDeleteTransaction"
-        @clear-preset="historyPresetFilter = null"
-      />
+            <CategoriesView
+              v-else-if="moreSubView === 'categories'"
+              :categories="store.categories.value"
+              @create="handleCategoryCreate"
+              @update="handleCategoryUpdate"
+              @delete-or-archive="handleCategoryDeleteOrArchive"
+            />
 
-      <!-- LAPORAN -->
-      <ReportsView
-        v-else-if="activeTab === 'laporan'"
-        :accounts="store.accounts.value"
-        :account-balances="store.accountBalances.value"
-        :transactions="store.transactions.value"
-        :transaction-items="store.transactionItems.value"
-        :categories="store.categories.value"
-        :budgets="store.budgets.value"
-        :receivables="store.receivables.value"
-        :debts="store.debts.value"
-        @select-category="openCategoryHistory"
-        @upsert-budget="handleBudgetUpsert"
-        @delete-budget="handleBudgetDelete"
-      />
+            <MerchantsView
+              v-else-if="moreSubView === 'merchants'"
+              :merchants="store.merchants.value"
+              @create="handleMerchantCreate"
+              @update="handleMerchantUpdate"
+            />
 
-      <!-- LAINNYA -->
-      <template v-else-if="activeTab === 'lainnya'">
-        <div v-if="moreSubView === 'menu'" class="space-y-3">
-          <h2 class="text-base font-bold text-slate-900">Pengaturan &amp; Data Master</h2>
-          <div class="bg-white border border-sky-100 rounded-2xl divide-y divide-sky-50">
-            <button
-              type="button"
-              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
-              @click="moreSubView = 'accounts'"
-            >
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
-                  <Wallet class="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <p class="text-sm font-semibold text-slate-900">Kelola Akun</p>
-                  <p class="text-[11px] text-slate-500">Rekening, tunai, e-wallet, tabungan</p>
-                </div>
-              </div>
-              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
-            </button>
+            <BudgetsView
+              v-else-if="moreSubView === 'budgets'"
+              :budgets="store.budgets.value"
+              :categories="store.categories.value"
+              :expense-breakdown="currentMonthExpenseBreakdown"
+              @upsert="handleBudgetUpsert"
+              @delete="handleBudgetDelete"
+            />
 
-            <button
-              type="button"
-              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
-              @click="moreSubView = 'categories'"
-            >
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
-                  <Tags class="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <p class="text-sm font-semibold text-slate-900">Kelola Kategori &amp; Subkategori</p>
-                  <p class="text-[11px] text-slate-500">Pemasukan &amp; pengeluaran Bahasa Indonesia</p>
-                </div>
-              </div>
-              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
-            </button>
+            <RecurringView
+              v-else-if="moreSubView === 'recurring'"
+              :recurring-list="store.recurringTransactions.value"
+              :accounts="store.accounts.value"
+              :account-balances="store.accountBalances.value"
+              :categories="store.categories.value"
+              :confirming-ids="confirmingRecurringIds"
+              @create="handleRecurringCreate"
+              @update="handleRecurringUpdate"
+              @delete="handleRecurringDelete"
+              @confirm="handleRecurringConfirm"
+              @toggle="handleRecurringToggle"
+            />
 
-            <button
-              type="button"
-              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
-              @click="moreSubView = 'merchants'"
-            >
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
-                  <Store class="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <p class="text-sm font-semibold text-slate-900">Daftar Merchant</p>
-                  <p class="text-[11px] text-slate-500">Toko, warung, atau pihak transaksi</p>
-                </div>
-              </div>
-              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
-              @click="moreSubView = 'debts'"
-            >
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
-                  <CreditCard class="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <p class="text-sm font-semibold text-slate-900">Utang &amp; Pinjaman</p>
-                  <p class="text-[11px] text-slate-500">Catat utang saya &amp; utang orang lain ke saya</p>
-                </div>
-              </div>
-              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
-              @click="moreSubView = 'budgets'"
-            >
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
-                  <Target class="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <p class="text-sm font-semibold text-slate-900">Anggaran (Budget)</p>
-                  <p class="text-[11px] text-slate-500">Batas pengeluaran bulanan per kategori</p>
-                </div>
-              </div>
-              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
-              @click="moreSubView = 'recurring'"
-            >
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
-                  <Repeat class="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <p class="text-sm font-semibold text-slate-900">Transaksi Berulang</p>
-                  <p class="text-[11px] text-slate-500">Jadwal tagihan atau pemasukan rutin</p>
-                </div>
-              </div>
-              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-sky-50/60"
-              @click="moreSubView = 'backup'"
-            >
-              <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
-                  <HardDriveDownload class="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <p class="text-sm font-semibold text-slate-900">Pencadangan &amp; Ekspor Data</p>
-                  <p class="text-[11px] text-slate-500">Google Drive auto-backup, JSON &amp; CSV</p>
-                </div>
-              </div>
-              <ChevronRight class="w-4 h-4 text-slate-400" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        <AccountsView
-          v-else-if="moreSubView === 'accounts'"
-          :accounts="store.accounts.value"
-          :account-balances="store.accountBalances.value"
-          @create="handleAccountCreate"
-          @update="handleAccountUpdate"
-          @reconcile="(acc) => (reconcileTargetAcc = acc)"
-        />
-
-        <CategoriesView
-          v-else-if="moreSubView === 'categories'"
-          :categories="store.categories.value"
-          @create="handleCategoryCreate"
-          @update="handleCategoryUpdate"
-          @delete-or-archive="handleCategoryDeleteOrArchive"
-        />
-
-        <MerchantsView
-          v-else-if="moreSubView === 'merchants'"
-          :merchants="store.merchants.value"
-          @create="handleMerchantCreate"
-          @update="handleMerchantUpdate"
-        />
-
-        <DebtsView
-          v-else-if="moreSubView === 'debts'"
-          :debts="store.debts.value"
-          :debt-payments="store.debtPayments.value"
-          :receivables="store.receivables.value"
-          :receivable-payments="store.receivablePayments.value"
-          :accounts="store.accounts.value"
-          @create="handleDebtCreate"
-          @pay="handleDebtPay"
-          @delete="handleDebtDelete"
-          @create-receivable="handleReceivableCreate"
-          @pay-receivable="handleReceivablePay"
-          @delete-receivable="handleReceivableDelete"
-        />
-
-        <BudgetsView
-          v-else-if="moreSubView === 'budgets'"
-          :budgets="store.budgets.value"
-          :categories="store.categories.value"
-          :expense-breakdown="currentMonthExpenseBreakdown"
-          @upsert="handleBudgetUpsert"
-          @delete="handleBudgetDelete"
-        />
-
-        <RecurringView
-          v-else-if="moreSubView === 'recurring'"
-          :recurring-list="store.recurringTransactions.value"
-          :accounts="store.accounts.value"
-          :account-balances="store.accountBalances.value"
-          :categories="store.categories.value"
-          :confirming-ids="confirmingRecurringIds"
-          @create="handleRecurringCreate"
-          @update="handleRecurringUpdate"
-          @delete="handleRecurringDelete"
-          @confirm="handleRecurringConfirm"
-          @toggle="handleRecurringToggle"
-        />
-
-        <BackupSettingsView
-          v-else-if="moreSubView === 'backup'"
-          :drive="drive"
-          @export-json="handleExportJson"
-          @import-json="handleImportJson"
-          @export-csv="handleExportCsv"
-          @toast="showToast"
-        />
-      </template>
+            <BackupSettingsView
+              v-else-if="moreSubView === 'backup'"
+              :drive="drive"
+              @export-json="handleExportJson"
+              @import-json="handleImportJson"
+              @export-csv="handleExportCsv"
+              @toast="showToast"
+            />
+          </template>
         </div>
       </Transition>
 
-      <footer class="pt-4 pb-2 text-center text-[11px] text-slate-500 space-y-0.5">
+      <footer
+        v-if="activeTab === 'lainnya' && moreSubView === 'menu'"
+        class="pt-4 pb-2 text-center text-[11px] text-slate-500 space-y-0.5"
+      >
         <p class="font-medium text-slate-600 tabular-nums">Cataty v{{ appVersion }}</p>
         <p class="flex items-center justify-center gap-1">
           <span>Crafted with</span>
@@ -1068,43 +1021,102 @@ const syncStatusLabel = computed(() => {
       </div>
     </Transition>
 
-    <!-- Bottom Navigation + FAB -->
+    <!-- Floating Dock: Slider Tanggal + FAB (+) kanan bawah -->
+    <div
+      v-if="activeTab === 'transaksi' && !isDrillDownActive"
+      class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 pointer-events-none"
+    >
+      <div class="max-w-3xl mx-auto px-4 space-y-2">
+        <!-- Popover Pilih Tanggal -->
+        <Transition name="collapse-fade">
+          <div
+            v-if="datePickerOpen"
+            class="pointer-events-auto bg-white border border-sky-200 rounded-2xl p-3 shadow-xl flex items-center gap-2"
+          >
+            <input
+              v-model="selectedDate"
+              type="date"
+              aria-label="Pilih tanggal transaksi"
+              class="flex-1 min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900"
+              @change="datePickerOpen = false"
+            />
+            <button
+              v-if="!isViewingToday"
+              type="button"
+              class="min-h-11 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 shrink-0"
+              @click="jumpToToday"
+            >
+              Hari Ini
+            </button>
+            <button
+              type="button"
+              class="min-h-11 min-w-11 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0"
+              aria-label="Tutup pemilih tanggal"
+              @click="datePickerOpen = false"
+            >
+              <X class="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </Transition>
+
+        <div class="flex items-center gap-2.5">
+          <!-- Pill Slider Tanggal -->
+          <div
+            role="group"
+            aria-label="Navigasi tanggal transaksi"
+            class="pointer-events-auto flex-1 min-w-0 h-14 px-1.5 rounded-full bg-white/95 backdrop-blur-md border border-sky-200 shadow-lg shadow-sky-900/10 flex items-center justify-between gap-1"
+          >
+            <button
+              type="button"
+              class="min-h-11 min-w-11 rounded-full flex items-center justify-center text-sky-800 hover:bg-sky-50 transition-colors shrink-0"
+              aria-label="Hari sebelumnya"
+              @click="stepDay(-1)"
+            >
+              <ChevronLeft class="w-5 h-5" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              class="flex-1 min-w-0 min-h-11 px-1 rounded-full flex items-center justify-center gap-1.5 text-sm font-bold text-slate-900 hover:bg-sky-50 transition-colors"
+              :aria-label="`Pilih tanggal: ${periodLabel}`"
+              :aria-expanded="datePickerOpen"
+              @click="datePickerOpen = !datePickerOpen"
+            >
+              <Calendar class="w-4 h-4 text-sky-700 shrink-0" aria-hidden="true" />
+              <span class="whitespace-nowrap truncate">{{ periodLabel }}</span>
+            </button>
+
+            <button
+              type="button"
+              class="min-h-11 min-w-11 rounded-full flex items-center justify-center text-sky-800 hover:bg-sky-50 transition-colors shrink-0"
+              aria-label="Hari berikutnya"
+              @click="stepDay(1)"
+            >
+              <ChevronRight class="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <!-- FAB (+) kanan bawah -->
+          <button
+            type="button"
+            class="pointer-events-auto shrink-0 w-14 h-14 rounded-full bg-sky-700 text-white flex items-center justify-center shadow-lg shadow-sky-700/35 hover:bg-sky-800 active:scale-95 transition-all"
+            aria-label="Catat transaksi baru"
+            @click="openAddTransaction('expense')"
+          >
+            <Plus class="w-6 h-6" :stroke-width="2.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation (5 Tab Langsung) -->
     <nav
       aria-label="Navigasi Utama"
       class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-sky-100 safe-bottom-nav"
     >
       <div class="max-w-3xl mx-auto px-2 h-16 grid grid-cols-5 items-center gap-1">
         <button
-          v-for="item in navItems.slice(0, 2)"
-          :key="item.id"
-          type="button"
-          class="min-h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors"
-          :class="
-            activeTab === item.id
-              ? 'text-sky-700 bg-sky-50 font-semibold'
-              : 'text-slate-600 hover:text-sky-700'
-          "
-          :aria-current="activeTab === item.id ? 'page' : undefined"
-          @click="switchTab(item.id)"
-        >
-          <component :is="item.icon" class="w-5 h-5" aria-hidden="true" />
-          <span>{{ item.label }}</span>
-        </button>
-
-        <!-- Center FAB + Catat -->
-        <div class="flex items-center justify-center">
-          <button
-            type="button"
-            class="w-12 h-12 -mt-4 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-lg shadow-sky-600/30 hover:bg-sky-800 active:scale-95 transition-all"
-            aria-label="Catat transaksi baru"
-            @click="openAddTransaction('expense')"
-          >
-            <Plus class="w-6 h-6" :stroke-width="2.25" aria-hidden="true" />
-          </button>
-        </div>
-
-        <button
-          v-for="item in navItems.slice(2)"
+          v-for="item in navItems"
           :key="item.id"
           type="button"
           class="min-h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors"
