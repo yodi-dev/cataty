@@ -291,6 +291,41 @@ select:not([multiple]):not([size]) {
   transform: translateY(-4px);
 }
 
+/* Directional Tab Swipe Transitions */
+.tab-slide-left-enter-active,
+.tab-slide-right-enter-active {
+  transition:
+    opacity 180ms var(--ease-enter),
+    transform 180ms var(--ease-enter);
+}
+
+.tab-slide-left-leave-active,
+.tab-slide-right-leave-active {
+  transition:
+    opacity 110ms var(--ease-exit),
+    transform 110ms var(--ease-exit);
+}
+
+.tab-slide-left-enter-from {
+  opacity: 0;
+  transform: translateX(22px);
+}
+
+.tab-slide-left-leave-to {
+  opacity: 0;
+  transform: translateX(-16px);
+}
+
+.tab-slide-right-enter-from {
+  opacity: 0;
+  transform: translateX(-22px);
+}
+
+.tab-slide-right-leave-to {
+  opacity: 0;
+  transform: translateX(16px);
+}
+
 /* Modal & Bottom-Sheet Transitions */
 .sheet-modal-enter-active {
   transition: opacity 220ms var(--ease-enter);

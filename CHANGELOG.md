@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.3.9] - 2026-12-22
+
+### Added
+- **Navigasi Swipe Horizontal Antar 5 Tab Utama:**
+  - Menambahkan composable [useTabSwipe.js](file:///d:/web/cataty/src/composables/useTabSwipe.js) (tanpa library tambahan) untuk berpindah `Transaksi ↔ Akun ↔ Laporan ↔ Utang ↔ Lainnya` dengan animasi geser sesuai arah (`tab-slide-left` / `tab-slide-right`) di [src/style.css](file:///d:/web/cataty/src/style.css) dan [App.vue](file:///d:/web/cataty/src/App.vue).
+  - Dilengkapi guard ketat: mengabaikan tepi layar iOS (`<= 28px`), batas jarak `72px` & rasio horizontal `1.8×`, batas durasi `550ms`, serta otomatis nonaktif saat modal/dialog terbuka, di sub-menu `Lainnya`, saat *drill-down* aktif, atau di atas input/area scroll horizontal.
+  - Menambahkan unit test gesture swipe & guard di [app.test.js](file:///d:/web/cataty/src/__tests__/app.test.js).
+
 ## [1.3.8] - 2026-12-22
 
 ### Added

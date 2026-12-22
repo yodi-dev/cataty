@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import {
   Cloud,
   BookOpen,
@@ -26,6 +26,7 @@ import { useCatatyDB } from './composables/useCatatyDB.js'
 import { useGoogleDrive } from './composables/useGoogleDrive.js'
 import { useClock } from './composables/useClock.js'
 import { usePwaUpdate } from './composables/usePwaUpdate.js'
+import { useTabSwipe } from './composables/useTabSwipe.js'
 import {
   exportDatabaseSnapshot,
   restoreDatabaseSnapshot,
@@ -62,6 +63,9 @@ drive.onRestoredCallback = () => store.reloadAll()
 
 const activeTab = ref('transaksi') // 'transaksi' | 'akun' | 'laporan' | 'utang' | 'lainnya'
 const moreSubView = ref('menu') // 'menu' | 'categories' | 'merchants' | 'budgets' | 'recurring' | 'backup'
+const pageTransitionName = ref('page-fade')
+const mainRef = ref(null)
+let detachSwipe = null
 const selectedDate = ref(todayDate.value)
 const isDrillDownActive = ref(false)
 const datePickerOpen = ref(false)
@@ -137,6 +141,8 @@ onMounted(() => {
     }, { once: true })
   }
 
+  detachSwipe = tabSwipe.attach(mainRef.value)
+
   initClockWatchers()
   pwa.initPwaUpdate()
   store
@@ -161,6 +167,10 @@ onMounted(() => {
   })
 })
 
+onUnmounted(() => {
+  detachSwipe?.()
+})
+
 const navItems = [
   { id: 'transaksi', label: 'Transaksi', icon: BookOpen },
   { id: 'akun', label: 'Akun', icon: Wallet },
@@ -168,6 +178,25 @@ const navItems = [
   { id: 'utang', label: 'Utang', icon: CreditCard },
   { id: 'lainnya', label: 'Lainnya', icon: LayoutGrid }
 ]
+const tabOrder = navItems.map((i) => i.id)
+
+const tabSwipe = useTabSwipe({
+  tabOrder,
+  getActiveTab: () => activeTab.value,
+  onSwitchTab: (nextTabId) => switchTab(nextTabId),
+  isDisabled: () => {
+    if (txModalOpen.value || reconcileTargetAcc.value || datePickerOpen.value || isDrillDownActive.value) {
+      return true
+    }
+    if (activeTab.value === 'lainnya' && moreSubView.value !== 'menu') {
+      return true
+    }
+    if (typeof document !== 'undefined' && document.querySelector('[role="dialog"]')) {
+      return true
+    }
+    return false
+  }
+})
 
 const periodTransactions = computed(() => {
   const active = store.transactions.value.filter((tx) => !tx.deleted_at)
@@ -219,6 +248,13 @@ watch(activeViewKey, () => {
 })
 
 const switchTab = (tabId) => {
+  const prevIdx = tabOrder.indexOf(activeTab.value)
+  const nextIdx = tabOrder.indexOf(tabId)
+  if (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx) {
+    pageTransitionName.value = nextIdx > prevIdx ? 'tab-slide-left' : 'tab-slide-right'
+  } else {
+    pageTransitionName.value = 'page-fade'
+  }
   if (activeTab.value === 'transaksi' && tabId !== 'transaksi') {
     historyPresetFilter.value = null
     isDrillDownActive.value = false
@@ -692,7 +728,7 @@ const syncStatusLabel = computed(() => {
     </header>
 
     <!-- Main Content -->
-    <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 pb-44 space-y-4">
+    <main ref="mainRef" class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 pb-44 space-y-4">
       <!-- Banner Pembaruan PWA In-App (muncul saat versi baru siap diterapkan) -->
       <Transition name="collapse-fade">
         <div
@@ -724,7 +760,7 @@ const syncStatusLabel = computed(() => {
           </div>
         </div>
       </Transition>
-      <Transition name="page-fade" mode="out-in">
+      <Transition :name="pageTransitionName" mode="out-in">
         <div :key="activeViewKey" class="space-y-4">
           <!-- TRANSAKSI (Layar Awal) -->
           <template v-if="activeTab === 'transaksi'">

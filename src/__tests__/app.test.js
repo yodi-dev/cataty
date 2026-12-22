@@ -723,4 +723,41 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(wrapper.text()).toContain('Dari Akun Mana?')
     wrapper.unmount()
   })
+
+  it('swipe horizontal antar 5 tab utama berpindah halaman dengan guard tepi layar iOS dan scroll vertikal', async () => {
+    const wrapper = mount(App)
+    await flushPromises()
+    const main = wrapper.find('main').element
+
+    const fireSwipe = (startX, startY, endX, endY) => {
+      const start = new Event('touchstart', { bubbles: true })
+      Object.defineProperty(start, 'touches', { value: [{ clientX: startX, clientY: startY }] })
+      main.dispatchEvent(start)
+
+      const end = new Event('touchend', { bubbles: true })
+      Object.defineProperty(end, 'changedTouches', { value: [{ clientX: endX, clientY: endY }] })
+      main.dispatchEvent(end)
+    }
+
+    // Edge swipe dari tepi kiri (x=10) diabaikan (jaga gesture Back iOS)
+    fireSwipe(10, 200, 150, 200)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Saldo Tersedia')
+
+    // Scroll vertikal miring diabaikan
+    fireSwipe(200, 300, 130, 120)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Saldo Tersedia')
+
+    // Swipe kiri dari area aman -> Transaksi ke Akun
+    fireSwipe(260, 300, 120, 305)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Akun & Dompet')
+
+    // Swipe kanan -> Akun kembali ke Transaksi
+    fireSwipe(120, 300, 260, 302)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Saldo Tersedia')
+    wrapper.unmount()
+  })
 })
