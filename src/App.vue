@@ -25,6 +25,7 @@ import db from './db/index.js'
 import { useCatatyDB } from './composables/useCatatyDB.js'
 import { useGoogleDrive } from './composables/useGoogleDrive.js'
 import { useClock } from './composables/useClock.js'
+import { usePwaUpdate } from './composables/usePwaUpdate.js'
 import {
   exportDatabaseSnapshot,
   restoreDatabaseSnapshot,
@@ -52,6 +53,7 @@ import brandMarkUrl from './assets/brand-mark.svg'
 
 const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'
 const { todayDate, currentMonthKey, initClockWatchers } = useClock()
+const pwa = usePwaUpdate()
 const drive = useGoogleDrive(db)
 const store = useCatatyDB({
   onMutated: () => drive.scheduleAutoBackup()
@@ -109,6 +111,7 @@ const showToast = (msg, { tone = 'info' } = {}) => {
 
 onMounted(() => {
   initClockWatchers()
+  pwa.initPwaUpdate()
   store.init().catch((err) => {
     showToast(err?.message || 'Gagal membuka database lokal.', { tone: 'error' })
   })
@@ -590,6 +593,21 @@ const handleSeedDevData = async () => {
   }
 }
 
+const handleCheckForUpdate = async () => {
+  const status = await pwa.checkForUpdate()
+  if (status === 'update-available') {
+    showToast('Versi baru tersedia — tekan tombol Perbarui di atas.')
+  } else if (status === 'up-to-date') {
+    showToast('Aplikasi sudah versi terbaru.')
+  } else if (status === 'offline') {
+    showToast('Sedang offline — tidak bisa memeriksa pembaruan.', { tone: 'error' })
+  } else if (status === 'unsupported') {
+    showToast('Pembaruan otomatis belum aktif di mode ini.')
+  } else {
+    showToast('Gagal memeriksa pembaruan.', { tone: 'error' })
+  }
+}
+
 const syncStatusLabel = computed(() => {
   if (drive.isSyncing?.value || drive.isBackingUp.value) return 'Menyinkronkan...'
   if (drive.remoteConflictFile?.value) return 'Perlu Konfirmasi'
@@ -643,6 +661,37 @@ const syncStatusLabel = computed(() => {
 
     <!-- Main Content -->
     <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 pb-44 space-y-4">
+      <!-- Banner Pembaruan PWA In-App (muncul saat versi baru siap diterapkan) -->
+      <Transition name="collapse-fade">
+        <div
+          v-if="pwa.needRefresh.value"
+          role="status"
+          aria-live="polite"
+          class="rounded-2xl bg-[#0A4D7A] text-white px-3.5 py-2.5 shadow-md flex items-center justify-between gap-2.5"
+        >
+          <p class="text-xs font-semibold leading-snug min-w-0">
+            Versi baru tersedia
+          </p>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              :disabled="pwa.isApplyingUpdate.value"
+              class="min-h-8 px-3 rounded-full bg-[#F5B82E] text-[#0B2545] text-xs font-bold hover:brightness-95 disabled:opacity-60"
+              @click="pwa.applyUpdate"
+            >
+              {{ pwa.isApplyingUpdate.value ? 'Memuat...' : 'Perbarui' }}
+            </button>
+            <button
+              type="button"
+              class="min-h-8 min-w-8 rounded-full text-white/80 hover:bg-white/15 flex items-center justify-center"
+              aria-label="Tutup pemberitahuan pembaruan"
+              @click="pwa.dismissUpdate"
+            >
+              <X class="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </Transition>
       <Transition name="page-fade" mode="out-in">
         <div :key="activeViewKey" class="space-y-4">
           <!-- TRANSAKSI (Layar Awal) -->
@@ -989,7 +1038,18 @@ const syncStatusLabel = computed(() => {
         v-if="activeTab === 'lainnya' && moreSubView === 'menu'"
         class="pt-4 pb-2 text-center text-[11px] text-slate-500 space-y-0.5"
       >
-        <p class="font-medium text-slate-600 tabular-nums">Cataty v{{ appVersion }}</p>
+        <p class="font-medium text-slate-600 tabular-nums flex items-center justify-center gap-2">
+          <span>Cataty v{{ appVersion }}</span>
+          <span aria-hidden="true" class="text-slate-300">&bull;</span>
+          <button
+            type="button"
+            :disabled="pwa.isCheckingUpdate.value"
+            class="font-semibold text-[#0A4D7A] hover:underline disabled:opacity-60"
+            @click="handleCheckForUpdate"
+          >
+            {{ pwa.isCheckingUpdate.value ? 'Memeriksa...' : 'Cek pembaruan' }}
+          </button>
+        </p>
         <p class="flex items-center justify-center gap-1">
           <span>Crafted with</span>
           <Heart class="w-3.5 h-3.5 text-rose-500 fill-rose-500 inline" aria-hidden="true" />

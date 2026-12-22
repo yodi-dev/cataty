@@ -177,6 +177,12 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     await wrapper.find('button[aria-label="Kembali ke riwayat akun"]').trigger('click')
     expect(wrapper.text()).toContain('Riwayat Transaksi (19)')
     expect(wrapper.emitted('view-history')).toBeUndefined()
+
+    // Tutup modal akun -> FAB (+) kanan bawah membuka Bottom Sheet Akun Baru
+    await wrapper.find('button[aria-label="Tutup aksi akun"]').trigger('click')
+    await wrapper.find('button[aria-label="Tambah akun baru"]').trigger('click')
+    expect(wrapper.text()).toContain('Akun Baru')
+    expect(wrapper.find('#acc-name').exists()).toBe(true)
   })
 
   it('DebtsView menampilkan ringkasan Utang Saya vs Utang Orang ke Saya, melipat catatan Lunas, dan bisa berpindah tab Orang Berutang', async () => {

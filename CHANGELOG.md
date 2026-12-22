@@ -9,6 +9,16 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.3.7] - 2026-12-22
+
+### Added
+- **Pembaruan PWA In-App Tanpa Tutup Aplikasi:**
+  - Mengubah `registerType` di [vite.config.js](file:///d:/web/cataty/vite.config.js) menjadi `'prompt'` dan menambahkan composable [usePwaUpdate.js](file:///d:/web/cataty/src/composables/usePwaUpdate.js) yang otomatis memeriksa pembaruan saat aplikasi kembali aktif (`visibilitychange`).
+  - Menambahkan banner **`Versi baru tersedia`** dengan tombol **`Perbarui`** (aksen **Coin Gold `#F5B82E`** dengan teks `#0B2545`) serta tombol **`Cek pembaruan`** di footer menu `Lainnya` di [App.vue](file:///d:/web/cataty/src/App.vue).
+
+### Changed
+- **Konsistensi FAB `+` di Halaman `Akun`:** Memindahkan tombol tambah akun dari header atas ke **FAB `+` kanan bawah** (identik dengan tab `Transaksi`) dan menampilkan form **`Akun Baru`** di dalam Bottom Sheet di [AccountsView.vue](file:///d:/web/cataty/src/components/AccountsView.vue).
+
 ## [1.3.6] - 2026-12-22
 
 ### Changed

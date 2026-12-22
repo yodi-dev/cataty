@@ -72,7 +72,15 @@ const backToHistory = () => {
   sheetMode.value = 'history'
 }
 
+const closeCreateSheet = () => {
+  showCreateForm.value = false
+}
+
 const handleEscape = () => {
+  if (showCreateForm.value) {
+    closeCreateSheet()
+    return
+  }
   if (sheetMode.value !== 'history') {
     backToHistory()
     return
@@ -81,7 +89,7 @@ const handleEscape = () => {
 }
 
 useModalBehavior(
-  () => Boolean(selectedActionAcc.value),
+  () => Boolean(selectedActionAcc.value || showCreateForm.value),
   handleEscape
 )
 
@@ -325,19 +333,9 @@ const sheetHeaderTitle = computed(() => {
 
 <template>
   <div class="space-y-4">
-    <div class="flex items-center justify-between gap-2">
-      <div>
-        <h2 class="text-base font-bold text-[#0B2545]">Akun &amp; Dompet</h2>
-        <p class="text-xs text-[#4B647D]">Tap akun untuk riwayat, sesuaikan saldo, atau edit</p>
-      </div>
-      <button
-        type="button"
-        class="min-h-11 px-4 rounded-xl bg-[#0A4D7A] text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-[#083D61] shrink-0"
-        @click="openCreate"
-      >
-        <Plus class="w-4 h-4" aria-hidden="true" />
-        <span>Tambah</span>
-      </button>
+    <div>
+      <h2 class="text-base font-bold text-[#0B2545]">Akun &amp; Dompet</h2>
+      <p class="text-xs text-[#4B647D]">Tap akun untuk riwayat, sesuaikan saldo, atau edit</p>
     </div>
 
     <!-- Ringkasan Total Saldo -->
@@ -363,72 +361,6 @@ const sheetHeaderTitle = computed(() => {
         </div>
       </div>
     </div>
-
-    <!-- Form Tambah Akun Baru -->
-    <form
-      v-if="showCreateForm"
-      class="bg-white border border-[#C3D7EA] rounded-2xl p-4 space-y-3"
-      @submit.prevent="handleCreateSave"
-    >
-      <h3 class="text-sm font-bold text-[#0B2545]">Akun Baru</h3>
-      <div v-if="createErrorMsg" role="alert" class="p-2.5 rounded-xl bg-[#FCEBEF] text-xs text-[#C41E3A]">
-        {{ createErrorMsg }}
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div class="space-y-1">
-          <label for="acc-name" class="text-xs font-semibold text-[#4B647D]">Nama Akun</label>
-          <input
-            id="acc-name"
-            v-model="createName"
-            type="text"
-            required
-            placeholder="Contoh: BCA, GoPay, Dana Darurat"
-            class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
-          />
-        </div>
-        <div class="space-y-1">
-          <label for="acc-type" class="text-xs font-semibold text-[#4B647D]">Jenis Akun</label>
-          <select
-            id="acc-type"
-            v-model="createType"
-            class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
-          >
-            <option v-for="(label, key) in accountTypeLabels" :key="key" :value="key">
-              {{ label }}
-            </option>
-          </select>
-        </div>
-      </div>
-
-      <div class="space-y-1">
-        <label for="acc-opening" class="text-xs font-semibold text-[#4B647D]">Saldo Awal</label>
-        <CurrencyInput id="acc-opening" v-model="createOpeningBalance" />
-      </div>
-
-      <div class="space-y-2 pt-1">
-        <label class="flex items-center gap-2.5 text-xs text-[#0B2545] cursor-pointer">
-          <input v-model="createIncludeAvailable" type="checkbox" class="w-4 h-4 accent-[#0A4D7A]" />
-          <span>Masukkan ke hitungan <strong>Saldo Tersedia</strong> (uang siap pakai)</span>
-        </label>
-      </div>
-
-      <div class="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          class="min-h-11 px-4 rounded-xl bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
-          @click="showCreateForm = false"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          class="min-h-11 px-4 rounded-xl bg-[#0A4D7A] text-white text-xs font-semibold hover:bg-[#083D61]"
-        >
-          Simpan
-        </button>
-      </div>
-    </form>
 
     <!-- Active Accounts (Compact 1-Row List, sorted by Tersedia -> Paling Sering Dipakai) -->
     <div
@@ -502,6 +434,106 @@ const sheetHeaderTitle = computed(() => {
         </div>
       </div>
     </div>
+
+    <!-- Floating FAB (+) kanan bawah (sejajar & konsisten dengan tab Transaksi) -->
+    <div class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 pointer-events-none">
+      <div class="max-w-3xl mx-auto px-4 flex justify-end">
+        <button
+          type="button"
+          class="pointer-events-auto w-14 h-14 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+          aria-label="Tambah akun baru"
+          @click="openCreate"
+        >
+          <Plus class="w-6 h-6" :stroke-width="2.5" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet Tambah Akun Baru -->
+    <Transition name="sheet-modal">
+      <div
+        v-if="showCreateForm"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B2545]/45 backdrop-blur-xs"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tambah akun baru"
+        @click.self="closeCreateSheet"
+      >
+        <div class="modal-panel w-full sm:max-w-md max-h-[85dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
+          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-[#F2F7FB] border-b border-[#E6F0F8]">
+            <h3 class="text-base font-bold text-[#0B2545]">Akun Baru</h3>
+            <button
+              type="button"
+              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-[#4B647D] hover:bg-[#E6F0F8]"
+              aria-label="Tutup form akun baru"
+              @click="closeCreateSheet"
+            >
+              <X class="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <form
+            class="flex-1 min-h-0 overflow-y-auto p-4 safe-bottom-sheet space-y-3.5"
+            @submit.prevent="handleCreateSave"
+          >
+            <div v-if="createErrorMsg" role="alert" class="p-2.5 rounded-xl bg-[#FCEBEF] text-xs text-[#C41E3A]">
+              {{ createErrorMsg }}
+            </div>
+
+            <div class="space-y-1">
+              <label for="acc-name" class="text-xs font-semibold text-[#4B647D]">Nama Akun</label>
+              <input
+                id="acc-name"
+                v-model="createName"
+                type="text"
+                required
+                placeholder="Contoh: BCA, GoPay, Dana Darurat"
+                class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+              />
+            </div>
+
+            <div class="space-y-1">
+              <label for="acc-type" class="text-xs font-semibold text-[#4B647D]">Jenis Akun</label>
+              <select
+                id="acc-type"
+                v-model="createType"
+                class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+              >
+                <option v-for="(label, key) in accountTypeLabels" :key="key" :value="key">
+                  {{ label }}
+                </option>
+              </select>
+            </div>
+
+            <div class="space-y-1">
+              <label for="acc-opening" class="text-xs font-semibold text-[#4B647D]">Saldo Awal</label>
+              <CurrencyInput id="acc-opening" v-model="createOpeningBalance" />
+            </div>
+
+            <label class="flex items-center gap-2.5 text-xs text-[#0B2545] cursor-pointer pt-1">
+              <input v-model="createIncludeAvailable" type="checkbox" class="w-4 h-4 accent-[#0A4D7A]" />
+              <span>Masukkan ke hitungan <strong>Saldo Tersedia</strong> (uang siap pakai)</span>
+            </label>
+
+            <div class="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                class="min-h-11 px-4 rounded-xl bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
+                @click="closeCreateSheet"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                class="min-h-11 px-5 rounded-xl bg-[#0A4D7A] text-white text-xs font-semibold hover:bg-[#083D61]"
+              >
+                Simpan
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Transition>
 
     <!-- Unified Account Bottom Sheet (Semua aktivitas akun ada di satu modal yang sama) -->
     <Transition name="sheet-modal">
