@@ -47,8 +47,139 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <style>
+      #cataty-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(165deg, #0c588b 0%, #0a4d7a 58%, #083d61 100%);
+        color: #ffffff;
+        overflow: hidden;
+        padding: env(safe-area-inset-top, 0px) 1.5rem env(safe-area-inset-bottom, 0px);
+        transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #cataty-splash::before {
+        content: '';
+        position: absolute;
+        top: -15%;
+        right: -25%;
+        width: 80vw;
+        height: 80vw;
+        max-width: 460px;
+        max-height: 460px;
+        border-radius: 9999px;
+        pointer-events: none;
+        background: radial-gradient(circle, rgba(43, 140, 232, 0.28) 0%, rgba(10, 77, 122, 0) 70%);
+      }
+      #cataty-splash::after {
+        content: '';
+        position: absolute;
+        bottom: -18%;
+        left: -22%;
+        width: 72vw;
+        height: 72vw;
+        max-width: 420px;
+        max-height: 420px;
+        border-radius: 9999px;
+        pointer-events: none;
+        background: radial-gradient(circle, rgba(245, 184, 46, 0.14) 0%, rgba(10, 77, 122, 0) 70%);
+      }
+      #cataty-splash.is-hidden {
+        opacity: 0;
+        transform: scale(1.02);
+        pointer-events: none;
+      }
+      .cataty-splash-content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        animation: catatySplashIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .cataty-splash-logo {
+        width: 132px;
+        height: auto;
+        filter: drop-shadow(0 16px 28px rgba(5, 38, 64, 0.42));
+      }
+      .cataty-splash-title {
+        margin: 18px 0 0;
+        font-family: 'Outfit Variable', 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        font-size: 36px;
+        font-weight: 800;
+        line-height: 1.08;
+        letter-spacing: -0.025em;
+        color: #ffffff;
+      }
+      .cataty-splash-sub {
+        margin: 4px 0 0;
+        font-family: 'Outfit Variable', 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        color: #cbe2f4;
+      }
+      @keyframes catatySplashIn {
+        from { opacity: 0; transform: translateY(10px) scale(0.94); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #cataty-splash { transition: opacity 120ms ease; }
+        #cataty-splash.is-hidden { transform: none; }
+        .cataty-splash-content { animation: none; }
+      }
+    </style>
   </head>
   <body>
+    <div id="cataty-splash" role="status" aria-label="Memuat Cataty by Awanbeo">
+      <div class="cataty-splash-content">
+        <svg class="cataty-splash-logo" xmlns="http://www.w3.org/2000/svg" viewBox="96 100 320 310" width="320" height="310" aria-hidden="true">
+          <g transform="translate(0 28) matrix(0.8464 -0.3312 0.4784 0.7728 257.7 241.6)">
+            <rect x="-112" y="-126" width="220" height="252" rx="26" fill="#073556" />
+          </g>
+          <polygon points="115.1,201.4 210.7,356.0 245.2,367.5 387.4,311.8 397.0,283.1 397.0,311.1 387.4,339.8 245.2,395.5 210.7,384.0 115.1,229.4" fill="#073556" />
+          <g transform="matrix(0.8464 -0.3312 0.4784 0.7728 257.7 241.6)">
+            <rect x="-112" y="-126" width="220" height="252" rx="26" fill="#0A4D7A" />
+          </g>
+          <g transform="translate(-4 36) matrix(0.8464 -0.3312 0.4784 0.7728 263.7 219.6)">
+            <rect x="-86" y="-106" width="176" height="208" rx="18" fill="#052640" opacity="0.40" />
+          </g>
+          <g transform="translate(0 42) matrix(0.8464 -0.3312 0.4784 0.7728 263.7 219.6)">
+            <path d="M -86 -88 Q -86 -106 -68 -106 L 90 -106 L 90 102 L -68 102 Q -86 102 -86 84 Z" fill="#0B2545" stroke="#0B2545" stroke-width="10" stroke-linejoin="round" />
+          </g>
+          <path d="M 148.8 180.1 L 148.8 222.1 L 231.1 355.0 L 254.9 362.9 L 254.9 320.9 L 231.1 313.0 Z" fill="#1B6EC2" stroke="#0B2545" stroke-width="8" stroke-linejoin="round" />
+          <path d="M 244.0 321.5 C 234.0 330.0 234.0 353.0 245.5 363.5 L 388.7 310.6 C 383.0 297.0 383.0 280.0 388.7 268.6 Z" fill="#FFFFFF" stroke="#0B2545" stroke-width="8" stroke-linejoin="round" />
+          <line x1="276.9" y1="333.3" x2="381.9" y2="292.3" stroke="#CBDCEB" stroke-width="4" stroke-linecap="round" />
+          <polygon points="270.2,315.0 295.6,305.0 295.6,340.0 282.9,332.0 270.2,350.0" fill="#0B2545" />
+          <g transform="matrix(0.8464 -0.3312 0.4784 0.7728 263.7 219.6)">
+            <path d="M -86 -88 Q -86 -106 -68 -106 L 90 -106 L 90 102 L -68 102 Q -86 102 -86 84 Z" fill="#2B8CE8" stroke="#0B2545" stroke-width="9" stroke-linejoin="round" />
+            <path d="M -81 -86 Q -81 -101 -66 -101 L -46 -101 L -46 97 L -66 97 Q -81 97 -81 82 Z" fill="#1F7AD1" />
+            <line x1="-64" y1="-72" x2="-64" y2="8" stroke="#7AD4FF" stroke-width="9" stroke-linecap="round" />
+            <circle cx="-64" cy="28" r="5" fill="#7AD4FF" />
+            <path d="M 94 -46 L 58 -46 A 18 18 0 0 0 58 -10 L 94 -10 Z" fill="#FFFFFF" stroke="#0B2545" stroke-width="8" stroke-linejoin="round" />
+            <circle cx="62" cy="-28" r="7" fill="#0B2545" />
+            <g transform="translate(6 -2)">
+              <circle cx="-2" cy="5" r="50" fill="#0B2545" opacity="0.28" />
+              <circle cx="0" cy="0" r="50" fill="#F5B82E" stroke="#0B2545" stroke-width="6" />
+              <circle cx="0" cy="0" r="40" fill="none" stroke="#DF9E12" stroke-width="3" />
+              <g fill="none" stroke="#0B2545" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M -23 13 L -23 -16 L -11 -16 A 8.5 8.5 0 0 1 -11 1 L -23 1" />
+                <path d="M -11 1 L -3 13" />
+                <path d="M 7 -7 L 7 20" />
+                <circle cx="16" cy="3" r="9" />
+              </g>
+            </g>
+          </g>
+        </svg>
+        <p class="cataty-splash-title">Cataty</p>
+        <p class="cataty-splash-sub">by Awanbeo</p>
+      </div>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>

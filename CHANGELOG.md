@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.3.8] - 2026-12-22
+
+### Added
+- **Brand Splash Screen Instan (`Cataty by Awanbeo`):**
+  - Menambahkan *splash screen* layar penuh Navy (`#0A4D7A`) dengan logo buku ledger isometrik `Rp` vektor murni (inline di [index.html](file:///d:/web/cataty/index.html) agar tampil instan tanpa kilatan putih sebelum JS selesai dimuat, 100% offline-first & sesuai [docs/brand/brand-mockup.jpeg](file:///d:/web/cataty/docs/brand/brand-mockup.jpeg)).
+  - Tampil singkat (`~700ms` minimal atau hingga inisialisasi IndexedDB selesai, maksimal pengaman `2500ms`), mendukung **tap untuk melewati**, animasi *fade-out* lembut, dan `prefers-reduced-motion` di [App.vue](file:///d:/web/cataty/src/App.vue).
+- **Edit & Hapus Transaksi Langsung dari Riwayat Akun:** Menambahkan interaksi tap baris transaksi di dalam modal [AccountsView.vue](file:///d:/web/cataty/src/components/AccountsView.vue) untuk membuka aksi **Edit** (memakai `TransactionFormModal` bersama) dan **Hapus** (konfirmasi inline), sehingga transaksi dapat diperbaiki atau dibersihkan langsung tanpa keluar dari tab `Akun`.
+
 ## [1.3.7] - 2026-12-22
 
 ### Added

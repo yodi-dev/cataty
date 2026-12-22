@@ -109,12 +109,44 @@ const showToast = (msg, { tone = 'info' } = {}) => {
   }, tone === 'error' ? 4500 : 3000)
 }
 
+const hideSplashScreen = () => {
+  if (typeof document === 'undefined') return
+  const splash = document.getElementById('cataty-splash')
+  if (!splash || splash.classList.contains('is-hidden')) return
+  splash.classList.add('is-hidden')
+  setTimeout(() => splash.remove(), 340)
+}
+
 onMounted(() => {
+  const splashStart = Date.now()
+  let splashDismissed = false
+  const finishSplash = () => {
+    if (splashDismissed) return
+    splashDismissed = true
+    const elapsed = Date.now() - splashStart
+    const waitMs = Math.max(0, 700 - elapsed)
+    setTimeout(hideSplashScreen, waitMs)
+  }
+
+  // Izinkan tap untuk melewati splash screen lebih cepat
+  if (typeof document !== 'undefined') {
+    const splashEl = document.getElementById('cataty-splash')
+    splashEl?.addEventListener('click', () => {
+      splashDismissed = true
+      hideSplashScreen()
+    }, { once: true })
+  }
+
   initClockWatchers()
   pwa.initPwaUpdate()
-  store.init().catch((err) => {
-    showToast(err?.message || 'Gagal membuka database lokal.', { tone: 'error' })
-  })
+  store
+    .init()
+    .catch((err) => {
+      showToast(err?.message || 'Gagal membuka database lokal.', { tone: 'error' })
+    })
+    .finally(finishSplash)
+  // Batas pengaman agar splash tidak pernah menahan layar terlalu lama
+  setTimeout(finishSplash, 2500)
   drive.initNetworkWatchers()
   drive.handleOAuthRedirectCallback().then((res) => {
     if (res?.openBackupTab) {
@@ -853,11 +885,14 @@ const syncStatusLabel = computed(() => {
             :accounts="store.accounts.value"
             :account-balances="store.accountBalances.value"
             :transactions="store.transactions.value"
+            :transaction-items="store.transactionItems.value"
             @create="handleAccountCreate"
             @update="handleAccountUpdate"
             @reconcile="(acc) => (reconcileTargetAcc = acc)"
             @reconcile-submit="handleReconcileSubmit"
             @view-history="openAccountHistory"
+            @edit-tx="openEditTransaction"
+            @delete-tx="handleDeleteTransaction"
           />
 
           <!-- LAPORAN -->

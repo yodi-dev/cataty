@@ -12,6 +12,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ArrowLeftRight,
+  Trash2,
   X
 } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
@@ -24,10 +25,19 @@ const HISTORY_PAGE_SIZE = 15
 const props = defineProps({
   accounts: { type: Array, default: () => [] },
   accountBalances: { type: Object, default: () => new Map() },
-  transactions: { type: Array, default: () => [] }
+  transactions: { type: Array, default: () => [] },
+  transactionItems: { type: Array, default: () => [] }
 })
 
-const emit = defineEmits(['create', 'update', 'reconcile', 'reconcile-submit', 'view-history'])
+const emit = defineEmits([
+  'create',
+  'update',
+  'reconcile',
+  'reconcile-submit',
+  'view-history',
+  'edit-tx',
+  'delete-tx'
+])
 
 // Form tambah akun baru (inline di atas daftar)
 const showCreateForm = ref(false)
@@ -41,6 +51,8 @@ const createErrorMsg = ref('')
 const selectedAccountId = ref(null)
 const sheetMode = ref('history')
 const visibleHistoryCount = ref(HISTORY_PAGE_SIZE)
+const expandedTxId = ref(null)
+const confirmDeleteTxId = ref(null)
 
 // State Edit di dalam modal
 const editName = ref('')
@@ -57,6 +69,28 @@ const isSavingReconcile = ref(false)
 
 const accountsMap = computed(() => new Map(props.accounts.map((a) => [a.id, a])))
 
+const itemsByTx = computed(() => {
+  const map = new Map()
+  for (const item of props.transactionItems) {
+    if (!map.has(item.transaction_id)) map.set(item.transaction_id, [])
+    map.get(item.transaction_id).push(item)
+  }
+  return map
+})
+
+const isEditableTx = (tx) => tx.type !== 'adjustment' && tx.source_type !== 'debt'
+
+const toggleExpandHistoryTx = (txId) => {
+  confirmDeleteTxId.value = null
+  expandedTxId.value = expandedTxId.value === txId ? null : txId
+}
+
+const confirmDeleteHistoryTx = (txId) => {
+  emit('delete-tx', txId)
+  confirmDeleteTxId.value = null
+  expandedTxId.value = null
+}
+
 const selectedActionAcc = computed(() =>
   selectedAccountId.value ? accountsMap.value.get(selectedAccountId.value) || null : null
 )
@@ -65,6 +99,8 @@ const closeSheet = () => {
   if (isSavingEdit.value || isSavingReconcile.value) return
   selectedAccountId.value = null
   sheetMode.value = 'history'
+  expandedTxId.value = null
+  confirmDeleteTxId.value = null
 }
 
 const backToHistory = () => {
@@ -240,6 +276,8 @@ const openAccountSheet = (acc) => {
   selectedAccountId.value = acc.id
   sheetMode.value = 'history'
   visibleHistoryCount.value = HISTORY_PAGE_SIZE
+  expandedTxId.value = null
+  confirmDeleteTxId.value = null
 }
 
 const openInlineReconcile = () => {
@@ -647,32 +685,91 @@ const sheetHeaderTitle = computed(() => {
               </div>
 
               <div v-else class="divide-y divide-[#E6F0F8]">
-                <div
-                  v-for="tx in visibleAccountHistory"
-                  :key="tx.id"
-                  class="px-4 py-2.5 flex items-center justify-between gap-2.5"
-                >
-                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div
-                      class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                      :class="getTxDisplayMeta(tx, selectedActionAcc.id).badgeClass"
-                      aria-hidden="true"
-                    >
-                      <component :is="getTxDisplayMeta(tx, selectedActionAcc.id).icon" class="w-4 h-4" />
-                    </div>
-                    <div class="min-w-0">
-                      <p class="text-xs font-semibold text-[#0B2545] truncate">{{ tx.title }}</p>
-                      <p class="text-[11px] text-[#56708A] truncate">
-                        {{ getTxDisplayMeta(tx, selectedActionAcc.id).subText }}
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    class="text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
-                    :class="getTxDisplayMeta(tx, selectedActionAcc.id).amountClass"
+                <div v-for="tx in visibleAccountHistory" :key="tx.id">
+                  <button
+                    type="button"
+                    class="w-full px-4 py-2.5 flex items-center justify-between gap-2.5 text-left hover:bg-[#F2F7FB] transition-colors"
+                    :aria-expanded="expandedTxId === tx.id"
+                    :aria-label="`Rincian transaksi ${tx.title}`"
+                    @click="toggleExpandHistoryTx(tx.id)"
                   >
-                    {{ getTxDisplayMeta(tx, selectedActionAcc.id).amountText }}
-                  </span>
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                      <div
+                        class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                        :class="getTxDisplayMeta(tx, selectedActionAcc.id).badgeClass"
+                        aria-hidden="true"
+                      >
+                        <component :is="getTxDisplayMeta(tx, selectedActionAcc.id).icon" class="w-4 h-4" />
+                      </div>
+                      <div class="min-w-0">
+                        <p class="text-xs font-semibold text-[#0B2545] truncate">{{ tx.title }}</p>
+                        <p class="text-[11px] text-[#56708A] truncate">
+                          {{ getTxDisplayMeta(tx, selectedActionAcc.id).subText }}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      class="text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
+                      :class="getTxDisplayMeta(tx, selectedActionAcc.id).amountClass"
+                    >
+                      {{ getTxDisplayMeta(tx, selectedActionAcc.id).amountText }}
+                    </span>
+                  </button>
+
+                  <Transition name="collapse-fade">
+                    <div
+                      v-if="expandedTxId === tx.id"
+                      class="px-4 pb-3 pt-0.5"
+                    >
+                      <div class="p-2.5 rounded-xl bg-[#F2F7FB] border border-[#E6F0F8] space-y-2 text-xs">
+                        <p v-if="tx.note" class="text-[11px] text-[#4B647D] italic">
+                          Catatan: {{ tx.note }}
+                        </p>
+                        <p v-if="!isEditableTx(tx)" class="text-[11px] text-[#56708A]">
+                          Transaksi sistem ({{ tx.type === 'adjustment' ? 'penyesuaian saldo' : 'terkait utang' }}) dikelola dari sumbernya.
+                        </p>
+                        <div v-else-if="confirmDeleteTxId === tx.id" class="flex items-center justify-between gap-2">
+                          <span class="text-[11px] font-semibold text-[#C41E3A]">Hapus transaksi ini?</span>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              class="min-h-8 px-2.5 rounded-lg bg-white border border-[#D5E2EE] text-[11px] font-semibold text-[#4B647D]"
+                              @click="confirmDeleteTxId = null"
+                            >
+                              Batal
+                            </button>
+                            <button
+                              type="button"
+                              class="min-h-8 px-2.5 rounded-lg bg-[#C41E3A] text-white text-[11px] font-semibold"
+                              @click="confirmDeleteHistoryTx(tx.id)"
+                            >
+                              Ya, Hapus
+                            </button>
+                          </div>
+                        </div>
+                        <div v-else class="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            class="min-h-8 px-3 rounded-lg bg-white border border-[#D5E2EE] text-[11px] font-semibold text-[#0A4D7A] hover:bg-[#E8F3FC] inline-flex items-center gap-1"
+                            :aria-label="`Edit transaksi ${tx.title}`"
+                            @click="emit('edit-tx', { transaction: tx, items: itemsByTx.get(tx.id) || [] })"
+                          >
+                            <Pencil class="w-3 h-3" aria-hidden="true" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            class="min-h-8 px-3 rounded-lg bg-white border border-[#D5E2EE] text-[11px] font-semibold text-[#C41E3A] hover:bg-[#FCEBEF] inline-flex items-center gap-1"
+                            :aria-label="`Hapus transaksi ${tx.title}`"
+                            @click="confirmDeleteTxId = tx.id"
+                          >
+                            <Trash2 class="w-3 h-3" aria-hidden="true" />
+                            <span>Hapus</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </Transition>
                 </div>
 
                 <div v-if="remainingHistoryCount > 0" class="p-3 text-center">

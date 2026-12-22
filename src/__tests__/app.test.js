@@ -163,6 +163,14 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     await wrapper.findAll('[role="dialog"] button').find((b) => b.text().includes('Muat lebih banyak')).trigger('click')
     expect(wrapper.text()).not.toContain('Muat lebih banyak')
 
+    // Tap baris transaksi di riwayat akun -> muncul aksi Edit & Hapus inline
+    await wrapper.find('button[aria-label="Rincian transaksi Nabung Emas"]').trigger('click')
+    expect(wrapper.find('button[aria-label="Edit transaksi Nabung Emas"]').exists()).toBe(true)
+    await wrapper.find('button[aria-label="Hapus transaksi Nabung Emas"]').trigger('click')
+    expect(wrapper.text()).toContain('Hapus transaksi ini?')
+    await wrapper.findAll('[role="dialog"] button').find((b) => b.text().trim() === 'Ya, Hapus').trigger('click')
+    expect(wrapper.emitted('delete-tx')[0]).toEqual(['tx-tabungan'])
+
     // Sub-mode Sesuaikan Saldo di dalam modal yang sama + kembali
     await wrapper.findAll('[role="dialog"] button').find((b) => b.text().trim() === 'Sesuaikan').trigger('click')
     expect(wrapper.text()).toContain('Sesuaikan Saldo')
