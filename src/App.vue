@@ -955,6 +955,8 @@ const syncStatusLabel = computed(() => {
             :receivables="store.receivables.value"
             :receivable-payments="store.receivablePayments.value"
             :accounts="store.accounts.value"
+            :account-balances="store.accountBalances.value"
+            :transactions="store.transactions.value"
             @create="handleDebtCreate"
             @pay="handleDebtPay"
             @delete="handleDebtDelete"

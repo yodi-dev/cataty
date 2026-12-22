@@ -9,6 +9,18 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.4.1] - 2026-12-23
+
+### Added
+- **Komponen Bersama `AccountPickerSheet.vue`:** Mengekstrak Bottom Sheet pemilih akun (**Grid 3 kolom** default + toggle **Grid ↔ Daftar bersaldo**) ke [AccountPickerSheet.vue](file:///d:/web/cataty/src/components/AccountPickerSheet.vue) dengan dukungan opsi kosong (`Tidak masuk kas`).
+
+### Changed
+- **Penyeragaman UX Tab `Utang` (`Utang Saya` & `Orang Berutang`):**
+  - Menerapkan prinsip **info di atas, semua kontrol floating di bawah** pada [DebtsView.vue](file:///d:/web/cataty/src/components/DebtsView.vue) dan [ReceivablesView.vue](file:///d:/web/cataty/src/components/ReceivablesView.vue): header murni info, ringkasan putih 2 kolom sejajar (`Utang Saya | Utang Orang ke Saya`), **tab pill 2 kolom floating** dengan **FAB `+`** tepat di samping kanan (otomatis membuka Bottom Sheet sesuai tab aktif).
+  - Menyeragamkan seluruh 4 modal form (**`Catat Utang Saya`**, **`Bayar Cicilan`**, **`Catat Utang Orang`**, **`Terima Bayar`**) dengan urutan *speed-first* (**Akun → Nominal → Nama/Keterangan → Jatuh Tempo**), **`AccountPickerSheet`** terurut `sortAccountsByUsage()`, **autofocus ke Nominal**, header sheet seragam, transisi `sheet-modal` pada dialog hapus, dan **floating bottom dock (`Batal | Simpan`)**.
+- **Polish `TransactionFormModal.vue`:**
+  - Menggunakan `AccountPickerSheet` bersama, mengelompokkan dropdown **Kategori** menjadi **`Induk → ↳ Subkategori`**, menampilkan saldo tipis pada kotak akun terpilih, dan menambahkan validasi inline instan bila akun asal & tujuan **Transfer** sama (menonaktifkan tombol `Simpan`).
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

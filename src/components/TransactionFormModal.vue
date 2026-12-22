@@ -10,11 +10,10 @@ import {
   ChevronUp,
   ArrowLeftRight,
   Wallet,
-  LayoutGrid,
-  List,
   Check
 } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
+import AccountPickerSheet from './AccountPickerSheet.vue'
 import { formatRupiah, getJakartaDateInput } from '../utils/format.js'
 import { sortAccountsByUsage } from '../utils/ledgerEngine.js'
 import { useModalBehavior } from '../composables/useModalBehavior.js'
@@ -68,7 +67,6 @@ const errorMsg = ref('')
 const isSaving = ref(false)
 const showSuggestions = ref(false)
 const accountPickerTarget = ref(null) // null | 'account' | 'from' | 'to'
-const accountPickerMode = ref('grid') // 'grid' | 'list'
 let saveSeq = 0
 let suppressPickerOnTypeSwitch = false
 
@@ -106,10 +104,36 @@ const selectableCategories = computed(() => {
   const refIds = new Set(
     tx ? [...props.editItems, ...items.value].map((i) => i.category_id).filter(Boolean) : []
   )
-  return props.categories.filter(
+  const pool = props.categories.filter(
     (c) => c.type === txType.value && (c.is_active || refIds.has(c.id))
   )
+  const poolById = new Map(pool.map((c) => [c.id, c]))
+  const childrenByParent = new Map()
+  const roots = []
+  for (const cat of pool) {
+    if (cat.parent_id && poolById.has(cat.parent_id)) {
+      if (!childrenByParent.has(cat.parent_id)) childrenByParent.set(cat.parent_id, [])
+      childrenByParent.get(cat.parent_id).push(cat)
+    } else {
+      roots.push(cat)
+    }
+  }
+  const sortByName = (a, b) => String(a.name).localeCompare(String(b.name), 'id')
+  roots.sort(sortByName)
+  const ordered = []
+  for (const root of roots) {
+    ordered.push({ ...root, displayLabel: `${root.name}${root.is_active ? '' : ' (Diarsipkan)'}` })
+    const kids = (childrenByParent.get(root.id) || []).sort(sortByName)
+    for (const kid of kids) {
+      ordered.push({ ...kid, displayLabel: `↳ ${kid.name}${kid.is_active ? '' : ' (Diarsipkan)'}` })
+    }
+  }
+  return ordered
 })
+
+const isSameTransferAccount = computed(
+  () => txType.value === 'transfer' && Boolean(fromAccountId.value) && fromAccountId.value === toAccountId.value
+)
 
 const defaultCategoryId = computed(() => {
   const uncat = activeCategoriesByType.value.find((c) => c.system_key === 'uncategorized')
@@ -245,7 +269,6 @@ const resetForm = () => {
   showNewMerchant.value = false
   newMerchantName.value = ''
   showSuggestions.value = false
-  accountPickerMode.value = 'grid'
 
   if (props.editTransaction) {
     const tx = props.editTransaction
@@ -578,6 +601,9 @@ const handleSubmit = () => {
                   </p>
                 </button>
               </div>
+              <p v-if="isSameTransferAccount" class="text-[11px] font-medium text-[#C41E3A]">
+                Akun asal dan tujuan tidak boleh sama.
+              </p>
             </div>
 
             <div class="space-y-1">
@@ -620,7 +646,15 @@ const handleSubmit = () => {
                     {{ getAccountLabel(accountId) }}
                   </span>
                 </span>
-                <ChevronDown class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
+                <span class="flex items-center gap-1.5 shrink-0">
+                  <span
+                    v-if="accountId"
+                    class="text-xs font-semibold tabular-nums text-[#56708A]"
+                  >
+                    {{ formatRupiah(getAccountBalance(accountId)) }}
+                  </span>
+                  <ChevronDown class="w-4 h-4 text-[#56708A]" aria-hidden="true" />
+                </span>
               </button>
             </div>
 
@@ -712,7 +746,7 @@ const handleSubmit = () => {
                 class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
               >
                 <option v-for="cat in selectableCategories" :key="cat.id" :value="cat.id">
-                  {{ cat.name }}{{ !cat.is_active ? ' (Diarsipkan)' : '' }}
+                  {{ cat.displayLabel }}
                 </option>
               </select>
             </div>
@@ -877,104 +911,18 @@ const handleSubmit = () => {
           </template>
           </form>
 
-          <!-- Account Picker Bottom Sheet (Tepat di atas Floating Bottom Dock) -->
-          <Transition name="sheet-modal">
-            <div
-              v-if="accountPickerTarget"
-              class="absolute inset-0 z-20 flex items-end bg-[#0B2545]/35"
-              @click.self="accountPickerTarget = null"
-            >
-              <div class="w-full max-h-[85%] bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden border-t border-[#D5E2EE]">
-                <div class="px-4 py-3 border-b border-[#E6F0F8] flex items-center justify-between gap-2 bg-[#F2F7FB]">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <h3 class="text-sm font-bold text-[#0B2545] truncate">{{ accountPickerTitle }}</h3>
-                    <span
-                      v-if="txType === 'transfer' && (accountPickerTarget === 'from' || accountPickerTarget === 'to')"
-                      class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F3FC] text-[#0A4D7A] shrink-0"
-                    >
-                      {{ accountPickerTarget === 'from' ? '1/2' : '2/2' }}
-                    </span>
-                  </div>
-                  <div class="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      class="min-h-9 min-w-9 rounded-lg border border-[#D5E2EE] bg-white text-[#0A4D7A] hover:bg-[#E8F3FC] flex items-center justify-center"
-                      :aria-label="accountPickerMode === 'grid' ? 'Ubah ke tampilan daftar' : 'Ubah ke tampilan grid'"
-                      @click="accountPickerMode = accountPickerMode === 'grid' ? 'list' : 'grid'"
-                    >
-                      <List v-if="accountPickerMode === 'grid'" class="w-4 h-4" aria-hidden="true" />
-                      <LayoutGrid v-else class="w-4 h-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      class="min-h-9 min-w-9 rounded-lg text-[#4B647D] hover:bg-[#E6F0F8] flex items-center justify-center"
-                      aria-label="Tutup pilihan akun"
-                      @click="accountPickerTarget = null"
-                    >
-                      <X class="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-
-                <div class="p-4 overflow-y-auto">
-                  <!-- Grid 3 Kolom -->
-                  <div v-if="accountPickerMode === 'grid'" class="grid grid-cols-3 gap-2">
-                    <button
-                      v-for="acc in selectableAccounts"
-                      :key="acc.id"
-                      type="button"
-                      class="min-h-14 px-2 py-2.5 rounded-xl border text-center transition-colors flex flex-col items-center justify-center gap-0.5"
-                      :class="
-                        selectedPickerAccountId === acc.id
-                          ? 'bg-[#0A4D7A] border-[#0A4D7A] text-white'
-                          : accountPickerTarget === 'to' && fromAccountId === acc.id
-                            ? 'bg-[#F2F7FB] border-[#D5E2EE] text-[#56708A] opacity-60'
-                            : 'bg-white border-[#D5E2EE] text-[#0B2545] hover:bg-[#E8F3FC]'
-                      "
-                      @click="selectAccountFromPicker(acc.id)"
-                    >
-                      <span class="text-xs font-bold leading-tight line-clamp-2">{{ acc.name }}</span>
-                      <span
-                        v-if="accountPickerTarget === 'to' && fromAccountId === acc.id"
-                        class="text-[9px] font-medium"
-                      >
-                        Asal
-                      </span>
-                    </button>
-                  </div>
-
-                  <!-- Mode Daftar (Dropdown-like) -->
-                  <div v-else class="divide-y divide-[#E6F0F8] border border-[#D5E2EE] rounded-2xl overflow-hidden">
-                    <button
-                      v-for="acc in selectableAccounts"
-                      :key="acc.id"
-                      type="button"
-                      class="w-full min-h-12 px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-colors"
-                      :class="
-                        selectedPickerAccountId === acc.id
-                          ? 'bg-[#E8F3FC] text-[#0A4D7A]'
-                          : 'bg-white text-[#0B2545] hover:bg-[#F2F7FB]'
-                      "
-                      @click="selectAccountFromPicker(acc.id)"
-                    >
-                      <span class="text-xs font-bold truncate">
-                        {{ acc.name }}{{ !acc.is_active ? ' (Diarsipkan)' : '' }}
-                        <span
-                          v-if="accountPickerTarget === 'to' && fromAccountId === acc.id"
-                          class="text-[10px] font-medium text-[#56708A] ml-1"
-                        >
-                          (Asal)
-                        </span>
-                      </span>
-                      <span class="text-xs font-semibold tabular-nums text-[#4B647D] shrink-0">
-                        {{ formatRupiah(getAccountBalance(acc.id)) }}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </Transition>
+          <!-- Account Picker Bottom Sheet (Shared, tepat di atas Floating Bottom Dock) -->
+          <AccountPickerSheet
+            :open="Boolean(accountPickerTarget)"
+            :title="accountPickerTitle"
+            :step-label="txType === 'transfer' && (accountPickerTarget === 'from' || accountPickerTarget === 'to') ? (accountPickerTarget === 'from' ? '1/2' : '2/2') : ''"
+            :accounts="selectableAccounts"
+            :account-balances="accountBalances"
+            :selected-id="selectedPickerAccountId"
+            :disabled-id="accountPickerTarget === 'to' ? fromAccountId : ''"
+            @select="selectAccountFromPicker"
+            @close="accountPickerTarget = null"
+          />
         </div>
 
         <!-- Floating Bottom Dock: Tab 3 Kolom (kiri) + Tombol Simpan (kanan) — selalu di atas Account Picker -->
@@ -1012,7 +960,7 @@ const handleSubmit = () => {
             <button
               type="submit"
               form="cataty-tx-form"
-              :disabled="isSaving"
+              :disabled="isSaving || isSameTransferAccount"
               class="shrink-0 h-12 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 disabled:opacity-60 transition-all inline-flex items-center gap-1.5"
             >
               <Check class="w-4 h-4" :stroke-width="2.5" aria-hidden="true" />

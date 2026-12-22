@@ -218,11 +218,19 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     await wrapper.findAll('button').find((b) => b.text().includes('Sudah Lunas (1)')).trigger('click')
     expect(wrapper.text()).toContain('Lunas Bank')
 
-    const tabOrang = wrapper.findAll('button').find((b) => b.text().includes('Orang Berutang'))
+    // Tab 2 kolom floating di bawah + FAB (+) mengikuti tab aktif
+    await wrapper.find('button[aria-label="Catat utang saya baru"]').trigger('click')
+    expect(wrapper.find('[role="dialog"][aria-label="Catat Utang Saya"]').exists()).toBe(true)
+    await wrapper.find('button[aria-label="Tutup form utang"]').trigger('click')
+
+    const tabOrang = wrapper.findAll('[role="tab"]').find((b) => b.text().includes('Orang Berutang'))
     await tabOrang.trigger('click')
     expect(wrapper.text()).toContain('Danu')
-    expect(wrapper.text()).toContain('Catat Utang Orang')
     expect(wrapper.text()).not.toContain('Sinta')
+    await wrapper.find('button[aria-label="Catat utang orang baru"]').trigger('click')
+    expect(wrapper.find('[role="dialog"][aria-label="Catat Utang Orang"]').exists()).toBe(true)
+    await wrapper.find('button[aria-label="Tutup form piutang"]').trigger('click')
+
     await wrapper.findAll('button').find((b) => b.text().includes('Sudah Lunas (1)')).trigger('click')
     expect(wrapper.text()).toContain('Sinta')
   })
