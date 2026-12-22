@@ -9,6 +9,16 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.3.5] - 2026-12-22
+
+### Changed
+- **Akulturasi UX Form Transaksi (`TransactionFormModal`):**
+  - Memindahkan tab jenis transaksi 3 kolom (**`Keluar | Masuk | Transfer`**) menjadi *floating bottom dock* di samping tombol **`Simpan`** (dengan warna semantik `#C41E3A`, `#0B7A4B`, `#0A4D7A`) sehingga nyaman dijangkau satu tangan pada layar `375px` di [TransactionFormModal.vue](file:///d:/web/cataty/src/components/TransactionFormModal.vue).
+  - Menerapkan urutan field cepat (**Tanggal & Waktu → Akun → Nominal → Judul + 6 chip rekomendasi histori proaktif → Kategori**) dengan default tanggal mengikuti **`selectedDate`** dari Date Slider di [App.vue](file:///d:/web/cataty/src/App.vue).
+  - Menambahkan **Account Picker Bottom Sheet** di atas dock bawah (default **Grid 3 kolom** dengan toggle **Grid ↔ Daftar** bersaldo): otomatis terbuka saat menambah transaksi baru, mendukung **2 langkah (`1/2` Dari → `2/2` Ke)** untuk **Transfer**, otomatis terbuka ulang saat berpindah antara `Keluar/Masuk` ↔ `Transfer` (sementara `Keluar` ↔ `Masuk` mempertahankan akun terpilih), serta **autofocus langsung ke input Nominal** setelah akun dipilih.
+  - Melipat **Merchant**, **Mode Multi-Item**, dan **Catatan** ke dalam **`+ Opsi Lainnya`** secara default (otomatis terbuka saat mengedit transaksi yang memakainya), serta menambahkan tombol tukar rute **`⇄`** pada mode Transfer.
+  - Menambahkan unit test UX baru di [app.test.js](file:///d:/web/cataty/src/__tests__/app.test.js).
+
 ## [1.3.4] - 2026-12-22
 
 ### Fixed

@@ -607,4 +607,66 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     await incomeTab.trigger('click')
     expect(wrapper.find('#cat-name').exists()).toBe(false)
   })
+
+  it('v1.4.0 UX: TransactionFormModal memakai defaultDate slider, tab 3 kolom di bawah, auto-buka picker akun grid/list, dan melipat Opsi Lainnya', async () => {
+    const wrapper = mount(TransactionFormModal, {
+      props: {
+        open: false,
+        defaultDate: '2026-12-20',
+        accounts: [
+          { id: 'a1', name: 'BRI', is_active: true },
+          { id: 'a2', name: 'Tunai', is_active: true }
+        ],
+        accountBalances: new Map([
+          ['a1', 500000],
+          ['a2', 100000]
+        ]),
+        categories: [
+          { id: 'c1', name: 'Makan', type: 'expense', is_active: true },
+          { id: 'c2', name: 'Gaji', type: 'income', is_active: true }
+        ]
+      }
+    })
+
+    await wrapper.setProps({ open: true })
+    // Default date mengikuti Date Slider
+    expect(wrapper.find('#tx-date').element.value.slice(0, 10)).toBe('2026-12-20')
+
+    // Otomatis membuka picker akun grid 3 kolom saat akun > 1
+    expect(wrapper.text()).toContain('Dari Akun Mana?')
+    await wrapper.find('button[aria-label="Ubah ke tampilan daftar"]').trigger('click')
+    expect(wrapper.text()).toContain('Rp')
+    await wrapper.findAll('button').find((b) => b.text().includes('Tunai')).trigger('click')
+    expect(wrapper.text()).not.toContain('Dari Akun Mana?')
+
+    // Opsi lainnya (Merchant, Multi-Item, Catatan) terlipat secara default
+    expect(wrapper.find('#tx-merchant').exists()).toBe(false)
+    expect(wrapper.find('#tx-note').exists()).toBe(false)
+    await wrapper.findAll('button').find((b) => b.text().includes('Opsi Lainnya')).trigger('click')
+    expect(wrapper.find('#tx-merchant').exists()).toBe(true)
+    expect(wrapper.find('#tx-note').exists()).toBe(true)
+
+    // Tab 3 kolom di bawah (Keluar | Masuk | Transfer)
+    const tabLabels = wrapper.findAll('[role="tab"]').map((t) => t.text().trim())
+    expect(tabLabels).toEqual(['Keluar', 'Masuk', 'Transfer'])
+
+    // Mode Transfer: setelah akun dipilih di Keluar, pindah ke Transfer otomatis buka picker lagi (2x picker)
+    // sementara pindah Keluar ↔ Masuk tidak membuka picker ulang
+    await wrapper.findAll('[role="tab"]').find((t) => t.text().trim() === 'Masuk').trigger('click')
+    expect(wrapper.text()).not.toContain('Masuk ke Akun Mana?')
+
+    await wrapper.findAll('[role="tab"]').find((t) => t.text().trim() === 'Transfer').trigger('click')
+    expect(wrapper.text()).toContain('Dari Akun Mana?')
+    expect(wrapper.text()).toContain('1/2')
+    await wrapper.findAll('button').find((b) => b.text().includes('BRI') && b.text().includes('Rp')).trigger('click')
+    expect(wrapper.text()).toContain('Ke Akun Mana?')
+    expect(wrapper.text()).toContain('2/2')
+    await wrapper.findAll('button').find((b) => b.text().includes('Tunai') && b.text().includes('Rp')).trigger('click')
+    expect(wrapper.text()).not.toContain('Ke Akun Mana?')
+
+    // Kembali dari Transfer ke Keluar juga otomatis membuka picker lagi
+    await wrapper.findAll('[role="tab"]').find((t) => t.text().trim() === 'Keluar').trigger('click')
+    expect(wrapper.text()).toContain('Dari Akun Mana?')
+    wrapper.unmount()
+  })
 })
