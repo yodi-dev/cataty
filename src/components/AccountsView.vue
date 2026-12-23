@@ -16,7 +16,7 @@ import {
   X
 } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
-import { formatRupiah, formatTanggalSingkat, getJakartaDateInput } from '../utils/format.js'
+import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
 import { sortAccountsByUsage } from '../utils/ledgerEngine.js'
 import { useModalBehavior } from '../composables/useModalBehavior.js'
 
@@ -289,15 +289,14 @@ const openInlineReconcile = () => {
 
 const handleInlineReconcileSubmit = () => {
   const acc = selectedActionAcc.value
-  if (!acc || isSavingReconcile.value) return
+  if (!acc || isSavingReconcile.value || reconcileDelta.value === 0) return
   reconcileErrorMsg.value = ''
   isSavingReconcile.value = true
   emit('reconcile-submit', {
     payload: {
       account_id: acc.id,
       actual_balance: Number(reconcileActualBalance.value),
-      note: reconcileNote.value.trim() || null,
-      transaction_date: getJakartaDateInput()
+      reason: reconcileNote.value.trim() || 'Cocokkan saldo aktual'
     },
     onDone: () => {
       isSavingReconcile.value = false
@@ -809,8 +808,8 @@ const sheetHeaderTitle = computed(() => {
               <CurrencyInput
                 id="inline-reconcile-actual"
                 v-model="reconcileActualBalance"
+                allow-zero
                 allow-negative
-                required
               />
             </div>
 

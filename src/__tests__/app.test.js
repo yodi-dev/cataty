@@ -172,11 +172,24 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     await wrapper.findAll('[role="dialog"] button').find((b) => b.text().trim() === 'Ya, Hapus').trigger('click')
     expect(wrapper.emitted('delete-tx')[0]).toEqual(['tx-tabungan'])
 
-    // Sub-mode Sesuaikan Saldo di dalam modal yang sama + kembali
+    // Sub-mode Sesuaikan Saldo di dalam modal yang sama -> mendukung nilai 0 (Rp0) & reason + kembali
     await wrapper.findAll('[role="dialog"] button').find((b) => b.text().trim() === 'Sesuaikan').trigger('click')
     expect(wrapper.text()).toContain('Sesuaikan Saldo')
     expect(wrapper.text()).toContain('Saldo Asli Saat Ini')
-    await wrapper.find('button[aria-label="Kembali ke riwayat akun"]').trigger('click')
+    const actualInput = wrapper.find('#inline-reconcile-actual')
+    await actualInput.setValue('0')
+    expect(actualInput.element.value).toBe('0')
+    expect(actualInput.attributes('required')).toBeUndefined()
+    await wrapper.find('#inline-reconcile-note').setValue('Kosongkan saldo dompet')
+    await wrapper.find('[role="dialog"] form').trigger('submit')
+    expect(wrapper.emitted('reconcile-submit')[0][0].payload).toEqual({
+      account_id: '3',
+      actual_balance: 0,
+      reason: 'Kosongkan saldo dompet'
+    })
+    // Panggil onDone agar kembali ke riwayat
+    wrapper.emitted('reconcile-submit')[0][0].onDone()
+    await flushPromises()
     expect(wrapper.text()).toContain('Riwayat Transaksi (19)')
 
     // Sub-mode Edit Akun di dalam modal yang sama + kembali
