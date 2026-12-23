@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.4.4] - 2026-12-23
+
+### Changed
+- **Penyeragaman `AccountPickerSheet` Tanpa Pre-Selected:**
+  - Pada seluruh form baru dengan lebih dari 1 akun aktif ([TransactionFormModal.vue](file:///d:/web/cataty/src/components/TransactionFormModal.vue), [RecurringView.vue](file:///d:/web/cataty/src/components/RecurringView.vue), [DebtsView.vue](file:///d:/web/cataty/src/components/DebtsView.vue), dan [ReceivablesView.vue](file:///d:/web/cataty/src/components/ReceivablesView.vue)), tidak ada akun maupun opsi kosong (`Tidak masuk kas`) yang langsung ter-highlight sebelum dipilih pengguna.
+  - Tombol simpan otomatis dinonaktifkan sampai akun wajib dipilih; mode 1 akun tetap otomatis terpilih dan mode Edit tetap menampilkan akun tersimpan.
+  - Pada langkah **`2/2` Transfer**, kartu berlabel **`Asal`** di [AccountPickerSheet.vue](file:///d:/web/cataty/src/components/AccountPickerSheet.vue) kini benar-benar dinonaktifkan (`disabled`) baik pada tampilan Grid maupun Daftar.
+
 ## [1.4.3] - 2026-12-23
 
 ### Fixed

@@ -54,6 +54,7 @@ const amount = ref(0)
 const dueDate = ref('')
 const errorMsg = ref('')
 const formPickerOpen = ref(false)
+const formAccountChosen = ref(false)
 
 const payingDebt = ref(null)
 const payAccountId = ref('')
@@ -111,7 +112,7 @@ const getAccountBalance = (id) => {
 }
 
 const getAccountLabel = (id) => {
-  if (!id) return 'Tidak masuk kas (utang barang)'
+  if (!id) return formAccountChosen.value ? 'Tidak masuk kas (utang barang)' : 'Pilih akun'
   return accountsMap.value.get(id)?.name || 'Pilih akun'
 }
 
@@ -124,6 +125,7 @@ const focusById = (id) => {
 
 const selectFormAccount = (id) => {
   accountId.value = id
+  formAccountChosen.value = true
   formPickerOpen.value = false
   focusById('debt-amount')
 }
@@ -167,7 +169,9 @@ const handleConfirmDeleteDebt = () => {
 const openCreate = () => {
   lenderName.value = ''
   title.value = ''
-  accountId.value = activeAccounts.value[0]?.id || ''
+  const hasMultiple = activeAccounts.value.length > 1
+  accountId.value = hasMultiple ? '' : activeAccounts.value[0]?.id || ''
+  formAccountChosen.value = !hasMultiple
   amount.value = 0
   dueDate.value = ''
   errorMsg.value = ''
@@ -186,7 +190,7 @@ const handleFabClick = () => {
 
 const openPay = (debt) => {
   payingDebt.value = debt
-  payAccountId.value = activeAccounts.value[0]?.id || ''
+  payAccountId.value = activeAccounts.value.length > 1 ? '' : activeAccounts.value[0]?.id || ''
   principalPaid.value = debt.principal_amount - (debt.paid_principal || 0)
   interestPaid.value = 0
   payError.value = ''
@@ -215,7 +219,7 @@ const handleCreate = () => {
 }
 
 const handlePay = () => {
-  if (isPaying.value || !payingDebt.value) return
+  if (isPaying.value || !payingDebt.value || !payAccountId.value) return
   payError.value = ''
   isPaying.value = true
   const currentSeq = ++paySeq
@@ -613,6 +617,7 @@ const handlePay = () => {
               :account-balances="accountBalances"
               :selected-id="accountId"
               allow-empty
+              :highlight-empty="formAccountChosen"
               empty-label="Tidak masuk kas (utang barang)"
               @select="selectFormAccount"
               @close="formPickerOpen = false"
@@ -767,7 +772,7 @@ const handlePay = () => {
             <button
               type="submit"
               form="cataty-debt-pay-form"
-              :disabled="isPaying"
+              :disabled="isPaying || !payAccountId"
               class="h-11 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <Check class="w-4 h-4" :stroke-width="2.5" aria-hidden="true" />

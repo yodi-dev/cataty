@@ -13,7 +13,8 @@ const props = defineProps({
   disabledId: { type: String, default: '' },
   disabledLabel: { type: String, default: 'Asal' },
   allowEmpty: { type: Boolean, default: false },
-  emptyLabel: { type: String, default: 'Tidak masuk kas' }
+  emptyLabel: { type: String, default: 'Tidak masuk kas' },
+  highlightEmpty: { type: Boolean, default: true }
 })
 
 const emit = defineEmits(['select', 'close'])
@@ -72,12 +73,13 @@ const getBalance = (id) => {
               v-for="acc in accounts"
               :key="acc.id"
               type="button"
+              :disabled="Boolean(disabledId && disabledId === acc.id)"
               class="min-h-14 px-2 py-2.5 rounded-xl border text-center transition-colors flex flex-col items-center justify-center gap-0.5"
               :class="
-                selectedId === acc.id
-                  ? 'bg-[#0A4D7A] border-[#0A4D7A] text-white'
-                  : disabledId && disabledId === acc.id
-                    ? 'bg-[#F2F7FB] border-[#D5E2EE] text-[#56708A] opacity-60'
+                disabledId && disabledId === acc.id
+                  ? 'bg-[#F2F7FB] border-[#D5E2EE] text-[#56708A] opacity-55 cursor-not-allowed'
+                  : selectedId === acc.id
+                    ? 'bg-[#0A4D7A] border-[#0A4D7A] text-white'
                     : 'bg-white border-[#D5E2EE] text-[#0B2545] hover:bg-[#E8F3FC]'
               "
               @click="emit('select', acc.id)"
@@ -98,11 +100,14 @@ const getBalance = (id) => {
               v-for="acc in accounts"
               :key="acc.id"
               type="button"
+              :disabled="Boolean(disabledId && disabledId === acc.id)"
               class="w-full min-h-12 px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-colors"
               :class="
-                selectedId === acc.id
-                  ? 'bg-[#E8F3FC] text-[#0A4D7A]'
-                  : 'bg-white text-[#0B2545] hover:bg-[#F2F7FB]'
+                disabledId && disabledId === acc.id
+                  ? 'bg-[#F2F7FB] text-[#56708A] opacity-55 cursor-not-allowed'
+                  : selectedId === acc.id
+                    ? 'bg-[#E8F3FC] text-[#0A4D7A]'
+                    : 'bg-white text-[#0B2545] hover:bg-[#F2F7FB]'
               "
               @click="emit('select', acc.id)"
             >
@@ -127,7 +132,7 @@ const getBalance = (id) => {
             type="button"
             class="w-full min-h-11 px-3 rounded-xl border text-xs font-semibold transition-colors"
             :class="
-              !selectedId
+              highlightEmpty && !selectedId
                 ? 'bg-[#0A4D7A] border-[#0A4D7A] text-white'
                 : 'bg-[#F2F7FB] border-[#D5E2EE] text-[#4B647D] hover:bg-[#E6F0F8]'
             "

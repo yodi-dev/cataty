@@ -715,12 +715,16 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     // Default date mengikuti Date Slider
     expect(wrapper.find('#tx-date').element.value.slice(0, 10)).toBe('2026-12-20')
 
-    // Otomatis membuka picker akun grid 3 kolom saat akun > 1
+    // Otomatis membuka picker akun grid 3 kolom saat akun > 1 tanpa ada akun yang pre-selected
     expect(wrapper.text()).toContain('Dari Akun Mana?')
+    const briGridBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'BRI')
+    expect(briGridBtn.classes()).not.toContain('bg-[#0A4D7A]')
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeDefined()
     await wrapper.find('button[aria-label="Ubah ke tampilan daftar"]').trigger('click')
     expect(wrapper.text()).toContain('Rp')
     await wrapper.findAll('button').find((b) => b.text().includes('Tunai')).trigger('click')
     expect(wrapper.text()).not.toContain('Dari Akun Mana?')
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
 
     // Opsi lainnya (Merchant, Multi-Item, Catatan) terlipat secara default
     expect(wrapper.find('#tx-merchant').exists()).toBe(false)
@@ -744,7 +748,12 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     await wrapper.findAll('button').find((b) => b.text().includes('BRI') && b.text().includes('Rp')).trigger('click')
     expect(wrapper.text()).toContain('Ke Akun Mana?')
     expect(wrapper.text()).toContain('2/2')
-    await wrapper.findAll('button').find((b) => b.text().includes('Tunai') && b.text().includes('Rp')).trigger('click')
+    // Pada langkah 2/2 Transfer, akun asal dinonaktifkan & akun tujuan belum ada yang terpilih
+    const asalOpt = wrapper.findAll('button').find((b) => b.text().includes('BRI') && b.text().includes('Asal'))
+    expect(asalOpt.attributes('disabled')).toBeDefined()
+    const tunaiOpt = wrapper.findAll('button').find((b) => b.text().includes('Tunai') && b.text().includes('Rp'))
+    expect(tunaiOpt.classes()).not.toContain('bg-[#E8F3FC]')
+    await tunaiOpt.trigger('click')
     expect(wrapper.text()).not.toContain('Ke Akun Mana?')
 
     // Kembali dari Transfer ke Keluar juga otomatis membuka picker lagi

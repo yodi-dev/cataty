@@ -135,6 +135,10 @@ const isSameTransferAccount = computed(
   () => txType.value === 'transfer' && Boolean(fromAccountId.value) && fromAccountId.value === toAccountId.value
 )
 
+const isMissingAccount = computed(() =>
+  txType.value === 'transfer' ? !fromAccountId.value || !toAccountId.value : !accountId.value
+)
+
 const defaultCategoryId = computed(() => {
   const uncat = activeCategoriesByType.value.find((c) => c.system_key === 'uncategorized')
   return uncat?.id || activeCategoriesByType.value[0]?.id || ''
@@ -301,16 +305,17 @@ const resetForm = () => {
   showAdvanced.value = false
   title.value = ''
   transactionDate.value = buildDefaultDateTime()
-  accountId.value = activeAccounts.value[0]?.id || ''
-  fromAccountId.value = activeAccounts.value[0]?.id || ''
-  toAccountId.value = activeAccounts.value[1]?.id || activeAccounts.value[0]?.id || ''
+  const hasMultipleAccounts = activeAccounts.value.length > 1
+  accountId.value = hasMultipleAccounts ? '' : activeAccounts.value[0]?.id || ''
+  fromAccountId.value = hasMultipleAccounts ? '' : activeAccounts.value[0]?.id || ''
+  toAccountId.value = ''
   transferAmount.value = 0
   merchantId.value = ''
   note.value = ''
   items.value = [{ description: '', category_id: defaultCategoryId.value, amount: 0 }]
 
   // Otomatis tampilkan pemilih akun dulu saat membuat transaksi baru (bila akun > 1)
-  if (activeAccounts.value.length > 1) {
+  if (hasMultipleAccounts) {
     accountPickerTarget.value = txType.value === 'transfer' ? 'from' : 'account'
   } else {
     accountPickerTarget.value = null
@@ -341,6 +346,14 @@ watch(txType, (nextType, prevType) => {
   const crossedTransferBoundary = (nextType === 'transfer') !== (prevType === 'transfer')
   if (accountPickerTarget.value) {
     // Picker masih terbuka: sesuaikan target & judulnya
+    if (crossedTransferBoundary && activeAccounts.value.length > 1) {
+      if (nextType === 'transfer') {
+        fromAccountId.value = ''
+        toAccountId.value = ''
+      } else {
+        accountId.value = ''
+      }
+    }
     accountPickerTarget.value = nextType === 'transfer' ? 'from' : 'account'
   } else if (
     !suppressPickerOnTypeSwitch &&
@@ -348,7 +361,13 @@ watch(txType, (nextType, prevType) => {
     crossedTransferBoundary &&
     activeAccounts.value.length > 1
   ) {
-    // Picker sudah tertutup, lalu pindah antara Keluar/Masuk ↔ Transfer: buka picker lagi
+    // Picker sudah tertutup, lalu pindah antara Keluar/Masuk ↔ Transfer: kosongkan & buka picker lagi
+    if (nextType === 'transfer') {
+      fromAccountId.value = ''
+      toAccountId.value = ''
+    } else {
+      accountId.value = ''
+    }
     accountPickerTarget.value = nextType === 'transfer' ? 'from' : 'account'
   }
   suppressPickerOnTypeSwitch = false
@@ -442,7 +461,7 @@ const headerAccentClass = computed(() => {
 })
 
 const handleSubmit = () => {
-  if (isSaving.value) return
+  if (isSaving.value || isSameTransferAccount.value || isMissingAccount.value) return
   errorMsg.value = ''
   isSaving.value = true
 
@@ -960,7 +979,7 @@ const handleSubmit = () => {
             <button
               type="submit"
               form="cataty-tx-form"
-              :disabled="isSaving || isSameTransferAccount"
+              :disabled="isSaving || isSameTransferAccount || isMissingAccount"
               class="shrink-0 h-12 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 disabled:opacity-60 transition-all inline-flex items-center gap-1.5"
             >
               <Check class="w-4 h-4" :stroke-width="2.5" aria-hidden="true" />

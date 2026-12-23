@@ -127,6 +127,10 @@ const isSameTransferAccount = computed(
   () => txType.value === 'transfer' && fromAccountId.value && toAccountId.value && fromAccountId.value === toAccountId.value
 )
 
+const isMissingAccount = computed(() =>
+  txType.value === 'transfer' ? !fromAccountId.value || !toAccountId.value : !accountId.value
+)
+
 const pickerTitle = computed(() => {
   if (pickerTarget.value === 'from') return 'Dari Akun Mana?'
   if (pickerTarget.value === 'to') return 'Ke Akun Mana?'
@@ -236,13 +240,20 @@ watch([txType, selectableCategories], () => {
   syncCategoryForCurrentType()
 }, { immediate: true })
 
-// Sama seperti TransactionFormModal: pindah Keluar/Masuk <-> Transfer otomatis buka picker akun
+// Sama seperti TransactionFormModal: pindah Keluar/Masuk <-> Transfer kosongkan & buka picker akun
 watch(txType, (next, prev) => {
   if (!showForm.value || editingRec.value) return
   if (next === 'transfer' && prev !== 'transfer') {
-    if (selectableAccounts.value.length > 1) pickerTarget.value = 'from'
+    if (selectableAccounts.value.length > 1) {
+      fromAccountId.value = ''
+      toAccountId.value = ''
+      pickerTarget.value = 'from'
+    }
   } else if (next !== 'transfer' && prev === 'transfer') {
-    if (selectableAccounts.value.length > 1) pickerTarget.value = 'single'
+    if (selectableAccounts.value.length > 1) {
+      accountId.value = ''
+      pickerTarget.value = 'single'
+    }
   }
 })
 
@@ -251,9 +262,10 @@ const openCreate = () => {
   title.value = ''
   txType.value = 'expense'
   amount.value = 0
-  accountId.value = activeAccounts.value[0]?.id || ''
-  fromAccountId.value = activeAccounts.value[0]?.id || ''
-  toAccountId.value = activeAccounts.value[1]?.id || activeAccounts.value[0]?.id || ''
+  const hasMultipleAccounts = activeAccounts.value.length > 1
+  accountId.value = hasMultipleAccounts ? '' : activeAccounts.value[0]?.id || ''
+  fromAccountId.value = hasMultipleAccounts ? '' : activeAccounts.value[0]?.id || ''
+  toAccountId.value = ''
   categoryId.value = ''
   syncCategoryForCurrentType()
   frequency.value = 'monthly'
@@ -261,7 +273,7 @@ const openCreate = () => {
   errorMsg.value = ''
   showForm.value = true
   // Otomatis buka AccountPickerSheet jika ada > 1 akun (sama persis dengan TransactionFormModal)
-  if (activeAccounts.value.length > 1) {
+  if (hasMultipleAccounts) {
     pickerTarget.value = 'single'
   } else {
     pickerTarget.value = null
@@ -289,7 +301,7 @@ const openEdit = (rec) => {
 }
 
 const handleSave = () => {
-  if (isSameTransferAccount.value) return
+  if (isSameTransferAccount.value || isMissingAccount.value) return
   errorMsg.value = ''
   if (txType.value !== 'transfer') {
     syncCategoryForCurrentType()
@@ -670,7 +682,7 @@ const handleConfirmDelete = () => {
               <button
                 type="submit"
                 form="cataty-recurring-form"
-                :disabled="isSameTransferAccount"
+                :disabled="isSameTransferAccount || isMissingAccount"
                 class="shrink-0 h-12 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 disabled:opacity-50 transition-all inline-flex items-center gap-1.5"
               >
                 <Check class="w-4 h-4" :stroke-width="2.5" aria-hidden="true" />

@@ -144,7 +144,7 @@ const handleConfirmDeleteRec = () => {
 const openCreate = () => {
   personName.value = ''
   title.value = ''
-  accountId.value = activeAccounts.value[0]?.id || ''
+  accountId.value = activeAccounts.value.length > 1 ? '' : activeAccounts.value[0]?.id || ''
   amount.value = 0
   dueDate.value = ''
   errorMsg.value = ''
@@ -155,7 +155,7 @@ const openCreate = () => {
 
 const openPay = (rec) => {
   payingItem.value = rec
-  payAccountId.value = activeAccounts.value[0]?.id || ''
+  payAccountId.value = activeAccounts.value.length > 1 ? '' : activeAccounts.value[0]?.id || ''
   payAmount.value = rec.principal_amount - (rec.paid_amount || 0)
   payError.value = ''
   payPickerOpen.value = activeAccounts.value.length > 1
@@ -163,6 +163,7 @@ const openPay = (rec) => {
 }
 
 const handleCreate = () => {
+  if (!accountId.value) return
   errorMsg.value = ''
   emit('create', {
     payload: {
@@ -183,7 +184,7 @@ const handleCreate = () => {
 }
 
 const handlePay = () => {
-  if (isPaying.value || !payingItem.value) return
+  if (isPaying.value || !payingItem.value || !payAccountId.value) return
   payError.value = ''
   isPaying.value = true
   const currentSeq = ++paySeq
@@ -527,7 +528,8 @@ defineExpose({ openCreate })
             <button
               type="submit"
               form="cataty-rec-form"
-              class="h-11 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 inline-flex items-center gap-1.5"
+              :disabled="!accountId"
+              class="h-11 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <Check class="w-4 h-4" :stroke-width="2.5" aria-hidden="true" />
               <span>Simpan</span>
@@ -659,7 +661,7 @@ defineExpose({ openCreate })
             <button
               type="submit"
               form="cataty-rec-pay-form"
-              :disabled="isPaying"
+              :disabled="isPaying || !payAccountId"
               class="h-11 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <Check class="w-4 h-4" :stroke-width="2.5" aria-hidden="true" />
