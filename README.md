@@ -2,7 +2,7 @@
 
 Aplikasi pencatatan keuangan pribadi (*Personal Finance Tracker*) oleh **Awanbeo** yang **offline-first**, ringan, cepat di ponsel, **zero-cost**, dan dilengkapi pencadangan otomatis ke Google Drive pribadi.
 
-> **Versi Terkini:** `v1.4.2` — lihat [CHANGELOG.md](./CHANGELOG.md)
+> **Versi Terkini:** `v1.4.3` — lihat [CHANGELOG.md](./CHANGELOG.md)
 
 ---
 

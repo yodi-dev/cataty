@@ -940,12 +940,9 @@ const syncStatusLabel = computed(() => {
             :transactions="store.transactions.value"
             :transaction-items="store.transactionItems.value"
             :categories="store.categories.value"
-            :budgets="store.budgets.value"
             :receivables="store.receivables.value"
             :debts="store.debts.value"
             @select-category="openCategoryHistory"
-            @upsert-budget="handleBudgetUpsert"
-            @delete-budget="handleBudgetDelete"
           />
 
           <!-- UTANG & PINJAMAN -->
@@ -1244,25 +1241,25 @@ const syncStatusLabel = computed(() => {
           <div
             role="group"
             aria-label="Navigasi tanggal transaksi"
-            class="pointer-events-auto flex-1 min-w-0 h-14 px-1.5 rounded-full bg-white/95 backdrop-blur-md border border-sky-200 shadow-lg shadow-sky-900/10 flex items-center justify-between gap-1"
+            class="pointer-events-auto flex-1 min-w-0 h-12 px-1 rounded-full bg-white/95 backdrop-blur-md border border-[#D5E2EE] shadow-lg shadow-[#0B2545]/10 flex items-center justify-between gap-0.5"
           >
             <button
               type="button"
-              class="min-h-11 min-w-11 rounded-full flex items-center justify-center text-sky-800 hover:bg-sky-50 transition-colors shrink-0"
+              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-[#0A4D7A] hover:bg-[#E8F3FC] transition-colors shrink-0"
               aria-label="Hari sebelumnya"
               @click="stepDay(-1)"
             >
-              <ChevronLeft class="w-5 h-5" aria-hidden="true" />
+              <ChevronLeft class="w-4 h-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
-              class="flex-1 min-w-0 min-h-11 px-1 rounded-full flex items-center justify-center gap-1.5 text-sm font-bold text-[#0B2545] hover:bg-[#E8F3FC] transition-colors"
+              class="flex-1 min-w-0 min-h-10 px-1 rounded-full flex items-center justify-center gap-1.5 text-[13px] font-bold text-[#0B2545] hover:bg-[#E8F3FC] transition-colors"
               :aria-label="`Pilih tanggal: ${periodLabel}`"
               :aria-expanded="datePickerOpen"
               @click="datePickerOpen = !datePickerOpen"
             >
-              <Calendar class="w-4 h-4 text-[#2B8CE8] shrink-0" aria-hidden="true" />
+              <Calendar class="w-3.5 h-3.5 text-[#2B8CE8] shrink-0" aria-hidden="true" />
               <span class="whitespace-nowrap truncate">{{ periodLabel }}</span>
               <span
                 v-if="isViewingToday"
@@ -1274,22 +1271,22 @@ const syncStatusLabel = computed(() => {
 
             <button
               type="button"
-              class="min-h-11 min-w-11 rounded-full flex items-center justify-center text-sky-800 hover:bg-sky-50 transition-colors shrink-0"
+              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-[#0A4D7A] hover:bg-[#E8F3FC] transition-colors shrink-0"
               aria-label="Hari berikutnya"
               @click="stepDay(1)"
             >
-              <ChevronRight class="w-5 h-5" aria-hidden="true" />
+              <ChevronRight class="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
           <!-- FAB (+) kanan bawah -->
           <button
             type="button"
-            class="pointer-events-auto shrink-0 w-14 h-14 rounded-full bg-sky-700 text-white flex items-center justify-center shadow-lg shadow-sky-700/35 hover:bg-sky-800 active:scale-95 transition-all"
+            class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 hover:bg-[#083D61] active:scale-95 transition-all"
             aria-label="Catat transaksi baru"
             @click="openAddTransaction('expense')"
           >
-            <Plus class="w-6 h-6" :stroke-width="2.5" aria-hidden="true" />
+            <Plus class="w-5 h-5" :stroke-width="2.5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -1303,11 +1300,11 @@ const syncStatusLabel = computed(() => {
       <div class="max-w-3xl mx-auto px-4 flex justify-end">
         <button
           type="button"
-          class="pointer-events-auto shrink-0 w-14 h-14 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+          class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
           aria-label="Atur anggaran baru"
           @click="budgetsViewRef?.openForm()"
         >
-          <Plus class="w-6 h-6" :stroke-width="2.5" aria-hidden="true" />
+          <Plus class="w-5 h-5" :stroke-width="2.5" aria-hidden="true" />
         </button>
       </div>
     </div>

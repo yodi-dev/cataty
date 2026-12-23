@@ -835,7 +835,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     wrapper.unmount()
   })
 
-  it('v1.4.0: ReportsView menampilkan 3 tab (Ringkasan/Bulanan/Anggaran), Donut SVG, floating period slider, Bottom Sheet kategori, dan Rekap Saldo Bulanan', async () => {
+  it('v1.4.3: ReportsView memakai floating dock 1 baris (Slider Periode + tombol Bulanan/Ringkasan), Donut SVG, Bottom Sheet kategori, dan Rekap Saldo Bulanan', async () => {
     const monthKey = getJakartaDateInput().slice(0, 7)
     const accounts = [{ id: 'a1', name: 'BCA', opening_balance: 1000000, is_active: true }]
     const categories = [{ id: 'c1', name: 'Makan & Minum', type: 'expense', color: '#C41E3A', is_active: true }]
@@ -858,10 +858,9 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
       }
     })
 
-    // 3 tab floating di bawah
-    const tabLabels = wrapper.findAll('[role="tab"]').map((b) => b.text().trim())
-    expect(tabLabels).toEqual(['Ringkasan', 'Bulanan', 'Anggaran'])
-    // Donut SVG & floating period slider di bawah (tanpa toggle pil terpisah)
+    // Tanpa tab Anggaran -> hanya floating dock 1 baris (Slider Periode + tombol Bulanan)
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Anggaran')
     expect(wrapper.find('svg[role="img"]').exists()).toBe(true)
     expect(wrapper.find('div[aria-label="Navigasi periode laporan"]').exists()).toBe(true)
     expect(wrapper.find('div[aria-label="Filter tipe kategori"]').exists()).toBe(false)
@@ -880,16 +879,21 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(wrapper.emitted('select-category')).toBeUndefined()
     await wrapper.find('button[aria-label="Tutup rincian kategori"]').trigger('click')
 
-    // Pindah ke tab Bulanan -> cek Rekap Arus Saldo Bulanan lengkap
-    await wrapper.findAll('[role="tab"]').find((b) => b.text().trim() === 'Bulanan').trigger('click')
+    // Klik tombol Bulanan -> Rekap Arus Saldo Bulanan & tombol berubah menjadi Ringkasan
+    const toggleBtn = wrapper.find('button[aria-label="Buka rekap bulanan"]')
+    expect(toggleBtn.text()).toContain('Bulanan')
+    await toggleBtn.trigger('click')
     expect(wrapper.text()).toContain('Saldo Awal')
     expect(wrapper.text()).toContain('Penyesuaian Saldo')
     expect(wrapper.text()).toContain('Saldo Akhir')
+    expect(wrapper.find('div[aria-label="Navigasi periode laporan"]').exists()).toBe(false)
 
-    // Pindah ke tab Anggaran -> FAB (+) muncul di samping 3 tab floating & membuka Bottom Sheet Atur Anggaran
-    await wrapper.findAll('[role="tab"]').find((b) => b.text().trim() === 'Anggaran').trigger('click')
-    await wrapper.find('button[aria-label="Atur anggaran baru"]').trigger('click')
-    expect(wrapper.find('[role="dialog"][aria-label="Atur anggaran"]').exists()).toBe(true)
+    // Klik tombol Ringkasan -> kembali ke Ringkasan Laporan + Slider Periode
+    const backBtn = wrapper.find('button[aria-label="Kembali ke ringkasan laporan"]')
+    expect(backBtn.text()).toContain('Ringkasan')
+    await backBtn.trigger('click')
+    expect(wrapper.find('svg[role="img"]').exists()).toBe(true)
+    expect(wrapper.find('div[aria-label="Navigasi periode laporan"]').exists()).toBe(true)
     wrapper.unmount()
   })
 })

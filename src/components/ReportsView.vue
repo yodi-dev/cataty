@@ -6,7 +6,6 @@ import {
   Calendar,
   ArrowDownLeft,
   ArrowUpRight,
-  Plus,
   X
 } from '@lucide/vue'
 import {
@@ -25,7 +24,6 @@ import {
   computeMonthlyTrend,
   computeMonthlyBalanceStatement
 } from '../utils/ledgerEngine.js'
-import BudgetsView from './BudgetsView.vue'
 
 const CATEGORY_HISTORY_PAGE_SIZE = 15
 const DONUT_RADIUS = 64
@@ -37,15 +35,14 @@ const props = defineProps({
   transactions: { type: Array, default: () => [] },
   transactionItems: { type: Array, default: () => [] },
   categories: { type: Array, default: () => [] },
-  budgets: { type: Array, default: () => [] },
   receivables: { type: Array, default: () => [] },
   debts: { type: Array, default: () => [] }
 })
 
-const emit = defineEmits(['select-category', 'upsert-budget', 'delete-budget'])
+const emit = defineEmits(['select-category'])
 
 const { currentMonthKey } = useClock()
-const reportTab = ref('summary') // 'summary' | 'monthly' | 'budgets'
+const reportTab = ref('summary') // 'summary' | 'monthly'
 const periodMode = ref('month') // 'month' | 'year' | 'custom'
 const selectedMonthKey = ref(currentMonthKey.value)
 const periodPickerOpen = ref(false)
@@ -54,7 +51,6 @@ const breakdownType = ref('expense')
 const customStart = ref(`${currentMonthKey.value}-01`)
 const customEnd = ref(getMonthEndDate(currentMonthKey.value))
 const selectedTrendMonth = ref(currentMonthKey.value)
-const budgetsViewRef = ref(null)
 
 // Bottom Sheet Rincian Kategori
 const selectedCategoryRow = ref(null)
@@ -104,6 +100,16 @@ const periodLabel = computed(() => {
     return `${formatTanggalSingkat(customStart.value)} – ${formatTanggalSingkat(customEnd.value)}`
   }
   return formatBulanTahun(selectedMonthKey.value)
+})
+
+const shortPeriodLabel = computed(() => {
+  if (periodMode.value === 'month') {
+    return `${formatBulanSingkat(selectedMonthKey.value)} ${selectedMonthKey.value.slice(0, 4)}`
+  }
+  if (periodMode.value === 'year') {
+    return selectedMonthKey.value.slice(0, 4)
+  }
+  return periodLabel.value
 })
 
 const isCurrentMonthSelected = computed(
@@ -172,17 +178,6 @@ const donutSegments = computed(() => {
     }
   })
 })
-
-const currentMonthExpenseBreakdown = computed(() =>
-  computeCategoryBreakdown({
-    transactions: props.transactions,
-    transactionItems: props.transactionItems,
-    categories: props.categories,
-    type: 'expense',
-    startDate: `${currentMonthKey.value}-01`,
-    endDate: getMonthEndDate(currentMonthKey.value)
-  })
-)
 
 const monthlyStatements = computed(() =>
   computeMonthlyBalanceStatement({
@@ -283,15 +278,14 @@ const handleCategoryScroll = (event) => {
   }
 }
 
-const tabItems = [
-  { id: 'summary', label: 'Ringkasan' },
-  { id: 'monthly', label: 'Bulanan' },
-  { id: 'budgets', label: 'Anggaran' }
-]
+const toggleReportMode = () => {
+  periodPickerOpen.value = false
+  reportTab.value = reportTab.value === 'summary' ? 'monthly' : 'summary'
+}
 </script>
 
 <template>
-  <div class="space-y-4" :class="reportTab === 'summary' ? 'pb-16' : 'pb-4'">
+  <div class="space-y-4">
     <!-- TAB 1: RINGKASAN (Info murni di atas, semua kontrol floating di bawah) -->
     <template v-if="reportTab === 'summary'">
       <!-- Header Info seragam dengan Akun & Utang -->
@@ -603,19 +597,7 @@ const tabItems = [
       </div>
     </template>
 
-    <!-- TAB 3: ANGGARAN -->
-    <BudgetsView
-      v-else
-      ref="budgetsViewRef"
-      :budgets="budgets"
-      :categories="categories"
-      :expense-breakdown="currentMonthExpenseBreakdown"
-      :show-floating-fab="false"
-      @upsert="(e) => emit('upsert-budget', e)"
-      @delete="(id) => emit('delete-budget', id)"
-    />
-
-    <!-- Floating Controls Dock di bawah (Prinsip UX: info di atas, semua tombol/tab di bawah) -->
+    <!-- Floating Controls Dock 1 Baris di bawah (seragam dengan Transaksi) -->
     <div class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none">
       <div class="max-w-3xl mx-auto px-4 space-y-2">
         <!-- Popover Pilih Periode (khusus Ringkasan) -->
@@ -690,82 +672,60 @@ const tabItems = [
           </div>
         </Transition>
 
-        <!-- Baris atas dock (khusus Ringkasan): Slider Periode global lebar penuh -->
+        <!-- Baris tunggal: Slider Periode ramping + Tombol Toggle teks bersih Bulanan / Ringkasan -->
         <div
-          v-if="reportTab === 'summary'"
-          role="group"
-          aria-label="Navigasi periode laporan"
-          class="pointer-events-auto h-11 px-1 rounded-full bg-white/95 backdrop-blur-md border border-[#D5E2EE] shadow-md shadow-[#0B2545]/10 flex items-center justify-between gap-1"
+          class="flex items-center gap-2"
+          :class="reportTab === 'monthly' ? 'justify-end' : ''"
         >
-          <button
-            type="button"
-            class="min-h-9 min-w-9 rounded-full flex items-center justify-center text-[#0A4D7A] hover:bg-[#E8F3FC] shrink-0"
-            aria-label="Periode sebelumnya"
-            @click="stepPeriod(-1)"
-          >
-            <ChevronLeft class="w-4 h-4" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            class="flex-1 min-w-0 min-h-9 px-2 rounded-full flex items-center justify-center gap-1.5 text-sm font-bold text-[#0B2545] hover:bg-[#E8F3FC] transition-colors"
-            :aria-label="`Pilih periode: ${periodLabel}`"
-            :aria-expanded="periodPickerOpen"
-            @click="periodPickerOpen = !periodPickerOpen"
-          >
-            <Calendar class="w-4 h-4 text-[#2B8CE8] shrink-0" aria-hidden="true" />
-            <span class="truncate">{{ periodLabel }}</span>
-            <span
-              v-if="isCurrentMonthSelected"
-              class="w-1.5 h-1.5 rounded-full bg-[#F5B82E] shrink-0"
-              title="Bulan ini"
-              aria-hidden="true"
-            />
-          </button>
-
-          <button
-            type="button"
-            class="min-h-9 min-w-9 rounded-full flex items-center justify-center text-[#0A4D7A] hover:bg-[#E8F3FC] shrink-0"
-            aria-label="Periode berikutnya"
-            @click="stepPeriod(1)"
-          >
-            <ChevronRight class="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <!-- Baris bawah dock: 3 Tab Floating + FAB (+) khusus Anggaran -->
-        <div class="flex items-center gap-2">
           <div
-            role="tablist"
-            aria-label="Menu laporan"
-            class="pointer-events-auto flex-1 min-w-0 h-12 p-1 rounded-full bg-white/95 backdrop-blur-md border border-[#D5E2EE] shadow-lg shadow-[#0B2545]/12 grid grid-cols-3 gap-0.5"
+            v-if="reportTab === 'summary'"
+            role="group"
+            aria-label="Navigasi periode laporan"
+            class="pointer-events-auto flex-1 min-w-0 h-12 px-0.5 rounded-full bg-white/95 backdrop-blur-md border border-[#D5E2EE] shadow-lg shadow-[#0B2545]/10 flex items-center justify-between"
           >
             <button
-              v-for="tab in tabItems"
-              :key="tab.id"
               type="button"
-              role="tab"
-              :aria-selected="reportTab === tab.id"
-              class="rounded-full text-xs font-bold transition-colors truncate px-1"
-              :class="
-                reportTab === tab.id
-                  ? 'bg-[#0A4D7A] text-white shadow-xs'
-                  : 'text-[#4B647D] hover:text-[#0B2545]'
-              "
-              @click="reportTab = tab.id; periodPickerOpen = false"
+              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-[#0A4D7A] hover:bg-[#E8F3FC] shrink-0"
+              aria-label="Periode sebelumnya"
+              @click="stepPeriod(-1)"
             >
-              {{ tab.label }}
+              <ChevronLeft class="w-4 h-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              class="flex-1 min-w-0 min-h-10 px-0.5 rounded-full flex items-center justify-center gap-1 text-[13px] font-bold text-[#0B2545] hover:bg-[#E8F3FC] transition-colors"
+              :aria-label="`Pilih periode: ${periodLabel}`"
+              :aria-expanded="periodPickerOpen"
+              @click="periodPickerOpen = !periodPickerOpen"
+            >
+              <Calendar class="w-3.5 h-3.5 text-[#2B8CE8] shrink-0" aria-hidden="true" />
+              <span class="truncate">{{ shortPeriodLabel }}</span>
+              <span
+                v-if="isCurrentMonthSelected"
+                class="w-1.5 h-1.5 rounded-full bg-[#F5B82E] shrink-0"
+                title="Bulan ini"
+                aria-hidden="true"
+              />
+            </button>
+
+            <button
+              type="button"
+              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-[#0A4D7A] hover:bg-[#E8F3FC] shrink-0"
+              aria-label="Periode berikutnya"
+              @click="stepPeriod(1)"
+            >
+              <ChevronRight class="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
           <button
-            v-if="reportTab === 'budgets'"
             type="button"
-            class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
-            aria-label="Atur anggaran baru"
-            @click="budgetsViewRef?.openForm()"
+            class="pointer-events-auto shrink-0 min-w-[104px] h-12 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-[13px] font-bold shadow-lg shadow-[#0A4D7A]/35 flex items-center justify-center active:scale-95 transition-all"
+            :aria-label="reportTab === 'summary' ? 'Buka rekap bulanan' : 'Kembali ke ringkasan laporan'"
+            @click="toggleReportMode"
           >
-            <Plus class="w-5 h-5" :stroke-width="2.5" aria-hidden="true" />
+            {{ reportTab === 'summary' ? 'Bulanan' : 'Ringkasan' }}
           </button>
         </div>
       </div>

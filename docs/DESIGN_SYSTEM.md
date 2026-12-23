@@ -113,13 +113,13 @@ Pada `CategoriesView.vue`, pemilihan warna menggunakan grid 4 kolom berisi **15 
 - Strip 3 kolom transparan `bg-black/15`: `Masuk` (`emerald-300`), `Keluar` (`rose-200`), `Selisih` (putih/`rose-200`).
 
 ### 5.3 Floating Docks per Tab
-- **`Transaksi`:** Pill Slider Tanggal `< ... >` (titik `#F5B82E` bila `Hari ini`) + FAB `+` (`w-14 h-14`).
-- **`Akun`:** FAB `+` (`w-14 h-14`, kanan bawah).
-- **`Laporan`:** Baris atas (khusus `Ringkasan`): Slider Periode `< Des 2026 >` lebar penuh. Baris bawah: 3 tab pill **`Ringkasan | Bulanan | Anggaran`** (+ FAB `+` `w-12 h-12` saat tab `Anggaran`).
-- **`Utang`:** 2 tab pill **`Utang Saya | Orang Berutang`** (`#C41E3A` / `#0B7A4B`) + FAB `+` (`w-12 h-12`).
+- **`Transaksi`:** Pill Slider Tanggal `< ... >` (`h-12`, titik `#F5B82E` bila `Hari ini`) + FAB `+` (`w-12 h-12`).
+- **`Akun`:** FAB `+` (`w-12 h-12`, kanan bawah).
+- **`Laporan`:** Dock 1 baris (`h-12`) — Slider Periode ramping `< Des 2026 >` sejajar dengan tombol teks bersih **`Bulanan`** (saat di `Bulanan`, tombol kanan menjadi **`Ringkasan`**). Tab `Anggaran` dipusatkan hanya di `Lainnya → Anggaran`.
+- **`Utang`:** 2 tab pill **`Utang Saya | Orang Berutang`** (`h-12`, `#C41E3A` / `#0B7A4B`) + FAB `+` (`w-12 h-12`).
 - **`Lainnya`:**
-  - `Kategori`: 2 tab pill **`Pengeluaran | Pemasukan`** (`#C41E3A` / `#0B7A4B`) + FAB `+` (`w-12 h-12`).
-  - `Merchant`, `Anggaran` *(di luar `<Transition>` pada `App.vue`)*, `Transaksi Berulang`: FAB `+` (`w-14 h-14`, kanan bawah).
+  - `Kategori`: 2 tab pill **`Pengeluaran | Pemasukan`** (`h-12`, `#C41E3A` / `#0B7A4B`) + FAB `+` (`w-12 h-12`).
+  - `Merchant`, `Anggaran` *(di luar `<Transition>` pada `App.vue`)*, `Transaksi Berulang`: FAB `+` (`w-12 h-12`, kanan bawah).
 
 ### 5.4 Komponen Visual & Modal Bersama
 - **`AccountPickerSheet.vue`:** Bottom Sheet pemilih akun di atas dock form — **Grid 3 kolom** default + tombol toggle **Grid ↔ Daftar bersaldo** + badge step (`1/2` / `2/2` untuk Transfer) + opsi `Tidak masuk kas` untuk Utang.

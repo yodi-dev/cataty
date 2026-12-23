@@ -24,9 +24,8 @@ flowchart TD
   Acc --> AccSheet["Modal Akun Terpadu (Half-Screen):\nSesuaikan | Edit | Arsipkan + Riwayat Lazy Load"]
   Acc --> AccFab["FAB + -> Bottom Sheet Akun Baru"]
 
-  Rep --> RepSummary["Tab Ringkasan: 3 Kolom Putih + Donut SVG\n(Tap Donut Keluar/Masuk) + Sheet Kategori + Tren 6 Bln"]
-  Rep --> RepMonthly["Tab Bulanan: Rekap Arus Saldo Bulanan"]
-  Rep --> RepBudget["Tab Anggaran (+ FAB + di Dock Laporan)"]
+  Rep --> RepSummary["Ringkasan: 3 Kolom Putih + Donut SVG\n(Tap Donut Keluar/Masuk) + Sheet Kategori + Tren 6 Bln"]
+  Rep --> RepMonthly["Bulanan: Rekap Arus Saldo Bulanan\n(Dock 1 Baris: Slider Des 2026 + Tombol Bulanan/Ringkasan)"]
 
   Debt --> DebtMine["Tab Utang Saya (Bottom Sheet Catat & Bayar Cicilan)"]
   Debt --> DebtOthers["Tab Orang Berutang (Bottom Sheet Catat & Terima Bayar)"]
@@ -54,10 +53,9 @@ flowchart TD
    - **FAB `+`** kanan bawah membuka Bottom Sheet `Akun Baru`.
    - **Tap akun** membuka **modal setengah layar terpadu**: Zone 1 Info & Saldo → Zone 2 **`Sesuaikan | Edit | Arsipkan`** → Zone 3 **Riwayat Transaksi** (*scrollable lazy load* `+15`/batch, perspektif transfer `Ke`/`Dari`, tap baris untuk **`Edit`** lewat `TransactionFormModal` atau **`Hapus`** inline).
 3. **Laporan:**
-   - **Floating dock bawah:** Slider Periode `< Des 2026 >` (khusus `Ringkasan`, popover `Bulan Ini | Tahun Ini | Kustom`) di atas 3 tab pill **`Ringkasan | Bulanan | Anggaran`** (+ FAB `+` saat tab `Anggaran`).
+   - **Floating dock 1 baris (`h-12`):** Slider Periode ramping `< Des 2026 >` (khusus `Ringkasan`, popover `Bulan Ini | Tahun Ini | Kustom`) sejajar dengan tombol teks bersih **`Bulanan`** / **`Ringkasan`**. *(Pengaturan anggaran dipusatkan di `Lainnya → Anggaran`.)*
    - **`Ringkasan`:** header info murni, strip putih 3 kolom (`Masuk | Keluar | Selisih`), **Donut Chart SVG ringan** (*ketuk seluruh area grafik* untuk berganti `Pengeluaran ↔ Pemasukan`), **Bottom Sheet rincian kategori** (*lazy load* `+15`), dan **Tren 6 Bulan Terakhir** yang bisa ditap.
    - **`Bulanan`:** kartu **Rekap Arus Saldo Bulanan** (`Saldo Awal`, `Pemasukan`, `Pengeluaran`, `Selisih`, `Penyesuaian Saldo`, `Saldo Akhir`).
-   - **`Anggaran`:** berbagi komponen `BudgetsView` (`showFloatingFab: false` karena FAB disediakan dock `Laporan`).
 4. **Utang:**
    - Header info murni + ringkasan putih 2 kolom (`Utang Saya | Utang Orang ke Saya`).
    - **Floating dock bawah:** 2 tab pill **`Utang Saya | Orang Berutang`** (`#C41E3A` / `#0B7A4B`) sejajar dengan **FAB `+`** (membuka form sesuai tab aktif).

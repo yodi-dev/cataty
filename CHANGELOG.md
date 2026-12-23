@@ -9,6 +9,15 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.4.3] - 2026-12-23
+
+### Fixed
+- **Sesuaikan Saldo `Rp0` & Catatan (`AccountsView.vue`):** Menambahkan `allow-zero` dan menghapus `required` pada input `#inline-reconcile-actual` agar pengguna dapat menyesuaikan saldo akun menjadi **`0` (`Rp0`)**, mengubah payload `note` → **`reason`** agar catatan penyesuaian benar-benar tersimpan ke `reconciliations`, dan menambahkan guard `reconcileDelta === 0`. *(Di-commit pada `edca5cd`.)*
+
+### Changed
+- **Penyederhanaan Floating Dock `Laporan` (1 Baris):** Menghapus tab **`Anggaran`** duplikat dari [ReportsView.vue](file:///d:/web/cataty/src/components/ReportsView.vue) (tetap terpusat di **`Lainnya → Anggaran`**), sehingga dock bawah `Laporan` cukup **1 baris**: Slider Periode ramping (**`Des 2026`**) sejajar dengan tombol teks bersih **`Bulanan` / `Ringkasan`** (tanpa ikon).
+- **Penyeragaman Tinggi Floating Dock & FAB (`h-12` / `48px`):** Menyeragamkan seluruh slider, floating dock, dan FAB `+` di `Transaksi`, `Akun`, `Laporan`, `Utang`, `Kategori`, `Merchant`, `Anggaran`, dan `Transaksi Berulang` ke tinggi **`48px` (`h-12` / `w-12 h-12`)** agar proporsional, ramping, dan konsisten di seluruh aplikasi (sekaligus menyelaraskan warna pill slider `Transaksi` ke token `#D5E2EE` & `#0A4D7A`).
+
 ## [1.4.2] - 2026-12-23
 
 ### Changed

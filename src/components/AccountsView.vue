@@ -473,15 +473,15 @@ const sheetHeaderTitle = computed(() => {
     </div>
 
     <!-- Floating FAB (+) kanan bawah (sejajar & konsisten dengan tab Transaksi) -->
-    <div class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 pointer-events-none">
+    <div class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none">
       <div class="max-w-3xl mx-auto px-4 flex justify-end">
         <button
           type="button"
-          class="pointer-events-auto w-14 h-14 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+          class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
           aria-label="Tambah akun baru"
           @click="openCreate"
         >
-          <Plus class="w-6 h-6" :stroke-width="2.5" aria-hidden="true" />
+          <Plus class="w-5 h-5" :stroke-width="2.5" aria-hidden="true" />
         </button>
       </div>
     </div>
