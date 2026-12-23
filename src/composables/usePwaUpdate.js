@@ -118,8 +118,8 @@ export function usePwaUpdate() {
         return
       }
 
-      // Gunakan cache-busting navigate setelah controllerchange agar iOS Safari PWA
-      // tidak memuat index.html lama yang mereferensikan file CSS ber-hash lama.
+      // Gunakan cache-busting navigate hanya setelah SW baru benar-benar aktif
+      // agar iOS Safari PWA tidak memuat index.html lama sebelum aktivasi selesai.
       let navigated = false
       const doNavigate = () => {
         if (navigated) return
@@ -128,11 +128,17 @@ export function usePwaUpdate() {
       }
 
       navigator.serviceWorker.addEventListener('controllerchange', doNavigate, { once: true })
+      waiting.addEventListener('statechange', () => {
+        if (waiting.state === 'activated') {
+          doNavigate()
+        }
+      })
       waiting.postMessage({ type: 'SKIP_WAITING' })
 
-      // Fallback pengaman bila controllerchange tidak terpanggil cepat di iOS WebKit
-      setTimeout(doNavigate, 1500)
+      // Fallback pengaman lebih longgar untuk iOS WebKit saat aktivasi SW lambat
+      setTimeout(doNavigate, 4000)
     } catch {
+      isApplyingUpdate.value = false
       forceFreshNavigate()
     }
   }

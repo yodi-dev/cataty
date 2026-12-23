@@ -13,6 +13,7 @@ import {
 } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
 import AccountPickerSheet from './AccountPickerSheet.vue'
+import FloatingDockPortal from './FloatingDockPortal.vue'
 import ReceivablesView from './ReceivablesView.vue'
 import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
 import { sortAccountsByUsage } from '../utils/ledgerEngine.js'
@@ -464,7 +465,8 @@ const handlePay = () => {
     </template>
 
     <!-- Floating Bottom Dock: Tab 2 Kolom + FAB (+) kanan bawah -->
-    <div class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 pointer-events-none">
+    <FloatingDockPortal>
+    <div class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none">
       <div class="max-w-3xl mx-auto px-4 flex items-center gap-2">
         <div
           role="tablist"
@@ -511,6 +513,7 @@ const handlePay = () => {
         </button>
       </div>
     </div>
+    </FloatingDockPortal>
 
     <!-- Bottom Sheet Catat Utang Saya (seragam dengan TransactionFormModal) -->
     <Transition name="sheet-modal">

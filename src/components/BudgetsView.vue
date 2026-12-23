@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { Plus, Pencil, Trash2, X } from '@lucide/vue'
 import CurrencyInput from './CurrencyInput.vue'
+import FloatingDockPortal from './FloatingDockPortal.vue'
 import { formatRupiah, formatBulanTahun } from '../utils/format.js'
 import { useClock } from '../composables/useClock.js'
 import { useModalBehavior } from '../composables/useModalBehavior.js'
@@ -206,21 +207,20 @@ defineExpose({ openForm })
     </div>
 
     <!-- Floating FAB (+) kanan bawah saat dibuka mandiri di Lainnya -> Anggaran -->
-    <div
-      v-if="showFloatingFab"
-      class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none"
-    >
-      <div class="max-w-3xl mx-auto px-4 flex justify-end">
-        <button
-          type="button"
-          class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
-          aria-label="Atur anggaran baru"
-          @click="openForm"
-        >
-          <Plus class="w-5 h-5" :stroke-width="2.5" aria-hidden="true" />
-        </button>
+    <FloatingDockPortal v-if="showFloatingFab">
+      <div class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none">
+        <div class="max-w-3xl mx-auto px-4 flex justify-end">
+          <button
+            type="button"
+            class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+            aria-label="Atur anggaran baru"
+            @click="openForm"
+          >
+            <Plus class="w-5 h-5" :stroke-width="2.5" aria-hidden="true" />
+          </button>
+        </div>
       </div>
-    </div>
+    </FloatingDockPortal>
 
     <!-- Bottom Sheet Atur / Edit Anggaran -->
     <Transition name="sheet-modal">

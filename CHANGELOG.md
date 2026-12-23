@@ -9,6 +9,15 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.4.9] - 2026-12-23
+
+### Fixed
+- **Floating Dock Tidak Lagi Muncul dari Atas (`FloatingDockPortal.vue`):**
+  - Menambahkan [FloatingDockPortal.vue](file:///d:/web/cataty/src/components/FloatingDockPortal.vue) (`<Teleport to="#cataty-dock-portal">`) di luar `<main>`/`<Transition>` [App.vue](file:///d:/web/cataty/src/App.vue) sehingga seluruh **8 floating dock & FAB** (`Transaksi`, `Akun`, `Laporan`, `Utang`, `Kategori`, `Merchant`, `Anggaran`, `Transaksi Berulang`) tidak lagi terpengaruh `transform` *containing block* selama transisi halaman.
+  - Menyeragamkan animasi seluruh dock dengan `dock-fade` (muncul lembut dari bawah, `opacity` + `translateY(10px) → 0`) serta menaikkan `DebtsView` ke **`z-[35]`**.
+- **Penguatan Aktivasi Update PWA In-App (`usePwaUpdate.js`):**
+  - Menambahkan listener `waiting.statechange` (`activated`), memperpanjang fallback pengaman menjadi `4000ms` (menghindari reload prematur di iPhone 8 sebelum SW baru selesai aktif), dan mereset `isApplyingUpdate` bila terjadi error.
+
 ## [1.4.8] - 2026-12-23
 
 ### Changed

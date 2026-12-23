@@ -18,6 +18,7 @@ import {
 } from '../utils/format.js'
 import { useClock } from '../composables/useClock.js'
 import { useModalBehavior } from '../composables/useModalBehavior.js'
+import FloatingDockPortal from './FloatingDockPortal.vue'
 import {
   computeSummaryMetrics,
   computeCategoryBreakdown,
@@ -598,7 +599,8 @@ const toggleReportMode = () => {
     </template>
 
     <!-- Floating Controls Dock 1 Baris di bawah (seragam dengan Transaksi) -->
-    <div class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none">
+    <FloatingDockPortal>
+      <div class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none">
       <div class="max-w-3xl mx-auto px-4 space-y-2">
         <!-- Popover Pilih Periode (khusus Ringkasan) -->
         <Transition name="collapse-fade">
@@ -730,6 +732,7 @@ const toggleReportMode = () => {
         </div>
       </div>
     </div>
+    </FloatingDockPortal>
 
     <!-- Bottom Sheet Rincian Kategori (Setengah Layar, Scrollable & Lazy Load) -->
     <Transition name="sheet-modal">

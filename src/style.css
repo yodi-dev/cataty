@@ -416,6 +416,25 @@ select:not([multiple]):not([size]) {
   transform: translateY(-6px);
 }
 
+/* Floating Dock & FAB Transition (selalu muncul lembut dari bawah, tidak pernah melompat dari atas) */
+.dock-fade-enter-active {
+  transition:
+    opacity 180ms var(--ease-enter),
+    transform 180ms var(--ease-enter);
+}
+
+.dock-fade-leave-active {
+  transition:
+    opacity 100ms var(--ease-exit),
+    transform 100ms var(--ease-exit);
+}
+
+.dock-fade-enter-from,
+.dock-fade-leave-to {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

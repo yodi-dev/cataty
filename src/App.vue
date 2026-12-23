@@ -1235,8 +1235,8 @@ const syncStatusLabel = computed(() => {
       </div>
     </Transition>
 
-    <!-- Floating Dock: Slider Tanggal + FAB (+) kanan bawah & FAB Anggaran (transisi seragam dengan halaman) -->
-    <Transition :name="pageTransitionName" mode="out-in">
+    <!-- Floating Dock: Slider Tanggal + FAB (+) kanan bawah & FAB Anggaran (transisi dock-fade seragam di luar <main>) -->
+    <Transition name="dock-fade" mode="out-in">
       <div
         v-if="activeTab === 'transaksi' && !isDrillDownActive"
         key="dock-transaksi"
@@ -1349,6 +1349,9 @@ const syncStatusLabel = computed(() => {
         </div>
       </div>
     </Transition>
+
+    <!-- Portal root untuk seluruh floating dock/FAB di luar <Transition> agar tidak pernah melompat dari atas -->
+    <div id="cataty-dock-portal"></div>
 
     <!-- Bottom Navigation (5 Tab Langsung) -->
     <nav

@@ -14,6 +14,7 @@ import {
   ChevronUp
 } from '@lucide/vue'
 import { useModalBehavior } from '../composables/useModalBehavior.js'
+import FloatingDockPortal from './FloatingDockPortal.vue'
 
 const CATEGORY_COLOR_PALETTE = [
   { hex: '#0A4D7A', label: 'Navy Cataty' },
@@ -386,6 +387,7 @@ const handleSave = () => {
     </div>
 
     <!-- Floating Bottom Dock: Tab 2 Kolom + FAB (+) kanan bawah -->
+    <FloatingDockPortal>
     <div class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none">
       <div class="max-w-3xl mx-auto px-4 flex items-center gap-2">
         <div
@@ -433,6 +435,7 @@ const handleSave = () => {
         </button>
       </div>
     </div>
+    </FloatingDockPortal>
 
     <!-- Bottom Sheet Tambah / Edit Kategori -->
     <Transition name="sheet-modal">
