@@ -92,8 +92,26 @@ export default defineConfig({
       workbox: {
         maximumFileSizeToCacheInBytes: 3500000,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
-        globIgnores: ['**/og-image.png', '**/oauth-logo-120x120.png', '**/splash-*.png'],
-        navigateFallbackDenylist: [/^\/(privacy|terms)(\.html)?$/]
+        globIgnores: [
+          '**/og-image.png',
+          '**/oauth-logo-120x120.png',
+          '**/splash-*.png',
+          '**/privacy.html',
+          '**/terms.html'
+        ],
+        navigateFallback: '/',
+        navigateFallbackDenylist: [/^\/(privacy|terms)(\.html)?$/],
+        ignoreURLParametersMatching: [/^_r$/],
+        manifestTransforms: [
+          (entries) => ({
+            manifest: entries.map((entry) =>
+              entry.url === 'index.html' || entry.url === '/index.html'
+                ? { ...entry, url: '/' }
+                : entry
+            ),
+            warnings: []
+          })
+        ]
       }
     })
   ]

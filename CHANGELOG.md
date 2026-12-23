@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.4.10] - 2026-12-23
+
+### Fixed
+- **Error Safari `"Response served by service worker has redirections"`:**
+  - Memetakan precache `index.html` → **`/`** melalui `manifestTransforms` dan mengatur `navigateFallback: '/'` serta `ignoreURLParametersMatching: [/^_r$/]` di [vite.config.js](file:///d:/web/cataty/vite.config.js) sehingga Workbox menyimpan respons `200 OK` non-redirected dari Cloudflare Pages (bukan `308` dari `/index.html`).
+  - Mengecualikan `privacy.html` dan `terms.html` dari precache (mengurangi precache menjadi `14 entries / 644.05 KiB`).
+  - Menambahkan header `Cache-Control: no-cache, no-store, must-revalidate` untuk path **`/`** di [public/_headers](file:///d:/web/cataty/public/_headers).
+
 ## [1.4.9] - 2026-12-23
 
 ### Fixed
