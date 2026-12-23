@@ -9,6 +9,14 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.4.5] - 2026-12-23
+
+### Changed
+- **Auto-Sync Setelah OAuth Redirect PWA (`useGoogleDrive.js`):**
+  - Menyimpan penanda `postAuthAction: 'sync'` bersama `state` CSRF di `sessionStorage` saat redirect OAuth dipicu dari tombol **`Sinkronkan Sekarang`**.
+  - Setelah kembali dari login Google di PWA *standalone*, `handleOAuthRedirectCallback()` langsung menjalankan alur anti-clobber (ekspor snapshot → cek konflik → upload otomatis ke Google Drive) tanpa perlu menekan tombol **`Sinkronkan Sekarang`** untuk kedua kalinya. Jika terdeteksi konflik, upload tetap ditahan dan pengguna diminta memilih **`Pulihkan / Timpa`**.
+  - Memperbarui toast callback di [App.vue](file:///d:/web/cataty/src/App.vue) untuk status `'backed_up'` dan `'conflict'`, serta menambah unit test di [googleDrive.test.js](file:///d:/web/cataty/src/__tests__/googleDrive.test.js).
+
 ## [1.4.4] - 2026-12-23
 
 ### Changed

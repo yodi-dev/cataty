@@ -247,7 +247,7 @@ export function useGoogleDrive(database = defaultDb) {
     }
   }
 
-  const startRedirectAuth = (promptType = '') => {
+  const startRedirectAuth = (promptType = '', postAuthAction = null) => {
     if (!CLIENT_ID) {
       throw new Error('VITE_GOOGLE_CLIENT_ID belum dikonfigurasi pada environment.')
     }
@@ -258,7 +258,11 @@ export function useGoogleDrive(database = defaultDb) {
     const state = createOAuthState()
     safeSessionSet(
       OAUTH_STATE_KEY,
-      JSON.stringify({ state, createdAt: Date.now() })
+      JSON.stringify({
+        state,
+        createdAt: Date.now(),
+        ...(postAuthAction ? { postAuthAction } : {})
+      })
     )
 
     const redirectUri = window.location.origin
@@ -380,7 +384,7 @@ export function useGoogleDrive(database = defaultDb) {
     })
   }
 
-  const ensureToken = async (interactive = false) => {
+  const ensureToken = async (interactive = false, { postAuthAction = null } = {}) => {
     if (hasValidToken()) {
       return accessToken.value
     }
@@ -394,7 +398,7 @@ export function useGoogleDrive(database = defaultDb) {
     // di tab utama agar keyboard selalu muncul dan tidak terblokir popup overlay.
     if (isStandalonePwa()) {
       const promptType = userProfile.value?.email ? '' : 'select_account'
-      startRedirectAuth(promptType)
+      startRedirectAuth(promptType, postAuthAction)
       const redirectErr = new Error('Mengalihkan ke halaman login Google...')
       redirectErr.isRedirecting = true
       throw redirectErr
@@ -410,14 +414,14 @@ export function useGoogleDrive(database = defaultDb) {
     }
   }
 
-  const runWithTokenRetry = async (interactive, fn) => {
-    let token = await ensureToken(interactive)
+  const runWithTokenRetry = async (interactive, fn, options = {}) => {
+    let token = await ensureToken(interactive, options)
     try {
       return await fn(token)
     } catch (err) {
       if (err?.isAuthExpired && interactive) {
         clearTokenOnly()
-        token = await ensureToken(true)
+        token = await ensureToken(true, options)
         return await fn(token)
       }
       throw err
@@ -647,6 +651,7 @@ export function useGoogleDrive(database = defaultDb) {
       return { handled: false }
     }
 
+    const postAuthAction = savedState?.postAuthAction || null
     const expiresInSec = Number(params.get('expires_in')) || 3500
     const reqAuthEpoch = authEpoch
     accessToken.value = token
@@ -656,6 +661,35 @@ export function useGoogleDrive(database = defaultDb) {
 
     try {
       await fetchAndStoreUserProfile(token, reqAuthEpoch)
+
+      if (postAuthAction === 'sync') {
+        if (!isOnline.value) {
+          markPending(true)
+          statusMessage.value = 'Sedang offline — cadangan menunggu koneksi.'
+          return { handled: true, status: 'connected', openBackupTab: true }
+        }
+        const snapshotEpoch = mutationEpoch
+        const snapshot = await exportDatabaseSnapshot(database)
+        const existingFile = await findBackupFileId(token)
+        const conflict = evaluateRemoteConflict(existingFile, false)
+        if (conflict) {
+          remoteConflictFile.value = conflict
+          statusMessage.value = conflict.remoteDeleted
+            ? 'File cadangan sebelumnya tidak ditemukan di Google Drive. Konfirmasi sebelum membuat cadangan baru.'
+            : 'Cadangan di Google Drive lebih baru atau belum disinkronkan di perangkat ini.'
+          return { handled: true, status: 'conflict', openBackupTab: true }
+        }
+
+        isConnecting.value = false
+        isBackingUp.value = true
+        try {
+          await performUpload(token, existingFile, snapshot, snapshotEpoch)
+        } finally {
+          isBackingUp.value = false
+        }
+        return { handled: true, status: 'backed_up', openBackupTab: true }
+      }
+
       await checkRemoteAfterConnect(token)
       return { handled: true, status: 'connected', openBackupTab: true }
     } catch (err) {
@@ -663,6 +697,7 @@ export function useGoogleDrive(database = defaultDb) {
       return { handled: true, status: 'error', openBackupTab: true }
     } finally {
       isConnecting.value = false
+      isBackingUp.value = false
     }
   }
 
@@ -904,24 +939,28 @@ export function useGoogleDrive(database = defaultDb) {
 
     isCheckingSync.value = true
     try {
-      return await runWithTokenRetry(true, async (token) => {
-        const snapshotEpoch = mutationEpoch
-        const snapshot = await exportDatabaseSnapshot(database)
-        const existingFile = await findBackupFileId(token)
-        const conflict = evaluateRemoteConflict(existingFile, false)
-        if (conflict) {
-          remoteConflictFile.value = conflict
-          statusMessage.value = conflict.remoteDeleted
-            ? 'File cadangan sebelumnya tidak ditemukan di Google Drive. Konfirmasi sebelum membuat cadangan baru.'
-            : 'Cadangan di Google Drive lebih baru atau belum disinkronkan di perangkat ini.'
-          return { status: 'conflict', remoteFile: conflict }
-        }
+      return await runWithTokenRetry(
+        true,
+        async (token) => {
+          const snapshotEpoch = mutationEpoch
+          const snapshot = await exportDatabaseSnapshot(database)
+          const existingFile = await findBackupFileId(token)
+          const conflict = evaluateRemoteConflict(existingFile, false)
+          if (conflict) {
+            remoteConflictFile.value = conflict
+            statusMessage.value = conflict.remoteDeleted
+              ? 'File cadangan sebelumnya tidak ditemukan di Google Drive. Konfirmasi sebelum membuat cadangan baru.'
+              : 'Cadangan di Google Drive lebih baru atau belum disinkronkan di perangkat ini.'
+            return { status: 'conflict', remoteFile: conflict }
+          }
 
-        isBackingUp.value = true
-        isCheckingSync.value = false
-        await performUpload(token, existingFile, snapshot, snapshotEpoch)
-        return { status: 'backed_up' }
-      })
+          isBackingUp.value = true
+          isCheckingSync.value = false
+          await performUpload(token, existingFile, snapshot, snapshotEpoch)
+          return { status: 'backed_up' }
+        },
+        { postAuthAction: 'sync' }
+      )
     } catch (err) {
       if (err?.isRedirecting) return { status: 'redirecting' }
       if (!remoteConflictFile.value) {

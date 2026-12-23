@@ -670,4 +670,77 @@ describe('useGoogleDrive Conflict Guard & Revisions Recovery', () => {
     expect(sessionStorage.getItem('cataty_gdrive_oauth_state')).toBeNull()
     expect(drive.statusMessage.value).toContain('tidak valid')
   })
+
+  it('OAuth redirect dengan postAuthAction sync langsung mengunggah saat aman dan menahan saat konflik', async () => {
+    const stateOk = 'csrf-sync-ok'
+    localStorage.setItem('cataty_pending_backup', 'true')
+    sessionStorage.setItem(
+      'cataty_gdrive_oauth_state',
+      JSON.stringify({ state: stateOk, createdAt: Date.now(), postAuthAction: 'sync' })
+    )
+    window.history.replaceState(
+      null,
+      '',
+      `/#access_token=redir-sync-token&expires_in=3600&state=${stateOk}`
+    )
+
+    const fetchOk = vi.fn(async (url) => {
+      if (url.includes('/oauth2/v3/userinfo')) {
+        return new Response(JSON.stringify({ email: 'pwa@example.com' }), { status: 200 })
+      }
+      if (url.includes('/drive/v3/files?q=')) {
+        return new Response(JSON.stringify({ files: [] }), { status: 200 })
+      }
+      if (url.includes('/upload/drive/v3/files')) {
+        return new Response(
+          JSON.stringify({ id: 'f-sync-1', modifiedTime: '2026-12-23T10:00:00.000Z', size: '512' }),
+          { status: 200 }
+        )
+      }
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchOk)
+
+    const drive = useGoogleDrive(db)
+    const resOk = await drive.handleOAuthRedirectCallback()
+    expect(resOk).toEqual({ handled: true, status: 'backed_up', openBackupTab: true })
+    expect(drive.hasPendingBackup.value).toBe(false)
+    expect(
+      fetchOk.mock.calls.filter(([u]) => String(u).includes('/upload/drive/v3/files'))
+    ).toHaveLength(1)
+
+    // Kasus konflik: remote lebih baru -> tidak boleh auto-upload!
+    const stateConflict = 'csrf-sync-conflict'
+    sessionStorage.setItem(
+      'cataty_gdrive_oauth_state',
+      JSON.stringify({ state: stateConflict, createdAt: Date.now(), postAuthAction: 'sync' })
+    )
+    window.history.replaceState(
+      null,
+      '',
+      `/#access_token=redir-sync-token-2&expires_in=3600&state=${stateConflict}`
+    )
+    const fetchConflict = vi.fn(async (url) => {
+      if (url.includes('/oauth2/v3/userinfo')) {
+        return new Response(JSON.stringify({ email: 'pwa@example.com' }), { status: 200 })
+      }
+      if (url.includes('/drive/v3/files?q=')) {
+        return new Response(
+          JSON.stringify({
+            files: [{ id: 'f-remote', name: 'cataty-backup.json', modifiedTime: '2026-12-23T12:00:00.000Z', size: '900' }]
+          }),
+          { status: 200 }
+        )
+      }
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchConflict)
+
+    const resConflict = await drive.handleOAuthRedirectCallback()
+    expect(resConflict).toEqual({ handled: true, status: 'conflict', openBackupTab: true })
+    expect(drive.remoteConflictFile.value?.id).toBe('f-remote')
+    expect(
+      fetchConflict.mock.calls.filter(([u]) => String(u).includes('/upload/drive/v3/files'))
+    ).toHaveLength(0)
+  })
 })
