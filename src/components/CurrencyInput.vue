@@ -75,7 +75,7 @@ const handleInput = (event) => {
       :value="displayValue"
       :placeholder="placeholder"
       :required="required"
-      class="w-full min-h-11 pl-10 pr-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-semibold tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 focus:bg-white transition-colors"
+      class="w-full min-h-11 pl-10 pr-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-semibold tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 focus:bg-surface transition-colors"
       @input="handleInput"
     />
   </div>

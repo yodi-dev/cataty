@@ -1,4 +1,4 @@
-# Design System — Cataty by Awanbeo (v1.4.2)
+# Design System — Cataty by Awanbeo (v1.5.0)
 
 Pedoman resmi identitas visual, token desain, tipografi, komponen antarmuka, dan aset ikon untuk aplikasi web **Cataty by Awanbeo**.
 
@@ -74,6 +74,9 @@ Semua warna teks isi dan nominal keuangan wajib memenuhi kontras **>= 4.5:1** te
 
 ### 2.4 Palet Warna Kategori (15 Swatch Kurasi + `Kustom`)
 Pada `CategoriesView.vue`, pemilihan warna menggunakan grid 4 kolom berisi **15 warna kontras tinggi** (`#0A4D7A`, `#2B8CE8`, `#0E7490`, `#0D9488`, `#0B7A4B`, `#16A34A`, `#65A30D`, `#CA8A04`, `#EA580C`, `#C41E3A`, `#E11D48`, `#BE185D`, `#9333EA`, `#6366F1`, `#475569`) ditambah tombol **`Kustom`** (`<input type="color">`). Sistem otomatis memilih warna yang belum dipakai saat menambah kategori baru, menandai warna terpakai dengan badge **`Pakai`**, dan mencegah duplikat dengan tombol 1-tap **`Warna Lain`**.
+
+### 2.5 Sistem 6 Tema Warna (`data-theme`)
+Sejak **`v1.5.0`**, Cataty mendukung **6 tema warna** (`Samudra`, `Sakura`, `Rimba`, `Lavender`, `Grafit`, dan mode gelap **`Malam`**) yang dipilih melalui **`Lainnya → Preferensi Tampilan`** dan disimpan di `localStorage` (`cataty_theme`). Skrip sinkron CSP-safe [`public/theme-init.js`](../public/theme-init.js) mengaktifkan tema sebelum render pertama agar bebas FOUC; seluruh token semantik & spesifikasi palet lengkap tersedia di [`spesifikasi_sistem_tema_warna_cataty.md`](./spesifikasi_sistem_tema_warna_cataty.md).
 
 ---
 

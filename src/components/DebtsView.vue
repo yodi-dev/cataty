@@ -251,21 +251,21 @@ const handlePay = () => {
   <div class="space-y-4">
     <!-- Header Info Murni (tanpa tombol/tab di atas) -->
     <div>
-      <h2 class="text-base font-bold text-[#0B2545]">Utang &amp; Pinjaman</h2>
-      <p class="text-xs text-[#4B647D]">Kelola utang saya dan utang orang lain ke saya</p>
+      <h2 class="text-base font-bold text-ink">Utang &amp; Pinjaman</h2>
+      <p class="text-xs text-muted">Kelola utang saya dan utang orang lain ke saya</p>
     </div>
 
     <!-- Ringkasan 2 Kolom Sejajar (kartu putih seragam) -->
-    <div class="card-elevated rounded-2xl grid grid-cols-2 divide-x divide-[#E6F0F8] text-center py-3 px-2">
+    <div class="card-elevated rounded-2xl grid grid-cols-2 divide-x divide-soft text-center py-3 px-2">
       <div class="px-2 min-w-0">
-        <p class="text-[11px] font-medium text-[#4B647D]">Utang Saya</p>
-        <p class="text-sm font-bold tabular-nums text-[#C41E3A] mt-0.5 break-words">
+        <p class="text-[11px] font-medium text-muted">Utang Saya</p>
+        <p class="text-sm font-bold tabular-nums text-expense mt-0.5 break-words">
           {{ formatRupiah(totalMyDebts) }}
         </p>
       </div>
       <div class="px-2 min-w-0">
-        <p class="text-[11px] font-medium text-[#4B647D]">Utang Orang ke Saya</p>
-        <p class="text-sm font-bold tabular-nums text-[#0B7A4B] mt-0.5 break-words">
+        <p class="text-[11px] font-medium text-muted">Utang Orang ke Saya</p>
+        <p class="text-sm font-bold tabular-nums text-income mt-0.5 break-words">
           {{ formatRupiah(totalOthersOweMe) }}
         </p>
       </div>
@@ -289,7 +289,7 @@ const handlePay = () => {
       <!-- Daftar Utang Aktif & Lunas Terlipat -->
       <div
         v-if="debts.length === 0"
-        class="card-elevated rounded-2xl p-8 text-center text-xs text-[#4B647D]"
+        class="card-elevated rounded-2xl p-8 text-center text-xs text-muted"
       >
         Tidak ada catatan utang atau pinjaman. Tekan tombol + di kanan bawah untuk mencatat.
       </div>
@@ -297,12 +297,12 @@ const handlePay = () => {
       <div v-else class="space-y-3">
         <div
           v-if="activeDebts.length === 0"
-          class="card-elevated rounded-2xl p-5 text-center text-xs text-[#4B647D]"
+          class="card-elevated rounded-2xl p-5 text-center text-xs text-muted"
         >
           Tidak ada utang aktif saat ini.
         </div>
 
-        <div v-else class="card-elevated rounded-2xl divide-y divide-[#E6F0F8] overflow-hidden">
+        <div v-else class="card-elevated rounded-2xl divide-y divide-soft overflow-hidden">
           <article
             v-for="debt in activeDebts"
             :key="debt.id"
@@ -311,44 +311,44 @@ const handlePay = () => {
             <div class="flex items-start justify-between gap-2.5">
               <div class="min-w-0 space-y-0.5">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <h3 class="text-sm font-bold text-[#0B2545] break-words">{{ debt.lender_name }}</h3>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FCEBEF] text-[#C41E3A]">
+                  <h3 class="text-sm font-bold text-ink break-words">{{ debt.lender_name }}</h3>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-expense-soft text-expense">
                     {{ debt.status === 'partial' ? 'Cicil' : 'Aktif' }}
                   </span>
                 </div>
-                <p class="text-[11px] text-[#4B647D] truncate">
+                <p class="text-[11px] text-muted truncate">
                   {{ debt.title }}
                   <span v-if="debt.due_date"> &middot; Tempo {{ formatTanggalSingkat(debt.due_date) }}</span>
                 </p>
               </div>
               <div class="text-right shrink-0">
-                <p class="text-sm font-bold tabular-nums text-[#C41E3A]">
+                <p class="text-sm font-bold tabular-nums text-expense">
                   {{ formatRupiah(debt.principal_amount - (debt.paid_principal || 0)) }}
                 </p>
-                <p v-if="(debt.paid_principal || 0) > 0" class="text-[10px] tabular-nums text-[#56708A]">
+                <p v-if="(debt.paid_principal || 0) > 0" class="text-[10px] tabular-nums text-subtle">
                   dari {{ formatRupiah(debt.principal_amount) }}
                 </p>
               </div>
             </div>
 
-            <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#F2F7FB]">
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-canvas">
               <button
                 v-if="(paymentsByDebt.get(debt.id) || []).length > 0"
                 type="button"
                 :aria-expanded="expandedDebtIds.has(debt.id)"
-                class="text-[11px] font-semibold text-[#0A4D7A] flex items-center gap-1 hover:underline"
+                class="text-[11px] font-semibold text-primary flex items-center gap-1 hover:underline"
                 @click="toggleExpandDebt(debt.id)"
               >
                 <ChevronUp v-if="expandedDebtIds.has(debt.id)" class="w-3.5 h-3.5" aria-hidden="true" />
                 <ChevronDown v-else class="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Cicilan ({{ (paymentsByDebt.get(debt.id) || []).length }})</span>
               </button>
-              <span v-else class="text-[11px] text-[#56708A]">Belum ada cicilan</span>
+              <span v-else class="text-[11px] text-subtle">Belum ada cicilan</span>
 
               <div class="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  class="min-h-9 px-3 rounded-xl bg-[#E8F3FC] border border-[#D5E2EE] text-xs font-semibold text-[#0A4D7A] flex items-center gap-1.5 hover:bg-[#D5E2EE]"
+                  class="min-h-9 px-3 rounded-xl bg-info-soft border border-line text-xs font-semibold text-primary flex items-center gap-1.5 hover:bg-line"
                   @click="openPay(debt)"
                 >
                   <CreditCard class="w-3.5 h-3.5" aria-hidden="true" />
@@ -356,7 +356,7 @@ const handlePay = () => {
                 </button>
                 <button
                   type="button"
-                  class="min-h-9 min-w-9 rounded-xl text-[#56708A] hover:bg-[#FCEBEF] hover:text-[#C41E3A] flex items-center justify-center"
+                  class="min-h-9 min-w-9 rounded-xl text-subtle hover:bg-expense-soft hover:text-expense flex items-center justify-center"
                   :aria-label="`Hapus utang ${debt.lender_name}`"
                   @click="confirmDeleteDebt = debt"
                 >
@@ -367,15 +367,15 @@ const handlePay = () => {
 
             <div
               v-if="expandedDebtIds.has(debt.id) && (paymentsByDebt.get(debt.id) || []).length > 0"
-              class="p-2.5 rounded-xl bg-[#F2F7FB] border border-[#E6F0F8] space-y-1.5 text-[11px]"
+              class="p-2.5 rounded-xl bg-canvas border border-soft space-y-1.5 text-[11px]"
             >
               <div
                 v-for="pay in paymentsByDebt.get(debt.id)"
                 :key="pay.id"
                 class="flex items-center justify-between gap-2"
               >
-                <span class="text-[#4B647D]">{{ formatTanggalSingkat(pay.paid_at) }}</span>
-                <span class="font-semibold tabular-nums text-[#0B2545]">
+                <span class="text-muted">{{ formatTanggalSingkat(pay.paid_at) }}</span>
+                <span class="font-semibold tabular-nums text-ink">
                   Pokok {{ formatRupiah(pay.principal_paid) }}
                   <template v-if="pay.interest_paid > 0">
                     + Bunga {{ formatRupiah(pay.interest_paid) }}
@@ -390,12 +390,12 @@ const handlePay = () => {
         <div v-if="settledDebts.length > 0" class="space-y-2 pt-1">
           <button
             type="button"
-            class="w-full min-h-11 px-3.5 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] flex items-center justify-between text-xs font-semibold text-[#4B647D] hover:bg-[#E6F0F8]"
+            class="w-full min-h-11 px-3.5 rounded-xl bg-canvas border border-line flex items-center justify-between text-xs font-semibold text-muted hover:bg-soft"
             :aria-expanded="showSettledDebts"
             @click="showSettledDebts = !showSettledDebts"
           >
             <span class="flex items-center gap-1.5">
-              <CheckCircle2 class="w-4 h-4 text-[#0B7A4B]" aria-hidden="true" />
+              <CheckCircle2 class="w-4 h-4 text-income" aria-hidden="true" />
               <span>Sudah Lunas ({{ settledDebts.length }})</span>
             </span>
             <ChevronUp v-if="showSettledDebts" class="w-4 h-4" aria-hidden="true" />
@@ -406,23 +406,23 @@ const handlePay = () => {
             <article
               v-for="debt in settledDebts"
               :key="debt.id"
-              class="bg-[#F2F7FB] border border-[#D5E2EE] rounded-2xl px-4 py-3 space-y-2"
+              class="bg-canvas border border-line rounded-2xl px-4 py-3 space-y-2"
             >
               <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <h3 class="text-sm font-semibold text-[#0B2545] truncate">{{ debt.lender_name }}</h3>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E6F6EE] text-[#0B7A4B]">
+                    <h3 class="text-sm font-semibold text-ink truncate">{{ debt.lender_name }}</h3>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-income-soft text-income">
                       Lunas
                     </span>
                   </div>
-                  <p class="text-[11px] text-[#4B647D] truncate">
+                  <p class="text-[11px] text-muted truncate">
                     {{ debt.title }} &middot; {{ formatRupiah(debt.principal_amount) }}
                   </p>
                 </div>
                 <button
                   type="button"
-                  class="min-h-10 min-w-10 rounded-xl text-[#56708A] hover:bg-[#FCEBEF] hover:text-[#C41E3A] flex items-center justify-center shrink-0"
+                  class="min-h-10 min-w-10 rounded-xl text-subtle hover:bg-expense-soft hover:text-expense flex items-center justify-center shrink-0"
                   :aria-label="`Hapus utang ${debt.lender_name}`"
                   @click="confirmDeleteDebt = debt"
                 >
@@ -433,7 +433,7 @@ const handlePay = () => {
                 v-if="(paymentsByDebt.get(debt.id) || []).length > 0"
                 type="button"
                 :aria-expanded="expandedDebtIds.has(debt.id)"
-                class="text-[11px] font-semibold text-[#0A4D7A] flex items-center gap-1 hover:underline"
+                class="text-[11px] font-semibold text-primary flex items-center gap-1 hover:underline"
                 @click="toggleExpandDebt(debt.id)"
               >
                 <ChevronUp v-if="expandedDebtIds.has(debt.id)" class="w-3.5 h-3.5" aria-hidden="true" />
@@ -442,15 +442,15 @@ const handlePay = () => {
               </button>
               <div
                 v-if="expandedDebtIds.has(debt.id) && (paymentsByDebt.get(debt.id) || []).length > 0"
-                class="p-2.5 rounded-xl bg-white border border-[#D5E2EE] space-y-1.5 text-[11px]"
+                class="p-2.5 rounded-xl bg-surface border border-line space-y-1.5 text-[11px]"
               >
                 <div
                   v-for="pay in paymentsByDebt.get(debt.id)"
                   :key="pay.id"
                   class="flex items-center justify-between gap-2"
                 >
-                  <span class="text-[#4B647D]">{{ formatTanggalSingkat(pay.paid_at) }}</span>
-                  <span class="font-semibold tabular-nums text-[#0B2545]">
+                  <span class="text-muted">{{ formatTanggalSingkat(pay.paid_at) }}</span>
+                  <span class="font-semibold tabular-nums text-ink">
                     Pokok {{ formatRupiah(pay.principal_paid) }}
                     <template v-if="pay.interest_paid > 0">
                       + Bunga {{ formatRupiah(pay.interest_paid) }}
@@ -471,7 +471,7 @@ const handlePay = () => {
         <div
           role="tablist"
           aria-label="Jenis catatan utang"
-          class="pointer-events-auto flex-1 min-w-0 h-12 p-1 rounded-full bg-white/95 backdrop-blur-md border border-[#D5E2EE] shadow-lg shadow-[#0B2545]/12 grid grid-cols-2 gap-0.5"
+          class="pointer-events-auto flex-1 min-w-0 h-12 p-1 rounded-full bg-dock backdrop-blur-md border border-line shadow-lg shadow-black/15 grid grid-cols-2 gap-0.5"
         >
           <button
             type="button"
@@ -480,8 +480,8 @@ const handlePay = () => {
             class="rounded-full text-xs font-bold transition-colors truncate px-2"
             :class="
               activeMode === 'my_debts'
-                ? 'bg-[#C41E3A] text-white shadow-xs'
-                : 'text-[#4B647D] hover:text-[#0B2545]'
+                ? 'bg-expense text-white shadow-xs'
+                : 'text-muted hover:text-ink'
             "
             @click="activeMode = 'my_debts'"
           >
@@ -494,8 +494,8 @@ const handlePay = () => {
             class="rounded-full text-xs font-bold transition-colors truncate px-2"
             :class="
               activeMode === 'others_owe_me'
-                ? 'bg-[#0B7A4B] text-white shadow-xs'
-                : 'text-[#4B647D] hover:text-[#0B2545]'
+                ? 'bg-income text-white shadow-xs'
+                : 'text-muted hover:text-ink'
             "
             @click="activeMode = 'others_owe_me'"
           >
@@ -505,7 +505,7 @@ const handlePay = () => {
 
         <button
           type="button"
-          class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+          class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-primary hover:bg-primary-hover text-white flex items-center justify-center shadow-lg shadow-primary/35 active:scale-95 transition-all"
           :aria-label="activeMode === 'my_debts' ? 'Catat utang saya baru' : 'Catat utang orang baru'"
           @click="handleFabClick"
         >
@@ -519,18 +519,18 @@ const handlePay = () => {
     <Transition name="sheet-modal">
       <div
         v-if="showForm"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B2545]/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Catat Utang Saya"
         @click.self="closeFormModal"
       >
-        <div class="modal-panel relative w-full sm:max-w-md max-h-[88dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
-          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-[#F2F7FB] border-b border-[#E6F0F8]">
-            <h3 class="text-base font-bold text-[#0B2545]">Catat Utang Saya</h3>
+        <div class="modal-panel relative w-full sm:max-w-md max-h-[88dvh] bg-surface rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
+          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-canvas border-b border-soft">
+            <h3 class="text-base font-bold text-ink">Catat Utang Saya</h3>
             <button
               type="button"
-              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-[#4B647D] hover:bg-[#E6F0F8]"
+              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-muted hover:bg-soft"
               aria-label="Tutup form utang"
               @click="closeFormModal"
             >
@@ -544,71 +544,71 @@ const handlePay = () => {
               class="flex-1 overflow-y-auto p-4 space-y-3.5"
               @submit.prevent="handleCreate"
             >
-              <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-[#FCEBEF] text-xs text-[#C41E3A]">
+              <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-expense-soft text-xs text-expense">
                 {{ errorMsg }}
               </div>
 
               <!-- 1. Dana Masuk ke Akun -->
               <div class="space-y-1">
-                <span class="block text-[11px] font-semibold text-[#4B647D]">Dana Masuk ke Akun</span>
+                <span class="block text-[11px] font-semibold text-muted">Dana Masuk ke Akun</span>
                 <button
                   type="button"
-                  class="w-full min-h-11 px-3.5 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] hover:border-[#2B8CE8] flex items-center justify-between gap-2 text-left transition-colors"
+                  class="w-full min-h-11 px-3.5 rounded-xl bg-canvas border border-line hover:border-accent flex items-center justify-between gap-2 text-left transition-colors"
                   @click="formPickerOpen = true"
                 >
                   <span class="flex items-center gap-2 min-w-0">
-                    <Wallet class="w-4 h-4 text-[#0A4D7A] shrink-0" aria-hidden="true" />
-                    <span class="text-sm font-semibold text-[#0B2545] truncate">
+                    <Wallet class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <span class="text-sm font-semibold text-ink truncate">
                       {{ getAccountLabel(accountId) }}
                     </span>
                   </span>
                   <span class="flex items-center gap-1.5 shrink-0">
-                    <span v-if="accountId" class="text-xs font-semibold tabular-nums text-[#56708A]">
+                    <span v-if="accountId" class="text-xs font-semibold tabular-nums text-subtle">
                       {{ formatRupiah(getAccountBalance(accountId)) }}
                     </span>
-                    <ChevronDown class="w-4 h-4 text-[#56708A]" aria-hidden="true" />
+                    <ChevronDown class="w-4 h-4 text-subtle" aria-hidden="true" />
                   </span>
                 </button>
               </div>
 
               <!-- 2. Nominal Pokok -->
               <div class="space-y-1">
-                <label for="debt-amount" class="block text-[11px] font-semibold text-[#4B647D]">Nominal Pokok</label>
+                <label for="debt-amount" class="block text-[11px] font-semibold text-muted">Nominal Pokok</label>
                 <CurrencyInput id="debt-amount" v-model="amount" required />
               </div>
 
               <!-- 3. Pemberi Pinjaman & Keterangan -->
               <div class="space-y-1">
-                <label for="debt-lender" class="block text-[11px] font-semibold text-[#4B647D]">Pemberi Pinjaman</label>
+                <label for="debt-lender" class="block text-[11px] font-semibold text-muted">Pemberi Pinjaman</label>
                 <input
                   id="debt-lender"
                   v-model="lenderName"
                   type="text"
                   required
                   placeholder="Contoh: Koperasi, Bank"
-                  class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                  class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
                 />
               </div>
 
               <div class="space-y-1">
-                <label for="debt-title" class="block text-[11px] font-semibold text-[#4B647D]">Keterangan (Opsional)</label>
+                <label for="debt-title" class="block text-[11px] font-semibold text-muted">Keterangan (Opsional)</label>
                 <input
                   id="debt-title"
                   v-model="title"
                   type="text"
                   placeholder="Contoh: Cicilan laptop"
-                  class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                  class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
                 />
               </div>
 
               <!-- 4. Jatuh Tempo -->
               <div class="space-y-1">
-                <label for="debt-due" class="block text-[11px] font-semibold text-[#4B647D]">Jatuh Tempo (Opsional)</label>
+                <label for="debt-due" class="block text-[11px] font-semibold text-muted">Jatuh Tempo (Opsional)</label>
                 <input
                   id="debt-due"
                   v-model="dueDate"
                   type="date"
-                  class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                  class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
                 />
               </div>
             </form>
@@ -627,10 +627,10 @@ const handlePay = () => {
             />
           </div>
 
-          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-white/95 backdrop-blur-md border-t border-[#E6F0F8] flex items-center justify-end gap-2">
+          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft flex items-center justify-end gap-2">
             <button
               type="button"
-              class="h-11 px-4 rounded-full bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
+              class="h-11 px-4 rounded-full bg-soft text-xs font-semibold text-muted"
               @click="closeFormModal"
             >
               Batal
@@ -638,7 +638,7 @@ const handlePay = () => {
             <button
               type="submit"
               form="cataty-debt-form"
-              class="h-11 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 inline-flex items-center gap-1.5"
+              class="h-11 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-md shadow-primary/25 inline-flex items-center gap-1.5"
             >
               <Check class="w-4 h-4" :stroke-width="2.5" aria-hidden="true" />
               <span>Simpan</span>
@@ -652,28 +652,28 @@ const handlePay = () => {
     <Transition name="sheet-modal">
       <div
         v-if="confirmDeleteDebt"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B2545]/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Konfirmasi hapus catatan utang"
         @click.self="confirmDeleteDebt = null"
       >
-        <div class="modal-panel w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
-          <h3 class="text-base font-bold text-[#0B2545]">Hapus Catatan Utang?</h3>
-          <p class="text-xs text-[#4B647D] leading-relaxed">
+        <div class="modal-panel w-full max-w-sm bg-surface rounded-2xl p-5 space-y-4 shadow-xl">
+          <h3 class="text-base font-bold text-ink">Hapus Catatan Utang?</h3>
+          <p class="text-xs text-muted leading-relaxed">
             Catatan utang kepada <strong>{{ confirmDeleteDebt.lender_name }}</strong> beserta riwayat cicilannya akan dihapus dan saldo kas akan disesuaikan.
           </p>
           <div class="flex justify-end gap-2">
             <button
               type="button"
-              class="min-h-11 px-4 rounded-xl bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
+              class="min-h-11 px-4 rounded-xl bg-soft text-xs font-semibold text-muted"
               @click="confirmDeleteDebt = null"
             >
               Batal
             </button>
             <button
               type="button"
-              class="min-h-11 px-4 rounded-xl bg-[#C41E3A] text-white text-xs font-semibold"
+              class="min-h-11 px-4 rounded-xl bg-expense text-white text-xs font-semibold"
               @click="handleConfirmDeleteDebt"
             >
               Ya, Hapus
@@ -687,19 +687,19 @@ const handlePay = () => {
     <Transition name="sheet-modal">
       <div
         v-if="payingDebt"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B2545]/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Bayar Cicilan Utang"
         @click.self="closePayModal"
       >
-        <div class="modal-panel relative w-full sm:max-w-md max-h-[88dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
-          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-[#F2F7FB] border-b border-[#E6F0F8]">
-            <h3 class="text-base font-bold text-[#0B2545] truncate">Bayar ke {{ payingDebt.lender_name }}</h3>
+        <div class="modal-panel relative w-full sm:max-w-md max-h-[88dvh] bg-surface rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
+          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-canvas border-b border-soft">
+            <h3 class="text-base font-bold text-ink truncate">Bayar ke {{ payingDebt.lender_name }}</h3>
             <button
               type="button"
               :disabled="isPaying"
-              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-[#4B647D] hover:bg-[#E6F0F8] disabled:opacity-50"
+              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-muted hover:bg-soft disabled:opacity-50"
               aria-label="Tutup modal bayar cicilan"
               @click="closePayModal"
             >
@@ -713,39 +713,39 @@ const handlePay = () => {
               class="flex-1 overflow-y-auto p-4 space-y-3.5"
               @submit.prevent="handlePay"
             >
-              <div v-if="payError" role="alert" class="p-2.5 rounded-xl bg-[#FCEBEF] text-xs text-[#C41E3A]">
+              <div v-if="payError" role="alert" class="p-2.5 rounded-xl bg-expense-soft text-xs text-expense">
                 {{ payError }}
               </div>
 
               <div class="space-y-1">
-                <span class="block text-[11px] font-semibold text-[#4B647D]">Akun Pembayar</span>
+                <span class="block text-[11px] font-semibold text-muted">Akun Pembayar</span>
                 <button
                   type="button"
-                  class="w-full min-h-11 px-3.5 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] hover:border-[#2B8CE8] flex items-center justify-between gap-2 text-left transition-colors"
+                  class="w-full min-h-11 px-3.5 rounded-xl bg-canvas border border-line hover:border-accent flex items-center justify-between gap-2 text-left transition-colors"
                   @click="payPickerOpen = true"
                 >
                   <span class="flex items-center gap-2 min-w-0">
-                    <Wallet class="w-4 h-4 text-[#0A4D7A] shrink-0" aria-hidden="true" />
-                    <span class="text-sm font-semibold text-[#0B2545] truncate">
+                    <Wallet class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <span class="text-sm font-semibold text-ink truncate">
                       {{ getAccountLabel(payAccountId) }}
                     </span>
                   </span>
                   <span class="flex items-center gap-1.5 shrink-0">
-                    <span v-if="payAccountId" class="text-xs font-semibold tabular-nums text-[#56708A]">
+                    <span v-if="payAccountId" class="text-xs font-semibold tabular-nums text-subtle">
                       {{ formatRupiah(getAccountBalance(payAccountId)) }}
                     </span>
-                    <ChevronDown class="w-4 h-4 text-[#56708A]" aria-hidden="true" />
+                    <ChevronDown class="w-4 h-4 text-subtle" aria-hidden="true" />
                   </span>
                 </button>
               </div>
 
               <div class="space-y-1">
-                <label for="debt-pay-principal" class="block text-[11px] font-semibold text-[#4B647D]">Pokok Utang Dibayar</label>
+                <label for="debt-pay-principal" class="block text-[11px] font-semibold text-muted">Pokok Utang Dibayar</label>
                 <CurrencyInput id="debt-pay-principal" v-model="principalPaid" />
               </div>
 
               <div class="space-y-1">
-                <label for="debt-pay-interest" class="block text-[11px] font-semibold text-[#4B647D]">
+                <label for="debt-pay-interest" class="block text-[11px] font-semibold text-muted">
                   Bunga / Biaya Admin (Otomatis dicatat sebagai Biaya Keuangan)
                 </label>
                 <CurrencyInput id="debt-pay-interest" v-model="interestPaid" />
@@ -763,11 +763,11 @@ const handlePay = () => {
             />
           </div>
 
-          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-white/95 backdrop-blur-md border-t border-[#E6F0F8] flex items-center justify-end gap-2">
+          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft flex items-center justify-end gap-2">
             <button
               type="button"
               :disabled="isPaying"
-              class="h-11 px-4 rounded-full bg-[#E6F0F8] text-xs font-semibold text-[#4B647D] disabled:opacity-50"
+              class="h-11 px-4 rounded-full bg-soft text-xs font-semibold text-muted disabled:opacity-50"
               @click="closePayModal"
             >
               Batal
@@ -776,7 +776,7 @@ const handlePay = () => {
               type="submit"
               form="cataty-debt-pay-form"
               :disabled="isPaying || !payAccountId"
-              class="h-11 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 inline-flex items-center gap-1.5 disabled:opacity-50"
+              class="h-11 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-md shadow-primary/25 inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <Check class="w-4 h-4" :stroke-width="2.5" aria-hidden="true" />
               <span>{{ isPaying ? 'Menyimpan...' : 'Bayar Cicilan' }}</span>

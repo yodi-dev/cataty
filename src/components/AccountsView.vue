@@ -372,28 +372,28 @@ const sheetHeaderTitle = computed(() => {
 <template>
   <div class="space-y-4">
     <div>
-      <h2 class="text-base font-bold text-[#0B2545]">Akun &amp; Dompet</h2>
-      <p class="text-xs text-[#4B647D]">Tap akun untuk riwayat, sesuaikan saldo, atau edit</p>
+      <h2 class="text-base font-bold text-ink">Akun &amp; Dompet</h2>
+      <p class="text-xs text-muted">Tap akun untuk riwayat, sesuaikan saldo, atau edit</p>
     </div>
 
     <!-- Ringkasan Total Saldo -->
     <div class="card-elevated rounded-2xl p-3.5 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-semibold text-[#4B647D]">Total Saldo Aktif</span>
-        <span class="text-base font-bold tabular-nums text-[#0B2545]">
+        <span class="text-xs font-semibold text-muted">Total Saldo Aktif</span>
+        <span class="text-base font-bold tabular-nums text-ink">
           {{ formatRupiah(totalAllActive) }}
         </span>
       </div>
-      <div class="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-[#E6F0F8]">
+      <div class="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-soft">
         <div class="min-w-0">
-          <p class="text-[11px] font-medium text-[#4B647D]">Total Saldo Tersedia</p>
-          <p class="text-xs sm:text-sm font-bold tabular-nums text-[#0B7A4B] mt-0.5 break-words">
+          <p class="text-[11px] font-medium text-muted">Total Saldo Tersedia</p>
+          <p class="text-xs sm:text-sm font-bold tabular-nums text-income mt-0.5 break-words">
             {{ formatRupiah(totalAvailable) }}
           </p>
         </div>
         <div class="min-w-0 text-right">
-          <p class="text-[11px] font-medium text-[#4B647D]">Total Non-Tersedia</p>
-          <p class="text-xs sm:text-sm font-bold tabular-nums text-[#4B647D] mt-0.5 break-words">
+          <p class="text-[11px] font-medium text-muted">Total Non-Tersedia</p>
+          <p class="text-xs sm:text-sm font-bold tabular-nums text-muted mt-0.5 break-words">
             {{ formatRupiah(totalNonAvailable) }}
           </p>
         </div>
@@ -403,32 +403,32 @@ const sheetHeaderTitle = computed(() => {
     <!-- Active Accounts (Compact 1-Row List, sorted by Tersedia -> Paling Sering Dipakai) -->
     <div
       v-if="activeAccounts.length === 0"
-      class="card-elevated rounded-2xl p-6 text-center text-xs text-[#4B647D]"
+      class="card-elevated rounded-2xl p-6 text-center text-xs text-muted"
     >
       Belum ada akun aktif.
     </div>
 
     <div
       v-else
-      class="card-elevated rounded-2xl divide-y divide-[#E6F0F8] overflow-hidden"
+      class="card-elevated rounded-2xl divide-y divide-soft overflow-hidden"
     >
       <article v-for="acc in activeAccounts" :key="acc.id">
         <button
           type="button"
-          class="w-full min-h-14 px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F2F7FB] transition-colors"
+          class="w-full min-h-14 px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-canvas transition-colors"
           :aria-label="`Aksi akun ${acc.name}`"
           @click="openAccountSheet(acc)"
         >
           <div class="min-w-0 flex items-center gap-2.5">
             <span
               class="w-2.5 h-2.5 rounded-full shrink-0"
-              :class="acc.include_in_available_balance ? 'bg-[#0B7A4B]' : 'bg-[#94A3B8]'"
+              :class="acc.include_in_available_balance ? 'bg-income' : 'bg-control-line'"
               :title="acc.include_in_available_balance ? 'Saldo Tersedia' : 'Non-Tersedia'"
               aria-hidden="true"
             />
             <div class="min-w-0">
-              <h3 class="text-sm font-semibold text-[#0B2545] truncate">{{ acc.name }}</h3>
-              <p class="text-[11px] text-[#4B647D] truncate">
+              <h3 class="text-sm font-semibold text-ink truncate">{{ acc.name }}</h3>
+              <p class="text-[11px] text-muted truncate">
                 {{ accountTypeLabels[acc.type] || acc.type }}
                 <template v-if="!acc.include_in_available_balance"> &middot; Non-Tersedia</template>
               </p>
@@ -436,10 +436,10 @@ const sheetHeaderTitle = computed(() => {
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
-            <span class="text-sm font-bold tabular-nums text-[#0B2545]">
+            <span class="text-sm font-bold tabular-nums text-ink">
               {{ formatRupiah(accountBalances.get(acc.id) ?? 0) }}
             </span>
-            <ChevronRight class="w-4 h-4 text-[#748DA6]" aria-hidden="true" />
+            <ChevronRight class="w-4 h-4 text-control-line" aria-hidden="true" />
           </div>
         </button>
       </article>
@@ -447,22 +447,22 @@ const sheetHeaderTitle = computed(() => {
 
     <!-- Archived Accounts -->
     <div v-if="archivedAccounts.length > 0" class="space-y-2 pt-2">
-      <h3 class="text-xs font-semibold text-[#4B647D] uppercase tracking-wider">Diarsipkan</h3>
-      <div class="bg-[#F2F7FB] border border-[#D5E2EE] rounded-2xl divide-y divide-[#D5E2EE]">
+      <h3 class="text-xs font-semibold text-muted uppercase tracking-wider">Diarsipkan</h3>
+      <div class="bg-canvas border border-line rounded-2xl divide-y divide-line">
         <div
           v-for="acc in archivedAccounts"
           :key="acc.id"
           class="px-4 py-3 flex items-center justify-between gap-2"
         >
           <div class="min-w-0">
-            <p class="text-xs font-semibold text-[#0B2545] truncate">{{ acc.name }}</p>
-            <p class="text-xs tabular-nums text-[#4B647D]">
+            <p class="text-xs font-semibold text-ink truncate">{{ acc.name }}</p>
+            <p class="text-xs tabular-nums text-muted">
               {{ formatRupiah(accountBalances.get(acc.id) ?? 0) }}
             </p>
           </div>
           <button
             type="button"
-            class="min-h-11 px-3 rounded-xl bg-white border border-[#D5E2EE] text-xs font-semibold text-[#0A4D7A] flex items-center gap-1 shrink-0"
+            class="min-h-11 px-3 rounded-xl bg-surface border border-line text-xs font-semibold text-primary flex items-center gap-1 shrink-0"
             :aria-label="`Aktifkan kembali akun ${acc.name}`"
             @click="emit('update', { id: acc.id, patch: { is_active: true } })"
           >
@@ -479,7 +479,7 @@ const sheetHeaderTitle = computed(() => {
         <div class="max-w-3xl mx-auto px-4 flex justify-end">
           <button
             type="button"
-            class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+            class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-primary hover:bg-primary-hover text-white flex items-center justify-center shadow-lg shadow-primary/35 active:scale-95 transition-all"
             aria-label="Tambah akun baru"
             @click="openCreate"
           >
@@ -493,18 +493,18 @@ const sheetHeaderTitle = computed(() => {
     <Transition name="sheet-modal">
       <div
         v-if="showCreateForm"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B2545]/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Tambah akun baru"
         @click.self="closeCreateSheet"
       >
-        <div class="modal-panel w-full sm:max-w-md max-h-[85dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
-          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-[#F2F7FB] border-b border-[#E6F0F8]">
-            <h3 class="text-base font-bold text-[#0B2545]">Akun Baru</h3>
+        <div class="modal-panel w-full sm:max-w-md max-h-[85dvh] bg-surface rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
+          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-canvas border-b border-soft">
+            <h3 class="text-base font-bold text-ink">Akun Baru</h3>
             <button
               type="button"
-              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-[#4B647D] hover:bg-[#E6F0F8]"
+              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-muted hover:bg-soft"
               aria-label="Tutup form akun baru"
               @click="closeCreateSheet"
             >
@@ -516,28 +516,28 @@ const sheetHeaderTitle = computed(() => {
             class="flex-1 min-h-0 overflow-y-auto p-4 safe-bottom-sheet space-y-3.5"
             @submit.prevent="handleCreateSave"
           >
-            <div v-if="createErrorMsg" role="alert" class="p-2.5 rounded-xl bg-[#FCEBEF] text-xs text-[#C41E3A]">
+            <div v-if="createErrorMsg" role="alert" class="p-2.5 rounded-xl bg-expense-soft text-xs text-expense">
               {{ createErrorMsg }}
             </div>
 
             <div class="space-y-1">
-              <label for="acc-name" class="text-xs font-semibold text-[#4B647D]">Nama Akun</label>
+              <label for="acc-name" class="text-xs font-semibold text-muted">Nama Akun</label>
               <input
                 id="acc-name"
                 v-model="createName"
                 type="text"
                 required
                 placeholder="Contoh: BCA, GoPay, Dana Darurat"
-                class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
               />
             </div>
 
             <div class="space-y-1">
-              <label for="acc-type" class="text-xs font-semibold text-[#4B647D]">Jenis Akun</label>
+              <label for="acc-type" class="text-xs font-semibold text-muted">Jenis Akun</label>
               <select
                 id="acc-type"
                 v-model="createType"
-                class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
               >
                 <option v-for="(label, key) in accountTypeLabels" :key="key" :value="key">
                   {{ label }}
@@ -546,26 +546,26 @@ const sheetHeaderTitle = computed(() => {
             </div>
 
             <div class="space-y-1">
-              <label for="acc-opening" class="text-xs font-semibold text-[#4B647D]">Saldo Awal</label>
+              <label for="acc-opening" class="text-xs font-semibold text-muted">Saldo Awal</label>
               <CurrencyInput id="acc-opening" v-model="createOpeningBalance" />
             </div>
 
-            <label class="flex items-center gap-2.5 text-xs text-[#0B2545] cursor-pointer pt-1">
-              <input v-model="createIncludeAvailable" type="checkbox" class="w-4 h-4 accent-[#0A4D7A]" />
+            <label class="flex items-center gap-2.5 text-xs text-ink cursor-pointer pt-1">
+              <input v-model="createIncludeAvailable" type="checkbox" class="w-4 h-4 accent-primary" />
               <span>Masukkan ke hitungan <strong>Saldo Tersedia</strong> (uang siap pakai)</span>
             </label>
 
             <div class="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                class="min-h-11 px-4 rounded-xl bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
+                class="min-h-11 px-4 rounded-xl bg-soft text-xs font-semibold text-muted"
                 @click="closeCreateSheet"
               >
                 Batal
               </button>
               <button
                 type="submit"
-                class="min-h-11 px-5 rounded-xl bg-[#0A4D7A] text-white text-xs font-semibold hover:bg-[#083D61]"
+                class="min-h-11 px-5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover"
               >
                 Simpan
               </button>
@@ -579,22 +579,22 @@ const sheetHeaderTitle = computed(() => {
     <Transition name="sheet-modal">
       <div
         v-if="selectedActionAcc"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B2545]/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         :aria-label="`Aksi akun ${selectedActionAcc.name}`"
         @click.self="closeSheet"
       >
         <div
-          class="modal-panel w-full sm:max-w-md h-[64dvh] max-h-[68dvh] sm:h-[72dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden"
+          class="modal-panel w-full sm:max-w-md h-[64dvh] max-h-[68dvh] sm:h-[72dvh] bg-surface rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden"
         >
           <!-- Zona 1: Header / Info (fixed atas, dengan tombol ← Kembali pada sub-mode) -->
-          <div class="shrink-0 px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-2 bg-[#F2F7FB] border-b border-[#E6F0F8]">
+          <div class="shrink-0 px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-2 bg-canvas border-b border-soft">
             <div class="flex items-center gap-2 min-w-0 flex-1">
               <button
                 v-if="sheetMode !== 'history'"
                 type="button"
-                class="min-h-10 min-w-10 -ml-1.5 rounded-xl flex items-center justify-center text-[#0A4D7A] hover:bg-[#E6F0F8] shrink-0"
+                class="min-h-10 min-w-10 -ml-1.5 rounded-xl flex items-center justify-center text-primary hover:bg-soft shrink-0"
                 aria-label="Kembali ke riwayat akun"
                 @click="backToHistory"
               >
@@ -602,7 +602,7 @@ const sheetHeaderTitle = computed(() => {
               </button>
 
               <div class="min-w-0 flex-1">
-                <p class="text-[11px] font-medium text-[#4B647D] truncate">
+                <p class="text-[11px] font-medium text-muted truncate">
                   <template v-if="sheetMode === 'history'">
                     {{ accountTypeLabels[selectedActionAcc.type] || selectedActionAcc.type }}
                     &middot;
@@ -613,12 +613,12 @@ const sheetHeaderTitle = computed(() => {
                   </template>
                 </p>
                 <div class="flex items-baseline justify-between gap-2 mt-0.5">
-                  <h3 class="text-base font-bold text-[#0B2545] truncate">
+                  <h3 class="text-base font-bold text-ink truncate">
                     {{ sheetHeaderTitle }}
                   </h3>
                   <span
                     v-if="sheetMode === 'history'"
-                    class="text-base font-bold tabular-nums text-[#0A4D7A] shrink-0"
+                    class="text-base font-bold tabular-nums text-primary shrink-0"
                   >
                     {{ formatRupiah(selectedAccountBalance) }}
                   </span>
@@ -629,7 +629,7 @@ const sheetHeaderTitle = computed(() => {
             <button
               type="button"
               :disabled="isSavingEdit || isSavingReconcile"
-              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-[#4B647D] hover:bg-[#E6F0F8] shrink-0 disabled:opacity-50"
+              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-muted hover:bg-soft shrink-0 disabled:opacity-50"
               aria-label="Tutup aksi akun"
               @click="closeSheet"
             >
@@ -640,10 +640,10 @@ const sheetHeaderTitle = computed(() => {
           <!-- MODE: HISTORY (default) -->
           <template v-if="sheetMode === 'history'">
             <!-- Zona 2: 3 Tombol Sejajar -->
-            <div class="shrink-0 px-4 py-2.5 grid grid-cols-3 gap-2 border-b border-[#E6F0F8] bg-white">
+            <div class="shrink-0 px-4 py-2.5 grid grid-cols-3 gap-2 border-b border-soft bg-surface">
               <button
                 type="button"
-                class="min-h-10 px-2 rounded-xl bg-[#E8F3FC] hover:bg-[#D5E2EE] text-[#0A4D7A] text-xs font-semibold flex items-center justify-center gap-1.5"
+                class="min-h-10 px-2 rounded-xl bg-info-soft hover:bg-line text-primary text-xs font-semibold flex items-center justify-center gap-1.5"
                 @click="openInlineReconcile"
               >
                 <Scale class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -651,7 +651,7 @@ const sheetHeaderTitle = computed(() => {
               </button>
               <button
                 type="button"
-                class="min-h-10 px-2 rounded-xl bg-[#F2F7FB] hover:bg-[#E6F0F8] text-[#0B2545] text-xs font-semibold flex items-center justify-center gap-1.5"
+                class="min-h-10 px-2 rounded-xl bg-canvas hover:bg-soft text-ink text-xs font-semibold flex items-center justify-center gap-1.5"
                 @click="openInlineEdit"
               >
                 <Pencil class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -659,7 +659,7 @@ const sheetHeaderTitle = computed(() => {
               </button>
               <button
                 type="button"
-                class="min-h-10 px-2 rounded-xl bg-[#FEF6E4] hover:bg-[#FDEBC0] text-[#945D00] text-xs font-semibold flex items-center justify-center gap-1.5"
+                class="min-h-10 px-2 rounded-xl bg-warning-soft hover:bg-warning-soft/80 text-warning text-xs font-semibold flex items-center justify-center gap-1.5"
                 @click="requestArchiveAccount"
               >
                 <Archive class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -668,8 +668,8 @@ const sheetHeaderTitle = computed(() => {
             </div>
 
             <!-- Header Riwayat -->
-            <div class="shrink-0 px-4 py-2 bg-white border-b border-[#F2F7FB]">
-              <p class="text-[11px] font-bold text-[#4B647D] uppercase tracking-wide">
+            <div class="shrink-0 px-4 py-2 bg-surface border-b border-canvas">
+              <p class="text-[11px] font-bold text-muted uppercase tracking-wide">
                 Riwayat Transaksi ({{ selectedAccountHistory.length }})
               </p>
             </div>
@@ -681,16 +681,16 @@ const sheetHeaderTitle = computed(() => {
             >
               <div
                 v-if="selectedAccountHistory.length === 0"
-                class="py-10 px-4 text-center text-xs text-[#56708A]"
+                class="py-10 px-4 text-center text-xs text-subtle"
               >
                 Belum ada transaksi pada akun ini.
               </div>
 
-              <div v-else class="divide-y divide-[#E6F0F8]">
+              <div v-else class="divide-y divide-soft">
                 <div v-for="tx in visibleAccountHistory" :key="tx.id">
                   <button
                     type="button"
-                    class="w-full px-4 py-2.5 flex items-center justify-between gap-2.5 text-left hover:bg-[#F2F7FB] transition-colors"
+                    class="w-full px-4 py-2.5 flex items-center justify-between gap-2.5 text-left hover:bg-canvas transition-colors"
                     :aria-expanded="expandedTxId === tx.id"
                     :aria-label="`Rincian transaksi ${tx.title}`"
                     @click="toggleExpandHistoryTx(tx.id)"
@@ -704,8 +704,8 @@ const sheetHeaderTitle = computed(() => {
                         <component :is="getTxDisplayMeta(tx, selectedActionAcc.id).icon" class="w-4 h-4" />
                       </div>
                       <div class="min-w-0">
-                        <p class="text-xs font-semibold text-[#0B2545] truncate">{{ tx.title }}</p>
-                        <p class="text-[11px] text-[#56708A] truncate">
+                        <p class="text-xs font-semibold text-ink truncate">{{ tx.title }}</p>
+                        <p class="text-[11px] text-subtle truncate">
                           {{ getTxDisplayMeta(tx, selectedActionAcc.id).subText }}
                         </p>
                       </div>
@@ -723,26 +723,26 @@ const sheetHeaderTitle = computed(() => {
                       v-if="expandedTxId === tx.id"
                       class="px-4 pb-3 pt-0.5"
                     >
-                      <div class="p-2.5 rounded-xl bg-[#F2F7FB] border border-[#E6F0F8] space-y-2 text-xs">
-                        <p v-if="tx.note" class="text-[11px] text-[#4B647D] italic">
+                      <div class="p-2.5 rounded-xl bg-canvas border border-soft space-y-2 text-xs">
+                        <p v-if="tx.note" class="text-[11px] text-muted italic">
                           Catatan: {{ tx.note }}
                         </p>
-                        <p v-if="!isEditableTx(tx)" class="text-[11px] text-[#56708A]">
+                        <p v-if="!isEditableTx(tx)" class="text-[11px] text-subtle">
                           Transaksi sistem ({{ tx.type === 'adjustment' ? 'penyesuaian saldo' : 'terkait utang' }}) dikelola dari sumbernya.
                         </p>
                         <div v-else-if="confirmDeleteTxId === tx.id" class="flex items-center justify-between gap-2">
-                          <span class="text-[11px] font-semibold text-[#C41E3A]">Hapus transaksi ini?</span>
+                          <span class="text-[11px] font-semibold text-expense">Hapus transaksi ini?</span>
                           <div class="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
-                              class="min-h-8 px-2.5 rounded-lg bg-white border border-[#D5E2EE] text-[11px] font-semibold text-[#4B647D]"
+                              class="min-h-8 px-2.5 rounded-lg bg-surface border border-line text-[11px] font-semibold text-muted"
                               @click="confirmDeleteTxId = null"
                             >
                               Batal
                             </button>
                             <button
                               type="button"
-                              class="min-h-8 px-2.5 rounded-lg bg-[#C41E3A] text-white text-[11px] font-semibold"
+                              class="min-h-8 px-2.5 rounded-lg bg-expense text-white text-[11px] font-semibold"
                               @click="confirmDeleteHistoryTx(tx.id)"
                             >
                               Ya, Hapus
@@ -752,7 +752,7 @@ const sheetHeaderTitle = computed(() => {
                         <div v-else class="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
-                            class="min-h-8 px-3 rounded-lg bg-white border border-[#D5E2EE] text-[11px] font-semibold text-[#0A4D7A] hover:bg-[#E8F3FC] inline-flex items-center gap-1"
+                            class="min-h-8 px-3 rounded-lg bg-surface border border-line text-[11px] font-semibold text-primary hover:bg-info-soft inline-flex items-center gap-1"
                             :aria-label="`Edit transaksi ${tx.title}`"
                             @click="emit('edit-tx', { transaction: tx, items: itemsByTx.get(tx.id) || [] })"
                           >
@@ -761,7 +761,7 @@ const sheetHeaderTitle = computed(() => {
                           </button>
                           <button
                             type="button"
-                            class="min-h-8 px-3 rounded-lg bg-white border border-[#D5E2EE] text-[11px] font-semibold text-[#C41E3A] hover:bg-[#FCEBEF] inline-flex items-center gap-1"
+                            class="min-h-8 px-3 rounded-lg bg-surface border border-line text-[11px] font-semibold text-expense hover:bg-expense-soft inline-flex items-center gap-1"
                             :aria-label="`Hapus transaksi ${tx.title}`"
                             @click="confirmDeleteTxId = tx.id"
                           >
@@ -777,7 +777,7 @@ const sheetHeaderTitle = computed(() => {
                 <div v-if="remainingHistoryCount > 0" class="p-3 text-center">
                   <button
                     type="button"
-                    class="min-h-9 px-4 rounded-full bg-[#E8F3FC] hover:bg-[#D5E2EE] text-[11px] font-semibold text-[#0A4D7A]"
+                    class="min-h-9 px-4 rounded-full bg-info-soft hover:bg-line text-[11px] font-semibold text-primary"
                     @click="loadMoreHistory"
                   >
                     Muat lebih banyak ({{ remainingHistoryCount }} tersisa)
@@ -793,19 +793,19 @@ const sheetHeaderTitle = computed(() => {
             class="flex-1 min-h-0 overflow-y-auto p-4 safe-bottom-sheet space-y-3.5"
             @submit.prevent="handleInlineReconcileSubmit"
           >
-            <div v-if="reconcileErrorMsg" role="alert" class="p-2.5 rounded-xl bg-[#FCEBEF] text-xs text-[#C41E3A]">
+            <div v-if="reconcileErrorMsg" role="alert" class="p-2.5 rounded-xl bg-expense-soft text-xs text-expense">
               {{ reconcileErrorMsg }}
             </div>
 
-            <div class="p-3 rounded-xl bg-[#F2F7FB] border border-[#E6F0F8] flex items-center justify-between gap-2">
-              <span class="text-xs text-[#4B647D]">Saldo Sistem Saat Ini</span>
-              <span class="text-sm font-bold tabular-nums text-[#0B2545]">
+            <div class="p-3 rounded-xl bg-canvas border border-soft flex items-center justify-between gap-2">
+              <span class="text-xs text-muted">Saldo Sistem Saat Ini</span>
+              <span class="text-sm font-bold tabular-nums text-ink">
                 {{ formatRupiah(selectedAccountBalance, { noCompact: true }) }}
               </span>
             </div>
 
             <div class="space-y-1">
-              <label for="inline-reconcile-actual" class="block text-xs font-semibold text-[#4B647D]">
+              <label for="inline-reconcile-actual" class="block text-xs font-semibold text-muted">
                 Saldo Asli Saat Ini
               </label>
               <CurrencyInput
@@ -820,10 +820,10 @@ const sheetHeaderTitle = computed(() => {
               class="p-3 rounded-xl text-xs flex items-center justify-between gap-2"
               :class="
                 reconcileDelta === 0
-                  ? 'bg-[#E6F6EE] text-[#0B7A4B]'
+                  ? 'bg-income-soft text-income'
                   : reconcileDelta > 0
-                    ? 'bg-[#E8F3FC] text-[#0E5A9C]'
-                    : 'bg-[#FCEBEF] text-[#C41E3A]'
+                    ? 'bg-info-soft text-info'
+                    : 'bg-expense-soft text-expense'
               "
             >
               <span class="font-medium">Selisih Penyesuaian</span>
@@ -833,7 +833,7 @@ const sheetHeaderTitle = computed(() => {
             </div>
 
             <div class="space-y-1">
-              <label for="inline-reconcile-note" class="block text-xs font-semibold text-[#4B647D]">
+              <label for="inline-reconcile-note" class="block text-xs font-semibold text-muted">
                 Catatan (Opsional)
               </label>
               <input
@@ -841,14 +841,14 @@ const sheetHeaderTitle = computed(() => {
                 v-model="reconcileNote"
                 type="text"
                 placeholder="Contoh: Selisih biaya admin bank"
-                class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
               />
             </div>
 
             <div class="flex justify-end gap-2 pt-1">
               <button
                 type="button"
-                class="min-h-11 px-4 rounded-xl bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
+                class="min-h-11 px-4 rounded-xl bg-soft text-xs font-semibold text-muted"
                 @click="backToHistory"
               >
                 Kembali
@@ -856,7 +856,7 @@ const sheetHeaderTitle = computed(() => {
               <button
                 type="submit"
                 :disabled="isSavingReconcile || reconcileDelta === 0"
-                class="min-h-11 px-4 rounded-xl bg-[#0A4D7A] text-white text-xs font-semibold hover:bg-[#083D61] disabled:opacity-50"
+                class="min-h-11 px-4 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover disabled:opacity-50"
               >
                 {{ isSavingReconcile ? 'Menyimpan...' : 'Simpan Penyesuaian' }}
               </button>
@@ -869,27 +869,27 @@ const sheetHeaderTitle = computed(() => {
             class="flex-1 min-h-0 overflow-y-auto p-4 safe-bottom-sheet space-y-3.5"
             @submit.prevent="handleInlineEditSave"
           >
-            <div v-if="editErrorMsg" role="alert" class="p-2.5 rounded-xl bg-[#FCEBEF] text-xs text-[#C41E3A]">
+            <div v-if="editErrorMsg" role="alert" class="p-2.5 rounded-xl bg-expense-soft text-xs text-expense">
               {{ editErrorMsg }}
             </div>
 
             <div class="space-y-1">
-              <label for="inline-acc-name" class="text-xs font-semibold text-[#4B647D]">Nama Akun</label>
+              <label for="inline-acc-name" class="text-xs font-semibold text-muted">Nama Akun</label>
               <input
                 id="inline-acc-name"
                 v-model="editName"
                 type="text"
                 required
-                class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
               />
             </div>
 
             <div class="space-y-1">
-              <label for="inline-acc-type" class="text-xs font-semibold text-[#4B647D]">Jenis Akun</label>
+              <label for="inline-acc-type" class="text-xs font-semibold text-muted">Jenis Akun</label>
               <select
                 id="inline-acc-type"
                 v-model="editType"
-                class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
               >
                 <option v-for="(label, key) in accountTypeLabels" :key="key" :value="key">
                   {{ label }}
@@ -897,15 +897,15 @@ const sheetHeaderTitle = computed(() => {
               </select>
             </div>
 
-            <label class="flex items-center gap-2.5 text-xs text-[#0B2545] cursor-pointer pt-1">
-              <input v-model="editIncludeAvailable" type="checkbox" class="w-4 h-4 accent-[#0A4D7A]" />
+            <label class="flex items-center gap-2.5 text-xs text-ink cursor-pointer pt-1">
+              <input v-model="editIncludeAvailable" type="checkbox" class="w-4 h-4 accent-primary" />
               <span>Masukkan ke hitungan <strong>Saldo Tersedia</strong> (uang siap pakai)</span>
             </label>
 
             <div class="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                class="min-h-11 px-4 rounded-xl bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
+                class="min-h-11 px-4 rounded-xl bg-soft text-xs font-semibold text-muted"
                 @click="backToHistory"
               >
                 Kembali
@@ -913,7 +913,7 @@ const sheetHeaderTitle = computed(() => {
               <button
                 type="submit"
                 :disabled="isSavingEdit"
-                class="min-h-11 px-4 rounded-xl bg-[#0A4D7A] text-white text-xs font-semibold hover:bg-[#083D61] disabled:opacity-60"
+                class="min-h-11 px-4 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover disabled:opacity-60"
               >
                 {{ isSavingEdit ? 'Menyimpan...' : 'Simpan Perubahan' }}
               </button>
@@ -925,7 +925,7 @@ const sheetHeaderTitle = computed(() => {
             v-else-if="sheetMode === 'archive-confirm'"
             class="flex-1 min-h-0 overflow-y-auto p-5 safe-bottom-sheet flex flex-col justify-between gap-4"
           >
-            <p class="text-xs text-[#4B647D] leading-relaxed">
+            <p class="text-xs text-muted leading-relaxed">
               Akun <strong>{{ selectedActionAcc.name }}</strong> masih memiliki saldo
               <strong class="tabular-nums">{{ formatRupiah(selectedAccountBalance) }}</strong>.
               Jika diarsipkan, saldonya tidak akan dihitung pada <strong>Saldo Tersedia</strong>,
@@ -934,7 +934,7 @@ const sheetHeaderTitle = computed(() => {
             <div class="flex justify-end gap-2">
               <button
                 type="button"
-                class="min-h-11 px-4 rounded-xl bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
+                class="min-h-11 px-4 rounded-xl bg-soft text-xs font-semibold text-muted"
                 @click="backToHistory"
               >
                 Batal

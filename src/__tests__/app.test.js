@@ -718,7 +718,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     // Otomatis membuka picker akun grid 3 kolom saat akun > 1 tanpa ada akun yang pre-selected
     expect(wrapper.text()).toContain('Dari Akun Mana?')
     const briGridBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'BRI')
-    expect(briGridBtn.classes()).not.toContain('bg-[#0A4D7A]')
+    expect(briGridBtn.classes()).not.toContain('bg-primary')
     expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeDefined()
     await wrapper.find('button[aria-label="Ubah ke tampilan daftar"]').trigger('click')
     expect(wrapper.text()).toContain('Rp')
@@ -752,7 +752,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     const asalOpt = wrapper.findAll('button').find((b) => b.text().includes('BRI') && b.text().includes('Asal'))
     expect(asalOpt.attributes('disabled')).toBeDefined()
     const tunaiOpt = wrapper.findAll('button').find((b) => b.text().includes('Tunai') && b.text().includes('Rp'))
-    expect(tunaiOpt.classes()).not.toContain('bg-[#E8F3FC]')
+    expect(tunaiOpt.classes()).not.toContain('bg-info-soft')
     await tunaiOpt.trigger('click')
     expect(wrapper.text()).not.toContain('Ke Akun Mana?')
 

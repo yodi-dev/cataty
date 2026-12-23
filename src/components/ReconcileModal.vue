@@ -75,13 +75,13 @@ const handleSubmit = () => {
   <Transition name="sheet-modal">
     <div
       v-if="open && account"
-      class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-xs"
+      class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="Cocokkan Saldo Akun"
       @click.self="requestClose"
     >
-      <div class="modal-panel w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-2xl shadow-xl">
+      <div class="modal-panel w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-surface rounded-t-3xl sm:rounded-2xl shadow-xl">
       <div class="px-5 py-4 border-b border-sky-100 flex items-center justify-between bg-sky-50/60">
         <div class="flex items-center gap-2">
           <Scale class="w-4 h-4 text-sky-700" aria-hidden="true" />

@@ -207,7 +207,7 @@ const confirmDelete = () => {
 <template>
   <div class="space-y-3">
     <!-- Search & Filter Bar -->
-    <div v-if="showControls" class="bg-white border border-sky-100 rounded-2xl p-3 space-y-2.5">
+    <div v-if="showControls" class="bg-surface border border-sky-100 rounded-2xl p-3 space-y-2.5">
       <div class="flex items-center gap-2">
         <div class="relative flex-1">
           <Search
@@ -219,7 +219,7 @@ const confirmDelete = () => {
             type="search"
             placeholder="Cari judul, item, atau merchant..."
             aria-label="Cari transaksi"
-            class="w-full min-h-11 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white"
+            class="w-full min-h-11 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-surface"
           />
         </div>
         <button
@@ -322,18 +322,18 @@ const confirmDelete = () => {
       class="card-elevated rounded-2xl py-12 px-6 text-center space-y-3"
     >
       <div class="relative mx-auto w-14 h-14 flex items-center justify-center" aria-hidden="true">
-        <div class="w-14 h-14 rounded-2xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center">
+        <div class="w-14 h-14 rounded-2xl bg-info-soft text-primary flex items-center justify-center">
           <NotebookPen class="w-7 h-7" :stroke-width="1.8" />
         </div>
         <span
-          class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#F5B82E] border-2 border-white flex items-center justify-center text-[#0B2545]"
+          class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#F5B82E] border-2 border-surface flex items-center justify-center text-[#0B2545]"
         >
           <Sparkles class="w-2.5 h-2.5" :stroke-width="2.5" />
         </span>
       </div>
       <div class="space-y-1">
-        <p class="text-sm font-bold text-[#0B2545]">{{ emptyTitle }}</p>
-        <p class="text-xs text-[#4B647D] max-w-[260px] mx-auto leading-relaxed">
+        <p class="text-sm font-bold text-ink">{{ emptyTitle }}</p>
+        <p class="text-xs text-muted max-w-[260px] mx-auto leading-relaxed">
           {{
             emptySubtitle ||
               (hasActiveFilters || searchQuery
@@ -345,19 +345,19 @@ const confirmDelete = () => {
       <button
         v-if="showDevSeedButton"
         type="button"
-        class="mt-1 inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full bg-[#E6F0F8] hover:bg-[#D5E2EE] text-[11px] font-semibold text-[#0A4D7A] transition-colors"
+        class="mt-1 inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full bg-soft hover:bg-line text-[11px] font-semibold text-primary transition-colors"
         @click="emit('seed-dev')"
       >
         <span>Muat Data Contoh (Dev)</span>
       </button>
     </div>
 
-    <div v-else class="card-elevated rounded-2xl divide-y divide-[#E6F0F8] overflow-hidden">
+    <div v-else class="card-elevated rounded-2xl divide-y divide-soft overflow-hidden">
       <article v-for="tx in visibleTransactions" :key="tx.id">
         <div class="flex items-center gap-3 px-3.5 py-3">
           <button
             type="button"
-            class="flex items-center gap-3 min-w-0 flex-1 text-left focus-visible:outline-2 focus-visible:outline-[#2B8CE8] focus-visible:outline-offset-2 rounded-xl"
+            class="flex items-center gap-3 min-w-0 flex-1 text-left focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 rounded-xl"
             :aria-expanded="expandedTxIds.has(tx.id)"
             :aria-label="`Rincian transaksi ${tx.title}`"
             @click="toggleExpand(tx.id)"
@@ -366,12 +366,12 @@ const confirmDelete = () => {
               class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
               :class="
                 tx.type === 'income'
-                  ? 'bg-[#E6F6EE] text-[#0B7A4B]'
+                  ? 'bg-income-soft text-income'
                   : tx.type === 'expense'
-                    ? 'bg-[#FCEBEF] text-[#C41E3A]'
+                    ? 'bg-expense-soft text-expense'
                     : tx.type === 'transfer'
-                      ? 'bg-[#E8F3FC] text-[#0E5A9C]'
-                      : 'bg-[#FEF6E4] text-[#945D00]'
+                      ? 'bg-info-soft text-info'
+                      : 'bg-warning-soft text-warning'
               "
               aria-hidden="true"
             >
@@ -382,10 +382,10 @@ const confirmDelete = () => {
             </div>
 
             <div class="min-w-0 flex-1 space-y-0.5">
-              <h3 class="text-sm font-semibold text-[#0B2545] leading-snug truncate">
+              <h3 class="text-sm font-semibold text-ink leading-snug truncate">
                 {{ tx.title }}
               </h3>
-              <p class="text-[11px] text-[#4B647D] truncate">
+              <p class="text-[11px] text-muted truncate">
                 {{ getCategorySummary(tx) }}
                 <template v-if="tx.account_id && accountsMap.get(tx.account_id)">
                   &middot; {{ accountsMap.get(tx.account_id).name }}
@@ -401,12 +401,12 @@ const confirmDelete = () => {
                 class="text-sm font-bold tabular-nums whitespace-nowrap"
                 :class="
                   tx.type === 'income'
-                    ? 'text-[#0B7A4B]'
+                    ? 'text-income'
                     : tx.type === 'expense'
-                      ? 'text-[#C41E3A]'
+                      ? 'text-expense'
                       : tx.type === 'transfer'
-                        ? 'text-[#0E5A9C]'
-                        : 'text-[#4B647D]'
+                        ? 'text-info'
+                        : 'text-muted'
                 "
               >
                 {{
@@ -419,7 +419,7 @@ const confirmDelete = () => {
               </p>
               <p
                 v-if="canExpand(tx) && tx.type !== 'transfer'"
-                class="text-[10px] font-medium text-[#56708A] inline-flex items-center gap-0.5 justify-end"
+                class="text-[10px] font-medium text-subtle inline-flex items-center gap-0.5 justify-end"
               >
                 <span>Rincian</span>
                 <ChevronUp v-if="expandedTxIds.has(tx.id)" class="w-3 h-3" aria-hidden="true" />
@@ -435,8 +435,8 @@ const confirmDelete = () => {
             v-if="expandedTxIds.has(tx.id)"
             class="px-3.5 pb-3 pt-0.5"
           >
-            <div class="p-3 rounded-xl bg-[#F2F7FB] border border-[#E6F0F8] space-y-2 text-xs">
-              <p class="text-[11px] text-[#4B647D]">
+            <div class="p-3 rounded-xl bg-canvas border border-soft space-y-2 text-xs">
+              <p class="text-[11px] text-muted">
                 {{ formatTanggalSingkat(tx.transaction_date) }}
                 <template v-if="tx.merchant_id && merchantsMap.get(tx.merchant_id)">
                   &middot; {{ merchantsMap.get(tx.merchant_id).name }}
@@ -449,30 +449,30 @@ const confirmDelete = () => {
                 class="flex items-center justify-between gap-2"
               >
                 <div class="min-w-0">
-                  <p class="font-medium text-[#0B2545] break-words">{{ item.description }}</p>
-                  <p class="text-[10px] text-[#56708A]">
+                  <p class="font-medium text-ink break-words">{{ item.description }}</p>
+                  <p class="text-[10px] text-subtle">
                     {{ categoriesMap.get(item.category_id)?.name || '-' }}
                   </p>
                 </div>
-                <span class="font-semibold tabular-nums text-[#0B2545] shrink-0">
+                <span class="font-semibold tabular-nums text-ink shrink-0">
                   {{ formatRupiah(item.amount) }}
                 </span>
               </div>
 
-              <p v-if="tx.type === 'transfer'" class="text-[11px] text-[#0E5A9C] font-medium">
+              <p v-if="tx.type === 'transfer'" class="text-[11px] text-info font-medium">
                 Rute: {{ getCategorySummary(tx) }}
               </p>
-              <p v-if="tx.note" class="text-[11px] text-[#4B647D] italic">
+              <p v-if="tx.note" class="text-[11px] text-muted italic">
                 Catatan: {{ tx.note }}
               </p>
 
               <div
                 v-if="isEditableTx(tx)"
-                class="flex items-center justify-end gap-2 pt-2 border-t border-[#D5E2EE]"
+                class="flex items-center justify-end gap-2 pt-2 border-t border-line"
               >
                 <button
                   type="button"
-                  class="min-h-9 px-3 rounded-lg bg-white border border-[#D5E2EE] text-[11px] font-semibold text-[#0A4D7A] hover:bg-[#E8F3FC] inline-flex items-center gap-1"
+                  class="min-h-9 px-3 rounded-lg bg-surface border border-line text-[11px] font-semibold text-primary hover:bg-info-soft inline-flex items-center gap-1"
                   :aria-label="`Edit transaksi ${tx.title}`"
                   @click="emit('edit', { transaction: tx, items: itemsByTx.get(tx.id) || [] })"
                 >
@@ -481,7 +481,7 @@ const confirmDelete = () => {
                 </button>
                 <button
                   type="button"
-                  class="min-h-9 px-3 rounded-lg bg-white border border-[#D5E2EE] text-[11px] font-semibold text-[#C41E3A] hover:bg-[#FCEBEF] inline-flex items-center gap-1"
+                  class="min-h-9 px-3 rounded-lg bg-surface border border-line text-[11px] font-semibold text-expense hover:bg-expense-soft inline-flex items-center gap-1"
                   :aria-label="`Hapus transaksi ${tx.title}`"
                   @click="confirmDeleteTx = tx"
                 >
@@ -498,7 +498,7 @@ const confirmDelete = () => {
     <button
       v-if="filteredTransactions.length > visibleLimit"
       type="button"
-      class="w-full min-h-11 rounded-xl bg-white border border-[#D5E2EE] text-xs font-semibold text-[#0A4D7A] hover:bg-[#E8F3FC]"
+      class="w-full min-h-11 rounded-xl bg-surface border border-line text-xs font-semibold text-primary hover:bg-info-soft"
       @click="visibleLimit += 30"
     >
       Muat Lebih Banyak ({{ filteredTransactions.length - visibleLimit }} tersisa)
@@ -507,13 +507,13 @@ const confirmDelete = () => {
     <!-- Confirm Delete Dialog -->
     <div
       v-if="confirmDeleteTx"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="Konfirmasi hapus transaksi"
       @click.self="confirmDeleteTx = null"
     >
-      <div class="w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
+      <div class="w-full max-w-sm bg-surface rounded-2xl p-5 space-y-4 shadow-xl">
         <div class="space-y-1">
           <h3 class="text-base font-bold text-slate-900">Hapus Transaksi?</h3>
           <p class="text-xs text-slate-600 leading-relaxed">

@@ -519,23 +519,23 @@ const handleSubmit = () => {
   <Transition name="sheet-modal">
     <div
       v-if="open"
-      class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B2545]/45 backdrop-blur-xs"
+      class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       :aria-label="editTransaction ? 'Edit Transaksi' : 'Catat Transaksi Baru'"
       @click.self="requestClose"
     >
       <div
-        class="modal-panel relative w-full sm:max-w-lg max-h-[92dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden"
+        class="modal-panel relative w-full sm:max-w-lg max-h-[92dvh] bg-surface rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden"
       >
         <!-- Modal Header -->
-        <div class="px-5 py-3.5 border-b border-[#E6F0F8] flex items-center justify-between bg-[#F2F7FB]/80 shrink-0">
+        <div class="px-5 py-3.5 border-b border-soft flex items-center justify-between bg-canvas/80 shrink-0">
           <div class="flex items-center gap-2 min-w-0">
-            <h2 class="text-base font-bold text-[#0B2545] truncate">
+            <h2 class="text-base font-bold text-ink truncate">
               {{ editTransaction ? 'Edit Transaksi' : 'Catat Transaksi' }}
             </h2>
             <span
-              class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white border border-[#D5E2EE] shrink-0"
+              class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-surface border border-line shrink-0"
               :class="headerAccentClass"
             >
               {{ txType === 'income' ? 'Masuk' : txType === 'expense' ? 'Keluar' : 'Transfer' }}
@@ -544,7 +544,7 @@ const handleSubmit = () => {
           <button
             type="button"
             :disabled="isSaving"
-            class="min-h-11 min-w-11 -mr-2 rounded-xl flex items-center justify-center text-[#4B647D] hover:bg-[#E6F0F8] disabled:opacity-50"
+            class="min-h-11 min-w-11 -mr-2 rounded-xl flex items-center justify-center text-muted hover:bg-soft disabled:opacity-50"
             aria-label="Tutup form transaksi"
             @click="requestClose"
           >
@@ -563,14 +563,14 @@ const handleSubmit = () => {
           <div
             v-if="errorMsg"
             role="alert"
-            class="p-3 rounded-xl bg-[#FCEBEF] border border-[#C41E3A]/30 text-xs font-medium text-[#C41E3A]"
+            class="p-3 rounded-xl bg-expense-soft border border-expense/30 text-xs font-medium text-expense"
           >
             {{ errorMsg }}
           </div>
 
           <!-- 1. Tanggal & Waktu (otomatis ikut Date Slider) -->
           <div class="space-y-1">
-            <label for="tx-date" class="block text-[11px] font-semibold text-[#4B647D]">
+            <label for="tx-date" class="block text-[11px] font-semibold text-muted">
               Tanggal &amp; Waktu
             </label>
             <input
@@ -578,30 +578,30 @@ const handleSubmit = () => {
               v-model="transactionDate"
               type="datetime-local"
               required
-              class="w-full min-h-11 px-3.5 py-2 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+              class="w-full min-h-11 px-3.5 py-2 rounded-xl bg-canvas border border-line text-sm text-ink"
             />
           </div>
 
           <!-- MODE TRANSFER (super ringkas) -->
           <template v-if="txType === 'transfer'">
             <div class="space-y-1.5">
-              <span class="block text-[11px] font-semibold text-[#4B647D]">Rute Akun</span>
+              <span class="block text-[11px] font-semibold text-muted">Rute Akun</span>
               <div class="flex items-center gap-2">
                 <button
                   type="button"
-                  class="flex-1 min-w-0 min-h-12 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] hover:border-[#2B8CE8] text-left transition-colors"
+                  class="flex-1 min-w-0 min-h-12 px-3 rounded-xl bg-canvas border border-line hover:border-accent text-left transition-colors"
                   aria-label="Pilih akun asal transfer"
                   @click="accountPickerTarget = 'from'"
                 >
-                  <p class="text-[10px] font-medium text-[#56708A]">Dari</p>
-                  <p class="text-xs font-bold text-[#0B2545] truncate">
+                  <p class="text-[10px] font-medium text-subtle">Dari</p>
+                  <p class="text-xs font-bold text-ink truncate">
                     {{ getAccountLabel(fromAccountId) }}
                   </p>
                 </button>
 
                 <button
                   type="button"
-                  class="shrink-0 w-10 h-10 rounded-full bg-[#E8F3FC] text-[#0A4D7A] hover:bg-[#D5E2EE] flex items-center justify-center"
+                  class="shrink-0 w-10 h-10 rounded-full bg-info-soft text-primary hover:bg-line flex items-center justify-center"
                   aria-label="Tukar akun asal dan tujuan"
                   @click="swapTransferAccounts"
                 >
@@ -610,30 +610,30 @@ const handleSubmit = () => {
 
                 <button
                   type="button"
-                  class="flex-1 min-w-0 min-h-12 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] hover:border-[#2B8CE8] text-left transition-colors"
+                  class="flex-1 min-w-0 min-h-12 px-3 rounded-xl bg-canvas border border-line hover:border-accent text-left transition-colors"
                   aria-label="Pilih akun tujuan transfer"
                   @click="accountPickerTarget = 'to'"
                 >
-                  <p class="text-[10px] font-medium text-[#56708A]">Ke</p>
-                  <p class="text-xs font-bold text-[#0B2545] truncate">
+                  <p class="text-[10px] font-medium text-subtle">Ke</p>
+                  <p class="text-xs font-bold text-ink truncate">
                     {{ getAccountLabel(toAccountId) }}
                   </p>
                 </button>
               </div>
-              <p v-if="isSameTransferAccount" class="text-[11px] font-medium text-[#C41E3A]">
+              <p v-if="isSameTransferAccount" class="text-[11px] font-medium text-expense">
                 Akun asal dan tujuan tidak boleh sama.
               </p>
             </div>
 
             <div class="space-y-1">
-              <label for="tx-transfer-amount" class="block text-[11px] font-semibold text-[#4B647D]">
+              <label for="tx-transfer-amount" class="block text-[11px] font-semibold text-muted">
                 Nominal Transfer
               </label>
               <CurrencyInput id="tx-transfer-amount" v-model="transferAmount" required />
             </div>
 
             <div class="space-y-1">
-              <label for="tx-note-transfer" class="block text-[11px] font-semibold text-[#4B647D]">
+              <label for="tx-note-transfer" class="block text-[11px] font-semibold text-muted">
                 Catatan (Opsional)
               </label>
               <input
@@ -641,7 +641,7 @@ const handleSubmit = () => {
                 v-model="note"
                 type="text"
                 placeholder="Contoh: Top up e-wallet mingguan"
-                class="w-full min-h-11 px-3.5 py-2 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                class="w-full min-h-11 px-3.5 py-2 rounded-xl bg-canvas border border-line text-sm text-ink"
               />
             </div>
           </template>
@@ -650,36 +650,36 @@ const handleSubmit = () => {
           <template v-else>
             <!-- 2. Akun (tap buka Grid 3 kolom) -->
             <div class="space-y-1">
-              <span class="block text-[11px] font-semibold text-[#4B647D]">
+              <span class="block text-[11px] font-semibold text-muted">
                 {{ txType === 'income' ? 'Akun Tujuan' : 'Dari Akun' }}
               </span>
               <button
                 type="button"
-                class="w-full min-h-11 px-3.5 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] hover:border-[#2B8CE8] flex items-center justify-between gap-2 text-left transition-colors"
+                class="w-full min-h-11 px-3.5 rounded-xl bg-canvas border border-line hover:border-accent flex items-center justify-between gap-2 text-left transition-colors"
                 :aria-label="`Pilih akun: ${getAccountLabel(accountId)}`"
                 @click="accountPickerTarget = 'account'"
               >
                 <span class="flex items-center gap-2 min-w-0">
-                  <Wallet class="w-4 h-4 text-[#0A4D7A] shrink-0" aria-hidden="true" />
-                  <span class="text-sm font-semibold text-[#0B2545] truncate">
+                  <Wallet class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <span class="text-sm font-semibold text-ink truncate">
                     {{ getAccountLabel(accountId) }}
                   </span>
                 </span>
                 <span class="flex items-center gap-1.5 shrink-0">
                   <span
                     v-if="accountId"
-                    class="text-xs font-semibold tabular-nums text-[#56708A]"
+                    class="text-xs font-semibold tabular-nums text-subtle"
                   >
                     {{ formatRupiah(getAccountBalance(accountId)) }}
                   </span>
-                  <ChevronDown class="w-4 h-4 text-[#56708A]" aria-hidden="true" />
+                  <ChevronDown class="w-4 h-4 text-subtle" aria-hidden="true" />
                 </span>
               </button>
             </div>
 
             <!-- 3. Nominal Utama (single item) -->
             <div v-if="!isMultiItem && items[0]" class="space-y-1">
-              <label for="tx-amount-main" class="block text-[11px] font-semibold text-[#4B647D]">
+              <label for="tx-amount-main" class="block text-[11px] font-semibold text-muted">
                 Nominal
               </label>
               <CurrencyInput
@@ -692,7 +692,7 @@ const handleSubmit = () => {
 
             <!-- 4. Judul + Chip Rekomendasi Histori -->
             <div class="relative space-y-1.5">
-              <label for="tx-title" class="block text-[11px] font-semibold text-[#4B647D]">
+              <label for="tx-title" class="block text-[11px] font-semibold text-muted">
                 Judul Transaksi
               </label>
               <input
@@ -701,7 +701,7 @@ const handleSubmit = () => {
                 type="text"
                 required
                 placeholder="Contoh: Makan siang, Kopi, Gaji"
-                class="w-full min-h-11 px-3.5 py-2 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                class="w-full min-h-11 px-3.5 py-2 rounded-xl bg-canvas border border-line text-sm text-ink"
                 @focus="showSuggestions = true"
                 @input="showSuggestions = true"
                 @blur="showSuggestions = false"
@@ -716,7 +716,7 @@ const handleSubmit = () => {
                   v-for="chip in quickChips"
                   :key="chip.sourceTransactionId"
                   type="button"
-                  class="min-h-8 px-2.5 rounded-full bg-[#E8F3FC] hover:bg-[#D5E2EE] text-[11px] font-semibold text-[#0A4D7A] transition-colors truncate max-w-[160px]"
+                  class="min-h-8 px-2.5 rounded-full bg-info-soft hover:bg-line text-[11px] font-semibold text-primary transition-colors truncate max-w-[160px]"
                   @click="applySuggestion(chip)"
                 >
                   {{ chip.title }}
@@ -726,9 +726,9 @@ const handleSubmit = () => {
               <!-- Dropdown saran saat mengetik judul -->
               <div
                 v-if="suggestions.length > 0"
-                class="mt-1 bg-white border border-[#D5E2EE] rounded-xl shadow-md divide-y divide-[#E6F0F8] overflow-hidden"
+                class="mt-1 bg-surface border border-line rounded-xl shadow-md divide-y divide-soft overflow-hidden"
               >
-                <div class="px-3 py-1.5 bg-[#E8F3FC] flex items-center gap-1.5 text-[11px] font-semibold text-[#0E5A9C]">
+                <div class="px-3 py-1.5 bg-info-soft flex items-center gap-1.5 text-[11px] font-semibold text-info">
                   <Sparkles class="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Rekomendasi Histori (tap untuk isi)</span>
                 </div>
@@ -736,17 +736,17 @@ const handleSubmit = () => {
                   v-for="sug in suggestions"
                   :key="sug.sourceTransactionId"
                   type="button"
-                  class="w-full px-3 py-2.5 text-left hover:bg-[#F2F7FB] flex items-center justify-between gap-2 text-xs"
+                  class="w-full px-3 py-2.5 text-left hover:bg-canvas flex items-center justify-between gap-2 text-xs"
                   @mousedown.prevent="applySuggestion(sug)"
                   @click="applySuggestion(sug)"
                 >
                   <div class="min-w-0">
-                    <p class="font-semibold text-[#0B2545] truncate">{{ sug.title }}</p>
-                    <p class="text-[11px] text-[#56708A]">
+                    <p class="font-semibold text-ink truncate">{{ sug.title }}</p>
+                    <p class="text-[11px] text-subtle">
                       {{ sug.type === 'transfer' ? 'Transfer' : sug.items.length > 1 ? `${sug.items.length} item` : 'Single item' }}
                     </p>
                   </div>
-                  <span class="font-semibold tabular-nums text-[#0A4D7A] shrink-0">
+                  <span class="font-semibold tabular-nums text-primary shrink-0">
                     {{ formatRupiah(sug.total_amount) }}
                   </span>
                 </button>
@@ -755,14 +755,14 @@ const handleSubmit = () => {
 
             <!-- 5. Kategori (single item) -->
             <div v-if="!isMultiItem && items[0]" class="space-y-1">
-              <label for="tx-category-main" class="block text-[11px] font-semibold text-[#4B647D]">
+              <label for="tx-category-main" class="block text-[11px] font-semibold text-muted">
                 Kategori
               </label>
               <select
                 id="tx-category-main"
                 v-model="items[0].category_id"
                 required
-                class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
               >
                 <option v-for="cat in selectableCategories" :key="cat.id" :value="cat.id">
                   {{ cat.displayLabel }}
@@ -774,7 +774,7 @@ const handleSubmit = () => {
             <div class="pt-1">
               <button
                 type="button"
-                class="w-full min-h-10 px-3 rounded-xl bg-[#F2F7FB] hover:bg-[#E6F0F8] text-xs font-semibold text-[#4B647D] flex items-center justify-between transition-colors"
+                class="w-full min-h-10 px-3 rounded-xl bg-canvas hover:bg-soft text-xs font-semibold text-muted flex items-center justify-between transition-colors"
                 :aria-expanded="showAdvanced"
                 @click="showAdvanced = !showAdvanced"
               >
@@ -790,12 +790,12 @@ const handleSubmit = () => {
                   <!-- Merchant -->
                   <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
-                      <label for="tx-merchant" class="block text-[11px] font-semibold text-[#4B647D]">
+                      <label for="tx-merchant" class="block text-[11px] font-semibold text-muted">
                         Merchant (Opsional)
                       </label>
                       <button
                         type="button"
-                        class="text-[11px] font-semibold text-[#0A4D7A] hover:underline"
+                        class="text-[11px] font-semibold text-primary hover:underline"
                         @click="showNewMerchant = !showNewMerchant"
                       >
                         {{ showNewMerchant ? 'Batal' : '+ Baru' }}
@@ -807,12 +807,12 @@ const handleSubmit = () => {
                         type="text"
                         aria-label="Nama merchant baru"
                         placeholder="Nama toko/pihak"
-                        class="flex-1 min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-xs"
+                        class="flex-1 min-h-11 px-3 rounded-xl bg-canvas border border-line text-xs"
                         @keydown.enter.prevent="handleQuickAddMerchant"
                       />
                       <button
                         type="button"
-                        class="min-h-11 px-3 rounded-xl bg-[#0A4D7A] text-white text-xs font-semibold"
+                        class="min-h-11 px-3 rounded-xl bg-primary text-white text-xs font-semibold"
                         @click="handleQuickAddMerchant"
                       >
                         Simpan
@@ -822,7 +822,7 @@ const handleSubmit = () => {
                       v-else
                       id="tx-merchant"
                       v-model="merchantId"
-                      class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                      class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
                     >
                       <option value="">-- Tanpa Merchant --</option>
                       <option v-for="m in selectableMerchants" :key="m.id" :value="m.id">
@@ -833,14 +833,14 @@ const handleSubmit = () => {
 
                   <!-- Multi-Item Toggle -->
                   <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-semibold text-[#4B647D]">Pecah ke Banyak Item</span>
+                    <span class="text-[11px] font-semibold text-muted">Pecah ke Banyak Item</span>
                     <button
                       type="button"
                       class="min-h-9 px-3 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors"
                       :class="
                         isMultiItem
-                          ? 'border-[#0A4D7A] bg-[#0A4D7A] text-white'
-                          : 'border-[#D5E2EE] bg-[#E8F3FC] text-[#0A4D7A]'
+                          ? 'border-primary bg-primary text-white'
+                          : 'border-line bg-info-soft text-primary'
                       "
                       @click="toggleMultiItem"
                     >
@@ -854,7 +854,7 @@ const handleSubmit = () => {
                     <div
                       v-for="(item, idx) in items"
                       :key="idx"
-                      class="p-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] space-y-2"
+                      class="p-3 rounded-xl bg-canvas border border-line space-y-2"
                     >
                       <div class="flex items-center justify-between gap-2">
                         <input
@@ -862,12 +862,12 @@ const handleSubmit = () => {
                           type="text"
                           required
                           :placeholder="`Nama item ke-${idx + 1}`"
-                          class="flex-1 min-h-10 px-3 rounded-lg bg-white border border-[#D5E2EE] text-xs text-[#0B2545]"
+                          class="flex-1 min-h-10 px-3 rounded-lg bg-surface border border-line text-xs text-ink"
                         />
                         <button
                           v-if="items.length > 1"
                           type="button"
-                          class="min-h-10 min-w-10 rounded-lg text-[#C41E3A] hover:bg-[#FCEBEF] flex items-center justify-center"
+                          class="min-h-10 min-w-10 rounded-lg text-expense hover:bg-expense-soft flex items-center justify-center"
                           :aria-label="`Hapus item ke-${idx + 1}`"
                           @click="removeItemRow(idx)"
                         >
@@ -879,7 +879,7 @@ const handleSubmit = () => {
                           v-model="item.category_id"
                           required
                           aria-label="Kategori item"
-                          class="w-full min-h-11 px-3 rounded-xl bg-white border border-[#D5E2EE] text-xs text-[#0B2545]"
+                          class="w-full min-h-11 px-3 rounded-xl bg-surface border border-line text-xs text-ink"
                         >
                           <option v-for="cat in selectableCategories" :key="cat.id" :value="cat.id">
                             {{ cat.name }}{{ !cat.is_active ? ' (Diarsipkan)' : '' }}
@@ -896,15 +896,15 @@ const handleSubmit = () => {
                     <div class="flex items-center justify-between gap-2">
                       <button
                         type="button"
-                        class="flex-1 min-h-10 rounded-xl border border-dashed border-[#93BFE4] text-[#0A4D7A] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#E8F3FC]"
+                        class="flex-1 min-h-10 rounded-xl border border-dashed border-accent/50 text-primary text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-info-soft"
                         @click="addItemRow"
                       >
                         <Plus class="w-4 h-4" aria-hidden="true" />
                         <span>Tambah Item</span>
                       </button>
                       <div class="text-right px-1 shrink-0">
-                        <p class="text-[10px] text-[#56708A]">Total</p>
-                        <p class="text-xs font-bold tabular-nums text-[#0B2545]">
+                        <p class="text-[10px] text-subtle">Total</p>
+                        <p class="text-xs font-bold tabular-nums text-ink">
                           {{ formatRupiah(computedTotal) }}
                         </p>
                       </div>
@@ -913,7 +913,7 @@ const handleSubmit = () => {
 
                   <!-- Catatan -->
                   <div class="space-y-1">
-                    <label for="tx-note" class="block text-[11px] font-semibold text-[#4B647D]">
+                    <label for="tx-note" class="block text-[11px] font-semibold text-muted">
                       Catatan (Opsional)
                     </label>
                     <input
@@ -921,7 +921,7 @@ const handleSubmit = () => {
                       v-model="note"
                       type="text"
                       placeholder="Keterangan tambahan"
-                      class="w-full min-h-11 px-3.5 py-2 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                      class="w-full min-h-11 px-3.5 py-2 rounded-xl bg-canvas border border-line text-sm text-ink"
                     />
                   </div>
                 </div>
@@ -945,14 +945,14 @@ const handleSubmit = () => {
         </div>
 
         <!-- Floating Bottom Dock: Tab 3 Kolom (kiri) + Tombol Simpan (kanan) — selalu di atas Account Picker -->
-        <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-white/95 backdrop-blur-md border-t border-[#E6F0F8]">
+        <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft">
           <div class="flex items-center gap-2">
             <!-- Segmented 3-col tab (hanya saat buat baru) -->
             <div
               v-if="!editTransaction"
               role="tablist"
               aria-label="Jenis transaksi"
-              class="flex-1 min-w-0 h-12 p-1 rounded-full bg-[#F2F7FB] border border-[#D5E2EE] grid grid-cols-3 gap-0.5"
+              class="flex-1 min-w-0 h-12 p-1 rounded-full bg-canvas border border-line grid grid-cols-3 gap-0.5"
             >
               <button
                 v-for="tab in typeTabs"
@@ -961,7 +961,7 @@ const handleSubmit = () => {
                 role="tab"
                 :aria-selected="txType === tab.id"
                 class="rounded-full text-[11px] font-bold transition-colors truncate px-1"
-                :class="txType === tab.id ? tab.activeClass : 'text-[#4B647D] hover:text-[#0B2545]'"
+                :class="txType === tab.id ? tab.activeClass : 'text-muted hover:text-ink'"
                 @click="txType = tab.id"
               >
                 {{ tab.label }}
@@ -970,8 +970,8 @@ const handleSubmit = () => {
 
             <!-- Saat edit, tampilkan ringkasan Total Nominal di kiri -->
             <div v-else class="flex-1 min-w-0 pl-1">
-              <p class="text-[10px] font-medium text-[#56708A]">Total Nominal</p>
-              <p class="text-sm font-bold tabular-nums text-[#0B2545] truncate">
+              <p class="text-[10px] font-medium text-subtle">Total Nominal</p>
+              <p class="text-sm font-bold tabular-nums text-ink truncate">
                 {{ formatRupiah(computedTotal, { noCompact: true }) }}
               </p>
             </div>
@@ -980,7 +980,7 @@ const handleSubmit = () => {
               type="submit"
               form="cataty-tx-form"
               :disabled="isSaving || isSameTransferAccount || isMissingAccount"
-              class="shrink-0 h-12 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 disabled:opacity-60 transition-all inline-flex items-center gap-1.5"
+              class="shrink-0 h-12 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-md shadow-primary/25 disabled:opacity-60 transition-all inline-flex items-center gap-1.5"
             >
               <Check class="w-4 h-4" :stroke-width="2.5" aria-hidden="true" />
               <span>{{ isSaving ? 'Menyimpan' : 'Simpan' }}</span>

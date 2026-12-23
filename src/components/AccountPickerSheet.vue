@@ -31,16 +31,16 @@ const getBalance = (id) => {
   <Transition name="sheet-modal">
     <div
       v-if="open"
-      class="absolute inset-0 z-20 flex items-end bg-[#0B2545]/35"
+      class="absolute inset-0 z-20 flex items-end bg-scrim"
       @click.self="emit('close')"
     >
-      <div class="w-full max-h-[85%] bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden border-t border-[#D5E2EE]">
-        <div class="px-4 py-3 border-b border-[#E6F0F8] flex items-center justify-between gap-2 bg-[#F2F7FB]">
+      <div class="w-full max-h-[85%] bg-surface rounded-t-3xl shadow-2xl flex flex-col overflow-hidden border-t border-line">
+        <div class="px-4 py-3 border-b border-soft flex items-center justify-between gap-2 bg-canvas">
           <div class="flex items-center gap-2 min-w-0">
-            <h3 class="text-sm font-bold text-[#0B2545] truncate">{{ title }}</h3>
+            <h3 class="text-sm font-bold text-ink truncate">{{ title }}</h3>
             <span
               v-if="stepLabel"
-              class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E8F3FC] text-[#0A4D7A] shrink-0"
+              class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-info-soft text-primary shrink-0"
             >
               {{ stepLabel }}
             </span>
@@ -48,7 +48,7 @@ const getBalance = (id) => {
           <div class="flex items-center gap-1 shrink-0">
             <button
               type="button"
-              class="min-h-9 min-w-9 rounded-lg border border-[#D5E2EE] bg-white text-[#0A4D7A] hover:bg-[#E8F3FC] flex items-center justify-center"
+              class="min-h-9 min-w-9 rounded-lg border border-line bg-surface text-primary hover:bg-info-soft flex items-center justify-center"
               :aria-label="viewMode === 'grid' ? 'Ubah ke tampilan daftar' : 'Ubah ke tampilan grid'"
               @click="viewMode = viewMode === 'grid' ? 'list' : 'grid'"
             >
@@ -57,7 +57,7 @@ const getBalance = (id) => {
             </button>
             <button
               type="button"
-              class="min-h-9 min-w-9 rounded-lg text-[#4B647D] hover:bg-[#E6F0F8] flex items-center justify-center"
+              class="min-h-9 min-w-9 rounded-lg text-muted hover:bg-soft flex items-center justify-center"
               aria-label="Tutup pilihan akun"
               @click="emit('close')"
             >
@@ -77,10 +77,10 @@ const getBalance = (id) => {
               class="min-h-14 px-2 py-2.5 rounded-xl border text-center transition-colors flex flex-col items-center justify-center gap-0.5"
               :class="
                 disabledId && disabledId === acc.id
-                  ? 'bg-[#F2F7FB] border-[#D5E2EE] text-[#56708A] opacity-55 cursor-not-allowed'
+                  ? 'bg-canvas border-line text-subtle opacity-55 cursor-not-allowed'
                   : selectedId === acc.id
-                    ? 'bg-[#0A4D7A] border-[#0A4D7A] text-white'
-                    : 'bg-white border-[#D5E2EE] text-[#0B2545] hover:bg-[#E8F3FC]'
+                    ? 'bg-primary border-primary text-white'
+                    : 'bg-surface border-line text-ink hover:bg-info-soft'
               "
               @click="emit('select', acc.id)"
             >
@@ -95,7 +95,7 @@ const getBalance = (id) => {
           </div>
 
           <!-- Mode Daftar (Dropdown-like dengan saldo) -->
-          <div v-else class="divide-y divide-[#E6F0F8] border border-[#D5E2EE] rounded-2xl overflow-hidden">
+          <div v-else class="divide-y divide-soft border border-line rounded-2xl overflow-hidden">
             <button
               v-for="acc in accounts"
               :key="acc.id"
@@ -104,10 +104,10 @@ const getBalance = (id) => {
               class="w-full min-h-12 px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-colors"
               :class="
                 disabledId && disabledId === acc.id
-                  ? 'bg-[#F2F7FB] text-[#56708A] opacity-55 cursor-not-allowed'
+                  ? 'bg-canvas text-subtle opacity-55 cursor-not-allowed'
                   : selectedId === acc.id
-                    ? 'bg-[#E8F3FC] text-[#0A4D7A]'
-                    : 'bg-white text-[#0B2545] hover:bg-[#F2F7FB]'
+                    ? 'bg-info-soft text-primary'
+                    : 'bg-surface text-ink hover:bg-canvas'
               "
               @click="emit('select', acc.id)"
             >
@@ -115,12 +115,12 @@ const getBalance = (id) => {
                 {{ acc.name }}{{ !acc.is_active ? ' (Diarsipkan)' : '' }}
                 <span
                   v-if="disabledId && disabledId === acc.id"
-                  class="text-[10px] font-medium text-[#56708A] ml-1"
+                  class="text-[10px] font-medium text-subtle ml-1"
                 >
                   ({{ disabledLabel }})
                 </span>
               </span>
-              <span class="text-xs font-semibold tabular-nums text-[#4B647D] shrink-0">
+              <span class="text-xs font-semibold tabular-nums text-muted shrink-0">
                 {{ formatRupiah(getBalance(acc.id)) }}
               </span>
             </button>
@@ -133,8 +133,8 @@ const getBalance = (id) => {
             class="w-full min-h-11 px-3 rounded-xl border text-xs font-semibold transition-colors"
             :class="
               highlightEmpty && !selectedId
-                ? 'bg-[#0A4D7A] border-[#0A4D7A] text-white'
-                : 'bg-[#F2F7FB] border-[#D5E2EE] text-[#4B647D] hover:bg-[#E6F0F8]'
+                ? 'bg-primary border-primary text-white'
+                : 'bg-canvas border-line text-muted hover:bg-soft'
             "
             @click="emit('select', '')"
           >

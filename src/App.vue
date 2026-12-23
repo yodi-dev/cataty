@@ -726,7 +726,7 @@ const syncStatusLabel = computed(() => {
 <template>
   <div class="min-h-dvh flex flex-col">
     <!-- Top App Bar -->
-    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-sky-100 safe-top-header">
+    <header class="sticky top-0 z-30 bg-header backdrop-blur-md border-b border-sky-100 safe-top-header">
       <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0 shrink-0">
           <img
@@ -738,8 +738,8 @@ const syncStatusLabel = computed(() => {
             class="w-10 h-10 shrink-0 object-contain"
           />
           <div class="min-w-0">
-            <h1 class="text-base font-bold text-[#0B2545] leading-tight whitespace-nowrap tracking-tight">Cataty</h1>
-            <p class="text-[11px] font-medium text-[#4B647D] leading-tight whitespace-nowrap">by Awanbeo</p>
+            <h1 class="text-base font-bold text-ink leading-tight whitespace-nowrap tracking-tight">Cataty</h1>
+            <p class="text-[11px] font-medium text-muted leading-tight whitespace-nowrap">by Awanbeo</p>
           </div>
         </div>
 
@@ -750,8 +750,8 @@ const syncStatusLabel = computed(() => {
           class="min-h-10 max-w-[168px] sm:max-w-none px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors min-w-0 disabled:opacity-80"
           :class="
             drive.isSyncing?.value || drive.isBackingUp.value
-              ? 'bg-[#E8F3FC] border-[#D5E2EE] text-[#0E5A9C]'
-              : 'bg-[#FEF6E4] border-[#F5B82E] text-[#945D00] hover:brightness-95'
+              ? 'bg-info-soft border-line text-info'
+              : 'bg-warning-soft border-warning-line text-warning hover:brightness-95'
           "
           :aria-label="`Sinkronkan cadangan Google Drive (${syncStatusLabel})`"
           @click="handleSyncBadgeClick"
@@ -775,7 +775,7 @@ const syncStatusLabel = computed(() => {
           v-if="pwa.needRefresh.value"
           role="status"
           aria-live="polite"
-          class="rounded-2xl bg-[#0A4D7A] text-white px-3.5 py-2.5 shadow-md flex items-center justify-between gap-2.5"
+          class="rounded-2xl bg-primary text-white px-3.5 py-2.5 shadow-md flex items-center justify-between gap-2.5"
         >
           <p class="text-xs font-semibold leading-snug min-w-0">
             Versi baru tersedia
@@ -812,7 +812,7 @@ const syncStatusLabel = computed(() => {
               <p class="text-xs font-semibold text-sky-900">Filter riwayat aktif</p>
               <button
                 type="button"
-                class="min-h-9 px-3 rounded-xl bg-white border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1"
+                class="min-h-9 px-3 rounded-xl bg-surface border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1"
                 @click="closeDrillDown"
               >
                 <X class="w-3.5 h-3.5" aria-hidden="true" />
@@ -828,7 +828,7 @@ const syncStatusLabel = computed(() => {
             >
               <div class="relative z-10 flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                  <p class="text-[11px] font-medium text-[#CBE2F4] uppercase tracking-wider flex items-center gap-1.5">
+                  <p class="text-[11px] font-medium text-[var(--hero-text-muted)] uppercase tracking-wider flex items-center gap-1.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-[#F5B82E] shrink-0" aria-hidden="true"></span>
                     <span>Saldo Tersedia</span>
                   </p>
@@ -851,14 +851,14 @@ const syncStatusLabel = computed(() => {
               <!-- Lipatan Total Aset & Net Worth -->
               <Transition name="collapse-fade">
                 <div v-if="!hideAssetMetrics" class="relative z-10 grid grid-cols-2 gap-2">
-                  <div class="bg-black/15 rounded-xl px-3 py-2 min-w-0">
-                    <p class="text-[11px] text-[#CBE2F4]">Total Aset</p>
+                  <div class="bg-[var(--hero-strip-bg)] rounded-xl px-3 py-2 min-w-0">
+                    <p class="text-[11px] text-[var(--hero-text-muted)]">Total Aset</p>
                     <p class="text-xs sm:text-sm font-semibold tabular-nums mt-0.5 text-white break-words">
                       {{ formatRupiah(store.todaySummary.value.totalTrackedAssets) }}
                     </p>
                   </div>
-                  <div class="bg-black/15 rounded-xl px-3 py-2 min-w-0">
-                    <p class="text-[11px] text-[#CBE2F4]">Net Worth</p>
+                  <div class="bg-[var(--hero-strip-bg)] rounded-xl px-3 py-2 min-w-0">
+                    <p class="text-[11px] text-[var(--hero-text-muted)]">Net Worth</p>
                     <p class="text-xs sm:text-sm font-semibold tabular-nums mt-0.5 text-white break-words">
                       {{ formatRupiah(store.todaySummary.value.netWorth) }}
                     </p>
@@ -867,21 +867,21 @@ const syncStatusLabel = computed(() => {
               </Transition>
 
               <!-- Strip Ringkas 3 Kolom: Masuk | Keluar | Selisih Hari Terpilih -->
-              <div class="relative z-10 bg-black/15 rounded-xl grid grid-cols-3 divide-x divide-white/15 text-center py-2.5 px-1">
+              <div class="relative z-10 bg-[var(--hero-strip-bg)] rounded-xl grid grid-cols-3 divide-x divide-[var(--hero-strip-divider)] text-center py-2.5 px-1">
                 <div class="px-1.5 min-w-0">
-                  <p class="text-[11px] font-medium text-[#CBE2F4]">Masuk</p>
+                  <p class="text-[11px] font-medium text-[var(--hero-text-muted)]">Masuk</p>
                   <p class="text-xs sm:text-sm font-bold tabular-nums text-emerald-300 mt-0.5 break-words">
                     {{ formatRupiah(periodSummary.income) }}
                   </p>
                 </div>
                 <div class="px-1.5 min-w-0">
-                  <p class="text-[11px] font-medium text-[#CBE2F4]">Keluar</p>
+                  <p class="text-[11px] font-medium text-[var(--hero-text-muted)]">Keluar</p>
                   <p class="text-xs sm:text-sm font-bold tabular-nums text-rose-200 mt-0.5 break-words">
                     {{ formatRupiah(periodSummary.expense) }}
                   </p>
                 </div>
                 <div class="px-1.5 min-w-0">
-                  <p class="text-[11px] font-medium text-[#CBE2F4]">Selisih</p>
+                  <p class="text-[11px] font-medium text-[var(--hero-text-muted)]">Selisih</p>
                   <p
                     class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 break-words"
                     :class="periodSummary.balance >= 0 ? 'text-white' : 'text-rose-200'"
@@ -916,7 +916,7 @@ const syncStatusLabel = computed(() => {
               <div
                 v-for="due in dueRecurringList"
                 :key="due.id"
-                class="bg-white rounded-xl px-3 py-2 flex items-center justify-between gap-2"
+                class="bg-surface rounded-xl px-3 py-2 flex items-center justify-between gap-2"
               >
                 <div class="min-w-0">
                   <p class="text-xs font-semibold text-slate-900 truncate">{{ due.title }}</p>
@@ -1006,110 +1006,110 @@ const syncStatusLabel = computed(() => {
           <template v-else-if="activeTab === 'lainnya'">
             <div v-if="moreSubView === 'menu'" class="space-y-3">
               <div>
-                <h2 class="text-base font-bold text-[#0B2545]">Pengaturan &amp; Data Master</h2>
-                <p class="text-xs text-[#4B647D]">Kategori, merchant, anggaran, jadwal, dan cadangan data</p>
+                <h2 class="text-base font-bold text-ink">Pengaturan &amp; Data Master</h2>
+                <p class="text-xs text-muted">Kategori, merchant, anggaran, jadwal, dan cadangan data</p>
               </div>
-              <div class="card-elevated rounded-2xl divide-y divide-[#E6F0F8] overflow-hidden">
+              <div class="card-elevated rounded-2xl divide-y divide-soft overflow-hidden">
                 <button
                   type="button"
-                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-canvas transition-colors"
                   @click="moreSubView = 'categories'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
                       <Tags class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
-                      <p class="text-sm font-semibold text-[#0B2545]">Kelola Kategori &amp; Subkategori</p>
-                      <p class="text-[11px] text-[#4B647D]">Pemasukan &amp; pengeluaran Bahasa Indonesia</p>
+                      <p class="text-sm font-semibold text-ink">Kelola Kategori &amp; Subkategori</p>
+                      <p class="text-[11px] text-muted">Pemasukan &amp; pengeluaran Bahasa Indonesia</p>
                     </div>
                   </div>
-                  <ChevronRight class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
+                  <ChevronRight class="w-4 h-4 text-subtle shrink-0" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
-                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-canvas transition-colors"
                   @click="moreSubView = 'merchants'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
                       <Store class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
-                      <p class="text-sm font-semibold text-[#0B2545]">Daftar Merchant</p>
-                      <p class="text-[11px] text-[#4B647D]">Toko, warung, atau pihak transaksi</p>
+                      <p class="text-sm font-semibold text-ink">Daftar Merchant</p>
+                      <p class="text-[11px] text-muted">Toko, warung, atau pihak transaksi</p>
                     </div>
                   </div>
-                  <ChevronRight class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
+                  <ChevronRight class="w-4 h-4 text-subtle shrink-0" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
-                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-canvas transition-colors"
                   @click="moreSubView = 'budgets'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
                       <Target class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
-                      <p class="text-sm font-semibold text-[#0B2545]">Anggaran (Budget)</p>
-                      <p class="text-[11px] text-[#4B647D]">Batas pengeluaran bulanan per kategori</p>
+                      <p class="text-sm font-semibold text-ink">Anggaran (Budget)</p>
+                      <p class="text-[11px] text-muted">Batas pengeluaran bulanan per kategori</p>
                     </div>
                   </div>
-                  <ChevronRight class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
+                  <ChevronRight class="w-4 h-4 text-subtle shrink-0" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
-                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-canvas transition-colors"
                   @click="moreSubView = 'recurring'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
                       <Repeat class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
-                      <p class="text-sm font-semibold text-[#0B2545]">Transaksi Berulang</p>
-                      <p class="text-[11px] text-[#4B647D]">Jadwal tagihan atau pemasukan rutin</p>
+                      <p class="text-sm font-semibold text-ink">Transaksi Berulang</p>
+                      <p class="text-[11px] text-muted">Jadwal tagihan atau pemasukan rutin</p>
                     </div>
                   </div>
-                  <ChevronRight class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
+                  <ChevronRight class="w-4 h-4 text-subtle shrink-0" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
-                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-canvas transition-colors"
                   @click="moreSubView = 'display'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
                       <SlidersHorizontal class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
-                      <p class="text-sm font-semibold text-[#0B2545]">Preferensi Tampilan</p>
-                      <p class="text-[11px] text-[#4B647D]">Format ringkas (k / jt) &amp; simbol Rp</p>
+                      <p class="text-sm font-semibold text-ink">Preferensi Tampilan</p>
+                      <p class="text-[11px] text-muted">Tema warna, format ringkas (k / jt) &amp; simbol Rp</p>
                     </div>
                   </div>
-                  <ChevronRight class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
+                  <ChevronRight class="w-4 h-4 text-subtle shrink-0" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
-                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-canvas transition-colors"
                   @click="moreSubView = 'backup'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
                       <HardDriveDownload class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
-                      <p class="text-sm font-semibold text-[#0B2545]">Pencadangan &amp; Ekspor Data</p>
-                      <p class="text-[11px] text-[#4B647D]">Google Drive auto-backup, JSON &amp; CSV</p>
+                      <p class="text-sm font-semibold text-ink">Pencadangan &amp; Ekspor Data</p>
+                      <p class="text-[11px] text-muted">Google Drive auto-backup, JSON &amp; CSV</p>
                     </div>
                   </div>
-                  <ChevronRight class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
+                  <ChevronRight class="w-4 h-4 text-subtle shrink-0" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -1171,15 +1171,15 @@ const syncStatusLabel = computed(() => {
 
       <footer
         v-if="activeTab === 'lainnya' && moreSubView === 'menu'"
-        class="pt-4 pb-2 text-center text-[11px] text-[#56708A] space-y-0.5"
+        class="pt-4 pb-2 text-center text-[11px] text-subtle space-y-0.5"
       >
-        <p class="font-medium text-[#4B647D] tabular-nums flex items-center justify-center gap-2">
+        <p class="font-medium text-muted tabular-nums flex items-center justify-center gap-2">
           <span>Cataty v{{ appVersion }}</span>
-          <span aria-hidden="true" class="text-[#D5E2EE]">&bull;</span>
+          <span aria-hidden="true" class="text-line">&bull;</span>
           <button
             type="button"
             :disabled="pwa.isCheckingUpdate.value"
-            class="font-semibold text-[#0A4D7A] hover:underline disabled:opacity-60"
+            class="font-semibold text-primary hover:underline disabled:opacity-60"
             @click="handleCheckForUpdate"
           >
             {{ pwa.isCheckingUpdate.value ? 'Memeriksa...' : 'Cek pembaruan' }}
@@ -1187,24 +1187,24 @@ const syncStatusLabel = computed(() => {
         </p>
         <p class="flex items-center justify-center gap-1">
           <span>Crafted with</span>
-          <Heart class="w-3.5 h-3.5 text-[#C41E3A] fill-[#C41E3A] inline" aria-hidden="true" />
+          <Heart class="w-3.5 h-3.5 text-expense fill-expense inline" aria-hidden="true" />
           <span class="sr-only">love</span>
           <span>by</span>
           <a
             href="https://awanbeo.my.id"
             target="_blank"
             rel="noopener noreferrer"
-            class="font-semibold text-[#0A4D7A] hover:underline"
+            class="font-semibold text-primary hover:underline"
           >
             Awanbeo
           </a>
         </p>
         <p class="flex items-center justify-center gap-2 pt-1">
-          <a href="/privacy.html" class="text-[#4B647D] hover:text-[#0A4D7A] hover:underline">
+          <a href="/privacy.html" class="text-muted hover:text-primary hover:underline">
             Kebijakan Privasi
           </a>
-          <span aria-hidden="true" class="text-[#D5E2EE]">&bull;</span>
-          <a href="/terms.html" class="text-[#4B647D] hover:text-[#0A4D7A] hover:underline">
+          <span aria-hidden="true" class="text-line">&bull;</span>
+          <a href="/terms.html" class="text-muted hover:text-primary hover:underline">
             Syarat &amp; Ketentuan
           </a>
         </p>
@@ -1268,7 +1268,7 @@ const syncStatusLabel = computed(() => {
         <Transition name="collapse-fade">
           <div
             v-if="datePickerOpen"
-            class="pointer-events-auto bg-white border border-sky-200 rounded-2xl p-3 shadow-xl flex items-center gap-2"
+            class="pointer-events-auto bg-surface border border-sky-200 rounded-2xl p-3 shadow-xl flex items-center gap-2"
           >
             <input
               v-model="selectedDate"
@@ -1301,11 +1301,11 @@ const syncStatusLabel = computed(() => {
           <div
             role="group"
             aria-label="Navigasi tanggal transaksi"
-            class="pointer-events-auto flex-1 min-w-0 h-12 px-1 rounded-full bg-white/95 backdrop-blur-md border border-[#D5E2EE] shadow-lg shadow-[#0B2545]/10 flex items-center justify-between gap-0.5"
+            class="pointer-events-auto flex-1 min-w-0 h-12 px-1 rounded-full bg-dock backdrop-blur-md border border-line shadow-lg shadow-black/12 flex items-center justify-between gap-0.5"
           >
             <button
               type="button"
-              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-[#0A4D7A] hover:bg-[#E8F3FC] transition-colors shrink-0"
+              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-primary hover:bg-info-soft transition-colors shrink-0"
               aria-label="Hari sebelumnya"
               @click="stepDay(-1)"
             >
@@ -1314,12 +1314,12 @@ const syncStatusLabel = computed(() => {
 
             <button
               type="button"
-              class="flex-1 min-w-0 min-h-10 px-1 rounded-full flex items-center justify-center gap-1.5 text-[13px] font-bold text-[#0B2545] hover:bg-[#E8F3FC] transition-colors"
+              class="flex-1 min-w-0 min-h-10 px-1 rounded-full flex items-center justify-center gap-1.5 text-[13px] font-bold text-ink hover:bg-info-soft transition-colors"
               :aria-label="`Pilih tanggal: ${periodLabel}`"
               :aria-expanded="datePickerOpen"
               @click="datePickerOpen = !datePickerOpen"
             >
-              <Calendar class="w-3.5 h-3.5 text-[#2B8CE8] shrink-0" aria-hidden="true" />
+              <Calendar class="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
               <span class="whitespace-nowrap truncate">{{ periodLabel }}</span>
               <span
                 v-if="isViewingToday"
@@ -1331,7 +1331,7 @@ const syncStatusLabel = computed(() => {
 
             <button
               type="button"
-              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-[#0A4D7A] hover:bg-[#E8F3FC] transition-colors shrink-0"
+              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-primary hover:bg-info-soft transition-colors shrink-0"
               aria-label="Hari berikutnya"
               @click="stepDay(1)"
             >
@@ -1342,7 +1342,7 @@ const syncStatusLabel = computed(() => {
           <!-- FAB (+) kanan bawah -->
           <button
             type="button"
-            class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 hover:bg-[#083D61] active:scale-95 transition-all"
+            class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/35 hover:bg-primary-hover active:scale-95 transition-all"
             aria-label="Catat transaksi baru"
             @click="openAddTransaction('expense')"
           >
@@ -1361,7 +1361,7 @@ const syncStatusLabel = computed(() => {
         <div class="max-w-3xl mx-auto px-4 flex justify-end">
           <button
             type="button"
-            class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+            class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-primary hover:bg-primary-hover text-white flex items-center justify-center shadow-lg shadow-primary/35 active:scale-95 transition-all"
             aria-label="Atur anggaran baru"
             @click="budgetsViewRef?.openForm()"
           >
@@ -1377,7 +1377,7 @@ const syncStatusLabel = computed(() => {
     <!-- Bottom Navigation (5 Tab Langsung) -->
     <nav
       aria-label="Navigasi Utama"
-      class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-sky-100 safe-bottom-nav"
+      class="fixed bottom-0 inset-x-0 z-30 bg-dock backdrop-blur-md border-t border-sky-100 safe-bottom-nav"
     >
       <div class="max-w-3xl mx-auto px-2 h-16 grid grid-cols-5 items-center gap-1">
         <button

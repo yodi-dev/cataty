@@ -215,14 +215,14 @@ defineExpose({ openCreate })
 <template>
   <div class="space-y-3">
     <div v-if="!embedded">
-      <h2 class="text-base font-bold text-[#0B2545]">Utang Orang ke Saya</h2>
-      <p class="text-xs text-[#4B647D]">Tidak mengotori laporan pengeluaran pribadi</p>
+      <h2 class="text-base font-bold text-ink">Utang Orang ke Saya</h2>
+      <p class="text-xs text-muted">Tidak mengotori laporan pengeluaran pribadi</p>
     </div>
 
     <!-- Daftar Piutang Aktif & Lunas Terlipat -->
     <div
       v-if="receivables.length === 0"
-      class="card-elevated rounded-2xl p-8 text-center text-xs text-[#4B647D]"
+      class="card-elevated rounded-2xl p-8 text-center text-xs text-muted"
     >
       Belum ada catatan piutang atau talangan. Tekan tombol + di kanan bawah untuk mencatat.
     </div>
@@ -230,12 +230,12 @@ defineExpose({ openCreate })
     <div v-else class="space-y-3">
       <div
         v-if="activeReceivables.length === 0"
-        class="card-elevated rounded-2xl p-5 text-center text-xs text-[#4B647D]"
+        class="card-elevated rounded-2xl p-5 text-center text-xs text-muted"
       >
         Tidak ada piutang aktif saat ini.
       </div>
 
-      <div v-else class="card-elevated rounded-2xl divide-y divide-[#E6F0F8] overflow-hidden">
+      <div v-else class="card-elevated rounded-2xl divide-y divide-soft overflow-hidden">
         <article
           v-for="rec in activeReceivables"
           :key="rec.id"
@@ -244,44 +244,44 @@ defineExpose({ openCreate })
           <div class="flex items-start justify-between gap-2.5">
             <div class="min-w-0 space-y-0.5">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <h3 class="text-sm font-bold text-[#0B2545] break-words">{{ rec.person_name }}</h3>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FEF6E4] text-[#945D00]">
+                <h3 class="text-sm font-bold text-ink break-words">{{ rec.person_name }}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning-soft text-warning">
                   {{ rec.status === 'partial' ? 'Cicil' : 'Aktif' }}
                 </span>
               </div>
-              <p class="text-[11px] text-[#4B647D] truncate">
+              <p class="text-[11px] text-muted truncate">
                 {{ rec.title }}
                 <span v-if="rec.due_date"> &middot; Tempo {{ formatTanggalSingkat(rec.due_date) }}</span>
               </p>
             </div>
             <div class="text-right shrink-0">
-              <p class="text-sm font-bold tabular-nums text-[#0B7A4B]">
+              <p class="text-sm font-bold tabular-nums text-income">
                 +{{ formatRupiah(rec.principal_amount - (rec.paid_amount || 0)) }}
               </p>
-              <p v-if="(rec.paid_amount || 0) > 0" class="text-[10px] tabular-nums text-[#56708A]">
+              <p v-if="(rec.paid_amount || 0) > 0" class="text-[10px] tabular-nums text-subtle">
                 dari {{ formatRupiah(rec.principal_amount) }}
               </p>
             </div>
           </div>
 
-          <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#F2F7FB]">
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-canvas">
             <button
               v-if="(paymentsByRec.get(rec.id) || []).length > 0"
               type="button"
               :aria-expanded="expandedRecIds.has(rec.id)"
-              class="text-[11px] font-semibold text-[#0A4D7A] flex items-center gap-1 hover:underline"
+              class="text-[11px] font-semibold text-primary flex items-center gap-1 hover:underline"
               @click="toggleExpandRec(rec.id)"
             >
               <ChevronUp v-if="expandedRecIds.has(rec.id)" class="w-3.5 h-3.5" aria-hidden="true" />
               <ChevronDown v-else class="w-3.5 h-3.5" aria-hidden="true" />
               <span>Cicilan ({{ (paymentsByRec.get(rec.id) || []).length }})</span>
             </button>
-            <span v-else class="text-[11px] text-[#56708A]">Belum ada pembayaran</span>
+            <span v-else class="text-[11px] text-subtle">Belum ada pembayaran</span>
 
             <div class="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                class="min-h-9 px-3 rounded-xl bg-[#E8F3FC] border border-[#D5E2EE] text-xs font-semibold text-[#0A4D7A] flex items-center gap-1.5 hover:bg-[#D5E2EE]"
+                class="min-h-9 px-3 rounded-xl bg-info-soft border border-line text-xs font-semibold text-primary flex items-center gap-1.5 hover:bg-line"
                 @click="openPay(rec)"
               >
                 <HandCoins class="w-3.5 h-3.5" aria-hidden="true" />
@@ -289,7 +289,7 @@ defineExpose({ openCreate })
               </button>
               <button
                 type="button"
-                class="min-h-9 min-w-9 rounded-xl text-[#56708A] hover:bg-[#FCEBEF] hover:text-[#C41E3A] flex items-center justify-center"
+                class="min-h-9 min-w-9 rounded-xl text-subtle hover:bg-expense-soft hover:text-expense flex items-center justify-center"
                 :aria-label="`Hapus piutang ${rec.person_name}`"
                 @click="confirmDeleteRec = rec"
               >
@@ -300,15 +300,15 @@ defineExpose({ openCreate })
 
           <div
             v-if="expandedRecIds.has(rec.id) && (paymentsByRec.get(rec.id) || []).length > 0"
-            class="p-2.5 rounded-xl bg-[#F2F7FB] border border-[#E6F0F8] space-y-1.5 text-[11px]"
+            class="p-2.5 rounded-xl bg-canvas border border-soft space-y-1.5 text-[11px]"
           >
             <div
               v-for="pay in paymentsByRec.get(rec.id)"
               :key="pay.id"
               class="flex items-center justify-between gap-2"
             >
-              <span class="text-[#4B647D]">{{ formatTanggalSingkat(pay.paid_at) }}</span>
-              <span class="font-semibold tabular-nums text-[#0B7A4B]">
+              <span class="text-muted">{{ formatTanggalSingkat(pay.paid_at) }}</span>
+              <span class="font-semibold tabular-nums text-income">
                 +{{ formatRupiah(pay.amount) }}
               </span>
             </div>
@@ -320,12 +320,12 @@ defineExpose({ openCreate })
       <div v-if="settledReceivables.length > 0" class="space-y-2 pt-1">
         <button
           type="button"
-          class="w-full min-h-11 px-3.5 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] flex items-center justify-between text-xs font-semibold text-[#4B647D] hover:bg-[#E6F0F8]"
+          class="w-full min-h-11 px-3.5 rounded-xl bg-canvas border border-line flex items-center justify-between text-xs font-semibold text-muted hover:bg-soft"
           :aria-expanded="showSettledRecs"
           @click="showSettledRecs = !showSettledRecs"
         >
           <span class="flex items-center gap-1.5">
-            <CheckCircle2 class="w-4 h-4 text-[#0B7A4B]" aria-hidden="true" />
+            <CheckCircle2 class="w-4 h-4 text-income" aria-hidden="true" />
             <span>Sudah Lunas ({{ settledReceivables.length }})</span>
           </span>
           <ChevronUp v-if="showSettledRecs" class="w-4 h-4" aria-hidden="true" />
@@ -336,23 +336,23 @@ defineExpose({ openCreate })
           <article
             v-for="rec in settledReceivables"
             :key="rec.id"
-            class="bg-[#F2F7FB] border border-[#D5E2EE] rounded-2xl px-4 py-3 space-y-2"
+            class="bg-canvas border border-line rounded-2xl px-4 py-3 space-y-2"
           >
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
-                  <h3 class="text-sm font-semibold text-[#0B2545] truncate">{{ rec.person_name }}</h3>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E6F6EE] text-[#0B7A4B]">
+                  <h3 class="text-sm font-semibold text-ink truncate">{{ rec.person_name }}</h3>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-income-soft text-income">
                     Lunas
                   </span>
                 </div>
-                <p class="text-[11px] text-[#4B647D] truncate">
+                <p class="text-[11px] text-muted truncate">
                   {{ rec.title }} &middot; {{ formatRupiah(rec.principal_amount) }}
                 </p>
               </div>
               <button
                 type="button"
-                class="min-h-10 min-w-10 rounded-xl text-[#56708A] hover:bg-[#FCEBEF] hover:text-[#C41E3A] flex items-center justify-center shrink-0"
+                class="min-h-10 min-w-10 rounded-xl text-subtle hover:bg-expense-soft hover:text-expense flex items-center justify-center shrink-0"
                 :aria-label="`Hapus piutang ${rec.person_name}`"
                 @click="confirmDeleteRec = rec"
               >
@@ -363,7 +363,7 @@ defineExpose({ openCreate })
               v-if="(paymentsByRec.get(rec.id) || []).length > 0"
               type="button"
               :aria-expanded="expandedRecIds.has(rec.id)"
-              class="text-[11px] font-semibold text-[#0A4D7A] flex items-center gap-1 hover:underline"
+              class="text-[11px] font-semibold text-primary flex items-center gap-1 hover:underline"
               @click="toggleExpandRec(rec.id)"
             >
               <ChevronUp v-if="expandedRecIds.has(rec.id)" class="w-3.5 h-3.5" aria-hidden="true" />
@@ -372,15 +372,15 @@ defineExpose({ openCreate })
             </button>
             <div
               v-if="expandedRecIds.has(rec.id) && (paymentsByRec.get(rec.id) || []).length > 0"
-              class="p-2.5 rounded-xl bg-white border border-[#D5E2EE] space-y-1.5 text-[11px]"
+              class="p-2.5 rounded-xl bg-surface border border-line space-y-1.5 text-[11px]"
             >
               <div
                 v-for="pay in paymentsByRec.get(rec.id)"
                 :key="pay.id"
                 class="flex items-center justify-between gap-2"
               >
-                <span class="text-[#4B647D]">{{ formatTanggalSingkat(pay.paid_at) }}</span>
-                <span class="font-semibold tabular-nums text-[#0B7A4B]">
+                <span class="text-muted">{{ formatTanggalSingkat(pay.paid_at) }}</span>
+                <span class="font-semibold tabular-nums text-income">
                   +{{ formatRupiah(pay.amount) }}
                 </span>
               </div>
@@ -398,7 +398,7 @@ defineExpose({ openCreate })
       <div class="max-w-3xl mx-auto px-4 flex justify-end">
         <button
           type="button"
-          class="pointer-events-auto w-14 h-14 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+          class="pointer-events-auto w-14 h-14 rounded-full bg-primary hover:bg-primary-hover text-white flex items-center justify-center shadow-lg shadow-primary/35 active:scale-95 transition-all"
           aria-label="Catat utang orang baru"
           @click="openCreate"
         >
@@ -411,18 +411,18 @@ defineExpose({ openCreate })
     <Transition name="sheet-modal">
       <div
         v-if="showForm"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B2545]/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Catat Utang Orang"
         @click.self="closeFormModal"
       >
-        <div class="modal-panel relative w-full sm:max-w-md max-h-[88dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
-          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-[#F2F7FB] border-b border-[#E6F0F8]">
-            <h3 class="text-base font-bold text-[#0B2545]">Catat Utang Orang</h3>
+        <div class="modal-panel relative w-full sm:max-w-md max-h-[88dvh] bg-surface rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
+          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-canvas border-b border-soft">
+            <h3 class="text-base font-bold text-ink">Catat Utang Orang</h3>
             <button
               type="button"
-              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-[#4B647D] hover:bg-[#E6F0F8]"
+              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-muted hover:bg-soft"
               aria-label="Tutup form piutang"
               @click="closeFormModal"
             >
@@ -436,71 +436,71 @@ defineExpose({ openCreate })
               class="flex-1 overflow-y-auto p-4 space-y-3.5"
               @submit.prevent="handleCreate"
             >
-              <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-[#FCEBEF] text-xs text-[#C41E3A]">
+              <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-expense-soft text-xs text-expense">
                 {{ errorMsg }}
               </div>
 
               <!-- 1. Akun Sumber Dana -->
               <div class="space-y-1">
-                <span class="block text-[11px] font-semibold text-[#4B647D]">Akun Sumber Dana</span>
+                <span class="block text-[11px] font-semibold text-muted">Akun Sumber Dana</span>
                 <button
                   type="button"
-                  class="w-full min-h-11 px-3.5 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] hover:border-[#2B8CE8] flex items-center justify-between gap-2 text-left transition-colors"
+                  class="w-full min-h-11 px-3.5 rounded-xl bg-canvas border border-line hover:border-accent flex items-center justify-between gap-2 text-left transition-colors"
                   @click="formPickerOpen = true"
                 >
                   <span class="flex items-center gap-2 min-w-0">
-                    <Wallet class="w-4 h-4 text-[#0A4D7A] shrink-0" aria-hidden="true" />
-                    <span class="text-sm font-semibold text-[#0B2545] truncate">
+                    <Wallet class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <span class="text-sm font-semibold text-ink truncate">
                       {{ getAccountName(accountId) }}
                     </span>
                   </span>
                   <span class="flex items-center gap-1.5 shrink-0">
-                    <span v-if="accountId" class="text-xs font-semibold tabular-nums text-[#56708A]">
+                    <span v-if="accountId" class="text-xs font-semibold tabular-nums text-subtle">
                       {{ formatRupiah(getAccountBalance(accountId)) }}
                     </span>
-                    <ChevronDown class="w-4 h-4 text-[#56708A]" aria-hidden="true" />
+                    <ChevronDown class="w-4 h-4 text-subtle" aria-hidden="true" />
                   </span>
                 </button>
               </div>
 
               <!-- 2. Nominal -->
               <div class="space-y-1">
-                <label for="rec-principal" class="block text-[11px] font-semibold text-[#4B647D]">Nominal</label>
+                <label for="rec-principal" class="block text-[11px] font-semibold text-muted">Nominal</label>
                 <CurrencyInput id="rec-principal" v-model="amount" required />
               </div>
 
               <!-- 3. Nama Peminjam & Keperluan -->
               <div class="space-y-1">
-                <label for="rec-person" class="block text-[11px] font-semibold text-[#4B647D]">Nama Peminjam</label>
+                <label for="rec-person" class="block text-[11px] font-semibold text-muted">Nama Peminjam</label>
                 <input
                   id="rec-person"
                   v-model="personName"
                   type="text"
                   required
                   placeholder="Contoh: Danu"
-                  class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                  class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
                 />
               </div>
 
               <div class="space-y-1">
-                <label for="rec-purpose" class="block text-[11px] font-semibold text-[#4B647D]">Keperluan (Opsional)</label>
+                <label for="rec-purpose" class="block text-[11px] font-semibold text-muted">Keperluan (Opsional)</label>
                 <input
                   id="rec-purpose"
                   v-model="title"
                   type="text"
                   placeholder="Contoh: Talangan makan"
-                  class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                  class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
                 />
               </div>
 
               <!-- 4. Jatuh Tempo -->
               <div class="space-y-1">
-                <label for="rec-due-date" class="block text-[11px] font-semibold text-[#4B647D]">Jatuh Tempo (Opsional)</label>
+                <label for="rec-due-date" class="block text-[11px] font-semibold text-muted">Jatuh Tempo (Opsional)</label>
                 <input
                   id="rec-due-date"
                   v-model="dueDate"
                   type="date"
-                  class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545]"
+                  class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
                 />
               </div>
             </form>
@@ -517,10 +517,10 @@ defineExpose({ openCreate })
           </div>
 
           <!-- Floating Bottom Dock -->
-          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-white/95 backdrop-blur-md border-t border-[#E6F0F8] flex items-center justify-end gap-2">
+          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft flex items-center justify-end gap-2">
             <button
               type="button"
-              class="h-11 px-4 rounded-full bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
+              class="h-11 px-4 rounded-full bg-soft text-xs font-semibold text-muted"
               @click="closeFormModal"
             >
               Batal
@@ -529,7 +529,7 @@ defineExpose({ openCreate })
               type="submit"
               form="cataty-rec-form"
               :disabled="!accountId"
-              class="h-11 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 inline-flex items-center gap-1.5 disabled:opacity-50"
+              class="h-11 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-md shadow-primary/25 inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <Check class="w-4 h-4" :stroke-width="2.5" aria-hidden="true" />
               <span>Simpan</span>
@@ -543,28 +543,28 @@ defineExpose({ openCreate })
     <Transition name="sheet-modal">
       <div
         v-if="confirmDeleteRec"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B2545]/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Konfirmasi hapus catatan piutang"
         @click.self="confirmDeleteRec = null"
       >
-        <div class="modal-panel w-full max-w-sm bg-white rounded-2xl p-5 space-y-4 shadow-xl">
-          <h3 class="text-base font-bold text-[#0B2545]">Hapus Catatan Utang Orang?</h3>
-          <p class="text-xs text-[#4B647D] leading-relaxed">
+        <div class="modal-panel w-full max-w-sm bg-surface rounded-2xl p-5 space-y-4 shadow-xl">
+          <h3 class="text-base font-bold text-ink">Hapus Catatan Utang Orang?</h3>
+          <p class="text-xs text-muted leading-relaxed">
             Catatan utang <strong>{{ confirmDeleteRec.person_name }}</strong> beserta riwayat pembayarannya akan dihapus dan saldo kas akan disesuaikan.
           </p>
           <div class="flex justify-end gap-2">
             <button
               type="button"
-              class="min-h-11 px-4 rounded-xl bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
+              class="min-h-11 px-4 rounded-xl bg-soft text-xs font-semibold text-muted"
               @click="confirmDeleteRec = null"
             >
               Batal
             </button>
             <button
               type="button"
-              class="min-h-11 px-4 rounded-xl bg-[#C41E3A] text-white text-xs font-semibold"
+              class="min-h-11 px-4 rounded-xl bg-expense text-white text-xs font-semibold"
               @click="handleConfirmDeleteRec"
             >
               Ya, Hapus
@@ -578,21 +578,21 @@ defineExpose({ openCreate })
     <Transition name="sheet-modal">
       <div
         v-if="payingItem"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B2545]/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Catat Pengembalian Piutang"
         @click.self="closePayModal"
       >
-        <div class="modal-panel relative w-full sm:max-w-md max-h-[88dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
-          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-[#F2F7FB] border-b border-[#E6F0F8]">
-            <h3 class="text-base font-bold text-[#0B2545] truncate">
+        <div class="modal-panel relative w-full sm:max-w-md max-h-[88dvh] bg-surface rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
+          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-canvas border-b border-soft">
+            <h3 class="text-base font-bold text-ink truncate">
               Pengembalian dari {{ payingItem.person_name }}
             </h3>
             <button
               type="button"
               :disabled="isPaying"
-              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-[#4B647D] hover:bg-[#E6F0F8] disabled:opacity-50"
+              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-muted hover:bg-soft disabled:opacity-50"
               aria-label="Tutup modal pengembalian piutang"
               @click="closePayModal"
             >
@@ -606,34 +606,34 @@ defineExpose({ openCreate })
               class="flex-1 overflow-y-auto p-4 space-y-3.5"
               @submit.prevent="handlePay"
             >
-              <div v-if="payError" role="alert" class="p-2.5 rounded-xl bg-[#FCEBEF] text-xs text-[#C41E3A]">
+              <div v-if="payError" role="alert" class="p-2.5 rounded-xl bg-expense-soft text-xs text-expense">
                 {{ payError }}
               </div>
 
               <div class="space-y-1">
-                <span class="block text-[11px] font-semibold text-[#4B647D]">Masuk ke Akun</span>
+                <span class="block text-[11px] font-semibold text-muted">Masuk ke Akun</span>
                 <button
                   type="button"
-                  class="w-full min-h-11 px-3.5 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] hover:border-[#2B8CE8] flex items-center justify-between gap-2 text-left transition-colors"
+                  class="w-full min-h-11 px-3.5 rounded-xl bg-canvas border border-line hover:border-accent flex items-center justify-between gap-2 text-left transition-colors"
                   @click="payPickerOpen = true"
                 >
                   <span class="flex items-center gap-2 min-w-0">
-                    <Wallet class="w-4 h-4 text-[#0A4D7A] shrink-0" aria-hidden="true" />
-                    <span class="text-sm font-semibold text-[#0B2545] truncate">
+                    <Wallet class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <span class="text-sm font-semibold text-ink truncate">
                       {{ getAccountName(payAccountId) }}
                     </span>
                   </span>
                   <span class="flex items-center gap-1.5 shrink-0">
-                    <span v-if="payAccountId" class="text-xs font-semibold tabular-nums text-[#56708A]">
+                    <span v-if="payAccountId" class="text-xs font-semibold tabular-nums text-subtle">
                       {{ formatRupiah(getAccountBalance(payAccountId)) }}
                     </span>
-                    <ChevronDown class="w-4 h-4 text-[#56708A]" aria-hidden="true" />
+                    <ChevronDown class="w-4 h-4 text-subtle" aria-hidden="true" />
                   </span>
                 </button>
               </div>
 
               <div class="space-y-1">
-                <label for="rec-pay-amount" class="block text-[11px] font-semibold text-[#4B647D]">Nominal Diterima</label>
+                <label for="rec-pay-amount" class="block text-[11px] font-semibold text-muted">Nominal Diterima</label>
                 <CurrencyInput id="rec-pay-amount" v-model="payAmount" required />
               </div>
             </form>
@@ -649,11 +649,11 @@ defineExpose({ openCreate })
             />
           </div>
 
-          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-white/95 backdrop-blur-md border-t border-[#E6F0F8] flex items-center justify-end gap-2">
+          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft flex items-center justify-end gap-2">
             <button
               type="button"
               :disabled="isPaying"
-              class="h-11 px-4 rounded-full bg-[#E6F0F8] text-xs font-semibold text-[#4B647D] disabled:opacity-50"
+              class="h-11 px-4 rounded-full bg-soft text-xs font-semibold text-muted disabled:opacity-50"
               @click="closePayModal"
             >
               Batal
@@ -662,7 +662,7 @@ defineExpose({ openCreate })
               type="submit"
               form="cataty-rec-pay-form"
               :disabled="isPaying || !payAccountId"
-              class="h-11 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 inline-flex items-center gap-1.5 disabled:opacity-50"
+              class="h-11 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-md shadow-primary/25 inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <Check class="w-4 h-4" :stroke-width="2.5" aria-hidden="true" />
               <span>{{ isPaying ? 'Menyimpan...' : 'Simpan' }}</span>

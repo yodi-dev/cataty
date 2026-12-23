@@ -251,23 +251,23 @@ const handleSave = () => {
   <div class="space-y-4">
     <!-- Header Info Murni (tanpa tombol/tab di atas) -->
     <div>
-      <h2 class="text-base font-bold text-[#0B2545]">Kelola Kategori</h2>
-      <p class="text-xs text-[#4B647D]">Mendukung subkategori &amp; arsip aman</p>
+      <h2 class="text-base font-bold text-ink">Kelola Kategori</h2>
+      <p class="text-xs text-muted">Mendukung subkategori &amp; arsip aman</p>
     </div>
 
     <!-- Daftar Kategori Aktif -->
     <div
       v-if="filteredCategories.length === 0"
-      class="card-elevated rounded-2xl p-8 text-center text-xs text-[#4B647D]"
+      class="card-elevated rounded-2xl p-8 text-center text-xs text-muted"
     >
       Belum ada kategori aktif. Tekan tombol + di kanan bawah untuk menambahkan.
     </div>
 
-    <div v-else class="card-elevated rounded-2xl divide-y divide-[#E6F0F8] overflow-hidden">
+    <div v-else class="card-elevated rounded-2xl divide-y divide-soft overflow-hidden">
       <div v-for="cat in filteredCategories" :key="cat.id">
         <button
           type="button"
-          class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F2F7FB] transition-colors focus-visible:outline-2 focus-visible:outline-[#2B8CE8] focus-visible:outline-offset-[-2px]"
+          class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-canvas transition-colors focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-[-2px]"
           :aria-expanded="expandedCatIds.has(cat.id)"
           :aria-label="`Rincian kategori ${cat.name}`"
           @click="toggleExpand(cat.id)"
@@ -279,11 +279,11 @@ const handleSave = () => {
               aria-hidden="true"
             />
             <div class="min-w-0">
-              <p class="text-sm font-semibold text-[#0B2545] truncate">
-                <span v-if="cat.parent_id" class="text-[#56708A] mr-1" aria-hidden="true">↳</span>{{ cat.name }}
+              <p class="text-sm font-semibold text-ink truncate">
+                <span v-if="cat.parent_id" class="text-subtle mr-1" aria-hidden="true">↳</span>{{ cat.name }}
               </p>
-              <p v-if="cat.is_system" class="text-[10px] text-[#4B647D] flex items-center gap-1">
-                <ShieldCheck class="w-3 h-3 text-[#0A4D7A]" aria-hidden="true" />
+              <p v-if="cat.is_system" class="text-[10px] text-muted flex items-center gap-1">
+                <ShieldCheck class="w-3 h-3 text-primary" aria-hidden="true" />
                 <span>Kategori bawaan</span>
               </p>
             </div>
@@ -291,12 +291,12 @@ const handleSave = () => {
 
           <ChevronUp
             v-if="expandedCatIds.has(cat.id)"
-            class="w-4 h-4 text-[#56708A] shrink-0"
+            class="w-4 h-4 text-subtle shrink-0"
             aria-hidden="true"
           />
           <ChevronDown
             v-else
-            class="w-4 h-4 text-[#56708A] shrink-0"
+            class="w-4 h-4 text-subtle shrink-0"
             aria-hidden="true"
           />
         </button>
@@ -304,11 +304,11 @@ const handleSave = () => {
         <!-- Drawer aksi tap-to-expand (seragam dengan Transaksi) -->
         <Transition name="collapse-fade">
           <div v-if="expandedCatIds.has(cat.id)" class="px-3.5 pb-3 pt-0.5">
-            <div class="p-3 rounded-xl bg-[#F2F7FB] border border-[#E6F0F8] space-y-2.5 text-xs">
-              <div class="flex items-center justify-between gap-2 text-[11px] text-[#4B647D]">
+            <div class="p-3 rounded-xl bg-canvas border border-soft space-y-2.5 text-xs">
+              <div class="flex items-center justify-between gap-2 text-[11px] text-muted">
                 <span class="truncate">
                   <template v-if="cat.parent_id && getParentName(cat)">
-                    Subkategori dari <strong class="text-[#0B2545]">{{ getParentName(cat) }}</strong>
+                    Subkategori dari <strong class="text-ink">{{ getParentName(cat) }}</strong>
                   </template>
                   <template v-else>Kategori utama</template>
                 </span>
@@ -323,7 +323,7 @@ const handleSave = () => {
               </div>
 
               <div class="flex items-center justify-between gap-2">
-                <p v-if="isProtectedCategory(cat)" class="text-[10px] text-[#56708A] leading-snug">
+                <p v-if="isProtectedCategory(cat)" class="text-[10px] text-subtle leading-snug">
                   Nama dikunci sistem, warna tetap bisa diubah.
                 </p>
                 <span v-else />
@@ -331,7 +331,7 @@ const handleSave = () => {
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    class="min-h-9 px-3 rounded-xl bg-white border border-[#D5E2EE] text-[#0A4D7A] text-xs font-semibold flex items-center gap-1 hover:bg-[#E8F3FC]"
+                    class="min-h-9 px-3 rounded-xl bg-surface border border-line text-primary text-xs font-semibold flex items-center gap-1 hover:bg-info-soft"
                     :aria-label="`Edit kategori ${cat.name}`"
                     @click="openEdit(cat)"
                   >
@@ -341,7 +341,7 @@ const handleSave = () => {
                   <button
                     v-if="!cat.is_system"
                     type="button"
-                    class="min-h-9 px-3 rounded-xl bg-white border border-[#C41E3A]/25 text-[#C41E3A] text-xs font-semibold flex items-center gap-1 hover:bg-[#FCEBEF]"
+                    class="min-h-9 px-3 rounded-xl bg-surface border border-expense/25 text-expense text-xs font-semibold flex items-center gap-1 hover:bg-expense-soft"
                     :aria-label="`Hapus atau arsipkan kategori ${cat.name}`"
                     @click="emit('delete-or-archive', cat.id)"
                   >
@@ -358,8 +358,8 @@ const handleSave = () => {
 
     <!-- Kategori Diarsipkan -->
     <div v-if="archivedCategories.length > 0" class="space-y-2 pt-1">
-      <h3 class="text-xs font-semibold text-[#56708A] uppercase tracking-wider">Diarsipkan</h3>
-      <div class="bg-[#F2F7FB] border border-[#D5E2EE] rounded-2xl divide-y divide-[#E6F0F8] overflow-hidden">
+      <h3 class="text-xs font-semibold text-subtle uppercase tracking-wider">Diarsipkan</h3>
+      <div class="bg-canvas border border-line rounded-2xl divide-y divide-soft overflow-hidden">
         <div
           v-for="cat in archivedCategories"
           :key="cat.id"
@@ -371,11 +371,11 @@ const handleSave = () => {
               :style="{ backgroundColor: cat.color || '#56708A' }"
               aria-hidden="true"
             />
-            <p class="text-xs font-semibold text-[#4B647D] truncate">{{ cat.name }}</p>
+            <p class="text-xs font-semibold text-muted truncate">{{ cat.name }}</p>
           </div>
           <button
             type="button"
-            class="min-h-10 px-3 rounded-xl bg-white border border-[#D5E2EE] text-xs font-semibold text-[#0A4D7A] flex items-center gap-1 shrink-0 hover:bg-[#E8F3FC]"
+            class="min-h-10 px-3 rounded-xl bg-surface border border-line text-xs font-semibold text-primary flex items-center gap-1 shrink-0 hover:bg-info-soft"
             :aria-label="`Aktifkan kembali kategori ${cat.name}`"
             @click="emit('update', { id: cat.id, patch: { is_active: true } })"
           >
@@ -393,7 +393,7 @@ const handleSave = () => {
         <div
           role="tablist"
           aria-label="Tipe kategori"
-          class="pointer-events-auto flex-1 min-w-0 h-12 p-1 rounded-full bg-white/95 backdrop-blur-md border border-[#D5E2EE] shadow-lg shadow-[#0B2545]/12 grid grid-cols-2 gap-0.5"
+          class="pointer-events-auto flex-1 min-w-0 h-12 p-1 rounded-full bg-dock backdrop-blur-md border border-line shadow-lg shadow-black/15 grid grid-cols-2 gap-0.5"
         >
           <button
             type="button"
@@ -402,8 +402,8 @@ const handleSave = () => {
             class="rounded-full text-xs font-bold transition-colors truncate px-2"
             :class="
               activeType === 'expense'
-                ? 'bg-[#C41E3A] text-white shadow-xs'
-                : 'text-[#4B647D] hover:text-[#0B2545]'
+                ? 'bg-expense text-white shadow-xs'
+                : 'text-muted hover:text-ink'
             "
             @click="switchType('expense')"
           >
@@ -416,8 +416,8 @@ const handleSave = () => {
             class="rounded-full text-xs font-bold transition-colors truncate px-2"
             :class="
               activeType === 'income'
-                ? 'bg-[#0B7A4B] text-white shadow-xs'
-                : 'text-[#4B647D] hover:text-[#0B2545]'
+                ? 'bg-income text-white shadow-xs'
+                : 'text-muted hover:text-ink'
             "
             @click="switchType('income')"
           >
@@ -427,7 +427,7 @@ const handleSave = () => {
 
         <button
           type="button"
-          class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+          class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-primary hover:bg-primary-hover text-white flex items-center justify-center shadow-lg shadow-primary/35 active:scale-95 transition-all"
           aria-label="Tambah kategori baru"
           @click="openCreate"
         >
@@ -441,20 +441,20 @@ const handleSave = () => {
     <Transition name="sheet-modal">
       <div
         v-if="showForm"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B2545]/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         :aria-label="editingCat ? 'Edit Kategori' : 'Kategori Baru'"
         @click.self="closeForm"
       >
-        <div class="modal-panel relative w-full sm:max-w-md max-h-[88dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
-          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-[#F2F7FB] border-b border-[#E6F0F8]">
-            <h3 class="text-base font-bold text-[#0B2545]">
+        <div class="modal-panel relative w-full sm:max-w-md max-h-[88dvh] bg-surface rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
+          <div class="shrink-0 px-4 py-3.5 flex items-center justify-between gap-2 bg-canvas border-b border-soft">
+            <h3 class="text-base font-bold text-ink">
               {{ editingCat ? 'Edit Kategori' : 'Kategori Baru' }}
             </h3>
             <button
               type="button"
-              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-[#4B647D] hover:bg-[#E6F0F8]"
+              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-muted hover:bg-soft"
               aria-label="Tutup form kategori"
               @click="closeForm"
             >
@@ -467,19 +467,19 @@ const handleSave = () => {
             class="flex-1 overflow-y-auto p-4 space-y-3.5"
             @submit.prevent="handleSave"
           >
-            <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-[#FCEBEF] text-xs text-[#C41E3A]">
+            <div v-if="errorMsg" role="alert" class="p-2.5 rounded-xl bg-expense-soft text-xs text-expense">
               {{ errorMsg }}
             </div>
 
             <div
               v-if="isEditingProtected"
-              class="p-2.5 rounded-xl bg-[#E8F3FC] border border-[#D5E2EE] text-[11px] text-[#0E5A9C]"
+              class="p-2.5 rounded-xl bg-info-soft border border-line text-[11px] text-info"
             >
               Nama dan induk kategori sistem dikunci agar pencatatan otomatis tetap aman. Kamu tetap bisa mengganti warnanya.
             </div>
 
             <div class="space-y-1">
-              <label for="cat-name" class="block text-[11px] font-semibold text-[#4B647D]">Nama Kategori</label>
+              <label for="cat-name" class="block text-[11px] font-semibold text-muted">Nama Kategori</label>
               <input
                 id="cat-name"
                 v-model="name"
@@ -487,17 +487,17 @@ const handleSave = () => {
                 required
                 :disabled="isEditingProtected"
                 placeholder="Contoh: Kopi, Langganan AI"
-                class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545] disabled:opacity-60"
+                class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink disabled:opacity-60"
               />
             </div>
 
             <div class="space-y-1">
-              <label for="cat-parent" class="block text-[11px] font-semibold text-[#4B647D]">Induk (Opsional / Subkategori)</label>
+              <label for="cat-parent" class="block text-[11px] font-semibold text-muted">Induk (Opsional / Subkategori)</label>
               <select
                 id="cat-parent"
                 v-model="parentId"
                 :disabled="isEditingProtected"
-                class="w-full min-h-11 px-3 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-sm text-[#0B2545] disabled:opacity-60"
+                class="w-full min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink disabled:opacity-60"
               >
                 <option value="">-- Kategori Utama --</option>
                 <option v-for="p in parentOptions" :key="p.id" :value="p.id">
@@ -509,20 +509,20 @@ const handleSave = () => {
             <!-- Palet Warna Visual + Deteksi Duplikat -->
             <div class="space-y-2 pt-0.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-semibold text-[#4B647D]">Warna Kategori</span>
+                <span class="text-[11px] font-semibold text-muted">Warna Kategori</span>
                 <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold">
                   <span
                     class="w-3 h-3 rounded-full ring-1 ring-black/10 shrink-0"
                     :style="{ backgroundColor: color }"
                     aria-hidden="true"
                   />
-                  <span class="tabular-nums text-[#4B647D]">{{ selectedHex }}</span>
+                  <span class="tabular-nums text-muted">{{ selectedHex }}</span>
                   <span
                     class="px-1.5 py-0.5 rounded-full text-[10px]"
                     :class="
                       conflictingCategoryName
-                        ? 'bg-[#FEF6E4] text-[#945D00]'
-                        : 'bg-[#E6F6EE] text-[#0B7A4B]'
+                        ? 'bg-warning-soft text-warning'
+                        : 'bg-income-soft text-income'
                     "
                   >
                     {{ conflictingCategoryName ? 'Dipakai' : 'Unik' }}
@@ -550,7 +550,7 @@ const handleSave = () => {
                   class="relative h-10 rounded-xl flex items-center justify-center transition-all"
                   :class="[
                     selectedHex === normalizeHex(swatch.hex)
-                      ? 'ring-2 ring-offset-2 ring-[#0B2545] scale-[1.03]'
+                      ? 'ring-2 ring-offset-2 ring-ink scale-[1.03]'
                       : usedColorsMap.has(normalizeHex(swatch.hex))
                         ? 'opacity-40 hover:opacity-75'
                         : 'hover:scale-[1.03]'
@@ -578,8 +578,8 @@ const handleSave = () => {
                   class="relative h-10 rounded-xl border border-dashed flex items-center justify-center gap-1 text-[11px] font-semibold cursor-pointer transition-colors"
                   :class="
                     isCustomColor
-                      ? 'border-[#0B2545] ring-2 ring-offset-2 ring-[#0B2545] text-white'
-                      : 'border-[#748DA6] bg-[#F2F7FB] text-[#0A4D7A] hover:bg-[#E8F3FC]'
+                      ? 'border-ink ring-2 ring-offset-2 ring-ink text-white'
+                      : 'border-control-line bg-canvas text-primary hover:bg-info-soft'
                   "
                   :style="isCustomColor ? { backgroundColor: color } : undefined"
                 >
@@ -598,7 +598,7 @@ const handleSave = () => {
               <div
                 v-if="conflictingCategoryName"
                 role="alert"
-                class="p-2.5 rounded-xl bg-[#FEF6E4] border border-[#F5B82E] flex items-center justify-between gap-2 text-[11px] text-[#945D00]"
+                class="p-2.5 rounded-xl bg-warning-soft border border-warning-line flex items-center justify-between gap-2 text-[11px] text-warning"
               >
                 <span class="flex items-start gap-1.5 min-w-0 leading-snug">
                   <AlertCircle class="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
@@ -608,22 +608,22 @@ const handleSave = () => {
                 </span>
                 <button
                   type="button"
-                  class="shrink-0 min-h-8 px-2.5 rounded-lg bg-white border border-[#F5B82E] text-[10px] font-bold text-[#0A4D7A]"
+                  class="shrink-0 min-h-8 px-2.5 rounded-lg bg-surface border border-warning-line text-[10px] font-bold text-primary"
                   @click="selectNextUnusedColor"
                 >
                   Warna Lain
                 </button>
               </div>
-              <p v-else class="text-[10px] text-[#56708A]">
+              <p v-else class="text-[10px] text-subtle">
                 Warna berlabel <em>Pakai</em> sudah digunakan kategori lain.
               </p>
             </div>
           </form>
 
-          <div class="shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-white/95 backdrop-blur-md border-t border-[#E6F0F8] flex items-center justify-end gap-2">
+          <div class="shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft flex items-center justify-end gap-2">
             <button
               type="button"
-              class="h-11 px-4 rounded-full bg-[#E6F0F8] text-xs font-semibold text-[#4B647D]"
+              class="h-11 px-4 rounded-full bg-soft text-xs font-semibold text-muted"
               @click="closeForm"
             >
               Batal
@@ -632,7 +632,7 @@ const handleSave = () => {
               type="submit"
               form="cataty-category-form"
               :disabled="isColorConflictBlocked"
-              class="h-11 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-xs font-bold shadow-md shadow-[#0A4D7A]/25 disabled:opacity-50"
+              class="h-11 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-md shadow-primary/25 disabled:opacity-50"
             >
               Simpan
             </button>

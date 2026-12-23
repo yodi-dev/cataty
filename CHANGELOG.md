@@ -9,6 +9,22 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.5.0] - 2026-12-23
+
+### Added
+- **6 Tema Warna (`Samudra`, `Sakura`, `Rimba`, `Lavender`, `Grafit`, `Malam` / Dark Mode):**
+  - Menambahkan [src/utils/theme.js](file:///d:/web/cataty/src/utils/theme.js) (`THEMES`, `THEME_COLOR_MAP`, `currentTheme`, `getSavedTheme`, `applyTheme`, `getThemeOption`) yang menyimpan pilihan ke `localStorage` (`cataty_theme`), memperbarui atribut `<html data-theme="...">`, serta menyinkronkan `<meta name="theme-color">`.
+  - Menambahkan [public/theme-init.js](file:///d:/web/cataty/public/theme-init.js) (dimuat sinkron di [index.html](file:///d:/web/cataty/index.html)) agar tema langsung aktif sebelum render pertama tanpa FOUC dan tetap patuh CSP `script-src 'self'`.
+  - Menambahkan grid pemilih **2×3 Tema Warna** dengan pratinjau *dual-tone* di dalam **`Lainnya → Preferensi Tampilan`** ([DisplaySettingsView.vue](file:///d:/web/cataty/src/components/DisplaySettingsView.vue)) beserta unit test di [src/__tests__/theme.test.js](file:///d:/web/cataty/src/__tests__/theme.test.js) (5 test).
+- **Preferensi Tampilan (`Format Ringkas k/jt/M` & `Sembunyikan "Rp"`):**
+  - Menambahkan halaman **`Lainnya → Preferensi Tampilan`** ([DisplaySettingsView.vue](file:///d:/web/cataty/src/components/DisplaySettingsView.vue)) dengan sakelar reaktif `Format Ringkas (k / jt / M)` dan `Sembunyikan "Rp"` (tersimpan lokal di `localStorage`) serta pratinjau langsung. *(Di-commit pada `a0e3097`.)*
+  - Seluruh nominal tampilan dan Hero `Saldo Tersedia` mengikuti kedua preferensi secara instan, sementara input (`CurrencyInput.vue`), total transaksi/reconcile (`noCompact`), pesan error saldo kurang (`noCompact`, `showRp`), dan ekspor CSV/JSON tetap menampilkan nominal penuh.
+
+### Changed
+- **Migrasi Token Warna Semantik (15 Komponen Vue + `src/style.css`):**
+  - Mendefinisikan 6 blok `[data-theme="..."]` dan `@theme inline` semantic tokens (`bg-surface`, `bg-canvas`, `bg-soft`, `bg-dock`, `bg-header`, `bg-scrim`, `text-ink`, `text-muted`, `text-subtle`, `border-line`, `divide-soft`, `bg-primary`, `bg-info-soft`, dll.) di [src/style.css](file:///d:/web/cataty/src/style.css), lengkap dengan penyesuaian kontras gelap mode `Malam` dan invert ikon *date picker*.
+  - Memigrasikan seluruh warna *hardcoded* di template `App.vue` dan 14 komponen di `src/components/` ke token semantik agar semua kartu, floating dock, modal, input, dan scrim berubah selaras di ke-6 tema.
+
 ## [1.4.10] - 2026-12-23
 
 ### Fixed

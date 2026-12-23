@@ -2,13 +2,13 @@
 
 Aplikasi pencatatan keuangan pribadi (*Personal Finance Tracker*) oleh **Awanbeo** yang **offline-first**, ringan, cepat di ponsel, **zero-cost**, dan dilengkapi pencadangan otomatis ke Google Drive pribadi.
 
-> **Versi Terkini:** `v1.4.3` — lihat [CHANGELOG.md](./CHANGELOG.md)
+> **Versi Terkini:** `v1.5.0` — lihat [CHANGELOG.md](./CHANGELOG.md)
 
 ---
 
 ## Ringkasan Fitur Utama
 
-- **100% Offline-First PWA & Brand Splash:** Berjalan instan tanpa internet menggunakan IndexedDB (`Dexie.js`), dapat di-install ke *home screen* HP/desktop, dilengkapi *splash screen* Navy instan dan pembaruan aplikasi *in-app* (`Versi baru tersedia` → `Perbarui`).
+- **100% Offline-First PWA, 6 Tema Warna & Preferensi Tampilan:** Berjalan instan tanpa internet menggunakan IndexedDB (`Dexie.js`), dapat di-install ke *home screen* HP/desktop, dilengkapi *splash screen* Navy instan, pembaruan aplikasi *in-app*, **6 tema warna termasuk Dark Mode `Malam`**, serta toggle **Format Ringkas (`k/jt/M`)** & **Sembunyikan `Rp`**.
 - **UX Konsisten *Info di Atas, Kontrol Floating di Bawah*:** 5 tab langsung (**`Transaksi | Akun | Laporan | Utang | Lainnya`**) dengan navigasi *swipe* horizontal terproteksi (aman dari *edge gesture* iOS) dan seluruh form/picker di dalam **Bottom Sheet**.
 - **Ledger-First & Akurat:** Saldo akun tidak pernah diedit manual; seluruh saldo dihitung dari saldo awal + pemasukan - pengeluaran + transfer +/- penyesuaian (*Sesuaikan Saldo* / reconcile).
 - **Saldo Tersedia vs Total Aset vs Net Worth:** Pisahkan uang siap pakai harian dari tabungan, dana darurat, dan investasi — dilengkapi lipatan privasi (ikon mata) pada Hero Card `Transaksi`.
@@ -30,7 +30,7 @@ Aplikasi pencatatan keuangan pribadi (*Personal Finance Tracker*) oleh **Awanbeo
 | Local Database | IndexedDB via `dexie` (`^4.x`) |
 | PWA | `vite-plugin-pwa` (Workbox, `registerType: 'prompt'`) |
 | Cloud Backup | Google Identity Services (GIS, Popup + Redirect Mode) + Google Drive API v3 (`drive.file`) |
-| Testing | Vitest + `fake-indexeddb` + `happy-dom` + `@vue/test-utils` (`71` test) |
+| Testing | Vitest + `fake-indexeddb` + `happy-dom` + `@vue/test-utils` (`82` test) |
 | Hosting | Cloudflare Pages (Static SPA, Rp0/bulan) |
 
 ---
@@ -55,7 +55,7 @@ npm install
 # Jalankan server development
 npm run dev
 
-# Jalankan unit & integration tests (71 tests: ledger invariants, DB, sync, UI flows)
+# Jalankan unit & integration tests (82 tests: ledger invariants, DB, sync, theme, format, UI flows)
 npm test
 
 # Build production untuk Cloudflare Pages

@@ -291,29 +291,29 @@ const toggleReportMode = () => {
     <template v-if="reportTab === 'summary'">
       <!-- Header Info seragam dengan Akun & Utang -->
       <div>
-        <h2 class="text-base font-bold text-[#0B2545]">Laporan Keuangan</h2>
-        <p class="text-xs text-[#4B647D]">Ringkasan arus kas &middot; {{ periodLabel }}</p>
+        <h2 class="text-base font-bold text-ink">Laporan Keuangan</h2>
+        <p class="text-xs text-muted">Ringkasan arus kas &middot; {{ periodLabel }}</p>
       </div>
 
       <!-- Ringkasan 3 Kolom Sejajar (kartu putih, Hero Card Navy tetap khusus Transaksi) -->
-      <div class="card-elevated rounded-2xl grid grid-cols-3 divide-x divide-[#E6F0F8] text-center py-3 px-1">
+      <div class="card-elevated rounded-2xl grid grid-cols-3 divide-x divide-soft text-center py-3 px-1">
         <div class="px-1.5 min-w-0">
-          <p class="text-[11px] font-medium text-[#4B647D]">Masuk</p>
-          <p class="text-xs sm:text-sm font-bold tabular-nums text-[#0B7A4B] mt-0.5 break-words">
+          <p class="text-[11px] font-medium text-muted">Masuk</p>
+          <p class="text-xs sm:text-sm font-bold tabular-nums text-income mt-0.5 break-words">
             {{ formatRupiah(summary.periodIncome) }}
           </p>
         </div>
         <div class="px-1.5 min-w-0">
-          <p class="text-[11px] font-medium text-[#4B647D]">Keluar</p>
-          <p class="text-xs sm:text-sm font-bold tabular-nums text-[#C41E3A] mt-0.5 break-words">
+          <p class="text-[11px] font-medium text-muted">Keluar</p>
+          <p class="text-xs sm:text-sm font-bold tabular-nums text-expense mt-0.5 break-words">
             {{ formatRupiah(summary.periodExpense) }}
           </p>
         </div>
         <div class="px-1.5 min-w-0">
-          <p class="text-[11px] font-medium text-[#4B647D]">Selisih</p>
+          <p class="text-[11px] font-medium text-muted">Selisih</p>
           <p
             class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 break-words"
-            :class="summary.netCashFlow >= 0 ? 'text-[#0A4D7A]' : 'text-[#C41E3A]'"
+            :class="summary.netCashFlow >= 0 ? 'text-primary' : 'text-expense'"
           >
             {{ formatRupiah(summary.netCashFlow, { withSign: true }) }}
           </p>
@@ -323,35 +323,35 @@ const toggleReportMode = () => {
       <!-- Donut Chart SVG + Rincian Kategori (tanpa toggle kontrol di atas) -->
       <section class="card-elevated rounded-2xl p-4 space-y-3.5">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-[#0B2545]">
+          <h2 class="text-sm font-bold text-ink">
             Rincian {{ breakdownType === 'expense' ? 'Pengeluaran' : 'Pemasukan' }}
           </h2>
-          <span class="text-[11px] font-medium text-[#56708A]">{{ periodLabel }}</span>
+          <span class="text-[11px] font-medium text-subtle">{{ periodLabel }}</span>
         </div>
 
         <div v-if="breakdown.length === 0" class="py-4 text-center space-y-2.5">
           <button
             type="button"
-            class="mx-auto w-44 h-44 rounded-full border-[20px] border-[#E6F0F8] flex flex-col items-center justify-center text-center px-3 hover:bg-[#F2F7FB] active:scale-95 transition-all"
+            class="mx-auto w-44 h-44 rounded-full border-[20px] border-soft flex flex-col items-center justify-center text-center px-3 hover:bg-canvas active:scale-95 transition-all"
             :aria-label="`Ganti grafik ke ${breakdownType === 'expense' ? 'pemasukan' : 'pengeluaran'}`"
             @click="breakdownType = breakdownType === 'expense' ? 'income' : 'expense'"
           >
-            <span class="text-[10px] font-semibold text-[#56708A] uppercase tracking-wide">
+            <span class="text-[10px] font-semibold text-subtle uppercase tracking-wide">
               {{ breakdownType === 'expense' ? 'Total Keluar' : 'Total Masuk' }}
             </span>
             <span
               class="text-sm font-bold tabular-nums mt-0.5"
-              :class="breakdownType === 'expense' ? 'text-[#C41E3A]' : 'text-[#0B7A4B]'"
+              :class="breakdownType === 'expense' ? 'text-expense' : 'text-income'"
             >
               {{ formatRupiah(0) }}
             </span>
           </button>
-          <p class="text-xs text-[#56708A]">
+          <p class="text-xs text-subtle">
             Belum ada transaksi {{ breakdownType === 'expense' ? 'pengeluaran' : 'pemasukan' }} pada periode ini.
           </p>
           <button
             type="button"
-            class="text-[11px] font-semibold text-[#0A4D7A] hover:underline"
+            class="text-[11px] font-semibold text-primary hover:underline"
             @click="breakdownType = breakdownType === 'expense' ? 'income' : 'expense'"
           >
             Ketuk grafik untuk ganti ke {{ breakdownType === 'expense' ? 'Pemasukan' : 'Pengeluaran' }}
@@ -363,7 +363,7 @@ const toggleReportMode = () => {
           <div class="flex flex-col items-center gap-2 py-1">
             <button
               type="button"
-              class="relative w-48 h-48 rounded-full flex items-center justify-center hover:bg-[#F2F7FB]/60 active:scale-[0.98] transition-all focus-visible:outline-2 focus-visible:outline-[#2B8CE8] focus-visible:outline-offset-2"
+              class="relative w-48 h-48 rounded-full flex items-center justify-center hover:bg-canvas/60 active:scale-[0.98] transition-all focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
               :aria-label="`Ganti grafik ke ${breakdownType === 'expense' ? 'pemasukan' : 'pengeluaran'}`"
               @click="breakdownType = breakdownType === 'expense' ? 'income' : 'expense'"
             >
@@ -378,7 +378,7 @@ const toggleReportMode = () => {
                   cy="90"
                   :r="DONUT_RADIUS"
                   fill="none"
-                  stroke="#E6F0F8"
+                  stroke="var(--color-surface-soft)"
                   stroke-width="24"
                 />
                 <circle
@@ -395,12 +395,12 @@ const toggleReportMode = () => {
                 />
               </svg>
               <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-8">
-                <span class="text-[10px] font-semibold text-[#56708A] uppercase tracking-wide">
+                <span class="text-[10px] font-semibold text-subtle uppercase tracking-wide">
                   {{ breakdownType === 'expense' ? 'Total Keluar' : 'Total Masuk' }}
                 </span>
                 <span
                   class="text-sm font-bold tabular-nums mt-0.5 leading-tight break-all"
-                  :class="breakdownType === 'expense' ? 'text-[#C41E3A]' : 'text-[#0B7A4B]'"
+                  :class="breakdownType === 'expense' ? 'text-expense' : 'text-income'"
                 >
                   {{ formatRupiah(breakdownTotal) }}
                 </span>
@@ -409,23 +409,23 @@ const toggleReportMode = () => {
 
             <button
               type="button"
-              class="text-[11px] font-medium text-[#56708A] hover:text-[#0A4D7A] transition-colors"
+              class="text-[11px] font-medium text-subtle hover:text-primary transition-colors"
               @click="breakdownType = breakdownType === 'expense' ? 'income' : 'expense'"
             >
               Ketuk grafik untuk ganti ke
-              <strong class="font-semibold text-[#0A4D7A]">
+              <strong class="font-semibold text-primary">
                 {{ breakdownType === 'expense' ? 'Pemasukan' : 'Pengeluaran' }}
               </strong>
             </button>
           </div>
 
           <!-- Daftar Persentase & Nominal Kategori (tap untuk rincian transaksi) -->
-          <div class="divide-y divide-[#E6F0F8]">
+          <div class="divide-y divide-soft">
             <button
               v-for="row in donutSegments"
               :key="row.categoryId"
               type="button"
-              class="w-full py-2.5 px-1 text-left hover:bg-[#F2F7FB] rounded-xl transition-colors flex items-center justify-between gap-2.5"
+              class="w-full py-2.5 px-1 text-left hover:bg-canvas rounded-xl transition-colors flex items-center justify-between gap-2.5"
               @click="openCategorySheet(row)"
             >
               <div class="flex items-center gap-2.5 min-w-0 flex-1">
@@ -435,11 +435,11 @@ const toggleReportMode = () => {
                 >
                   {{ row.pct }}%
                 </span>
-                <span class="text-xs font-semibold text-[#0B2545] truncate">{{ row.name }}</span>
+                <span class="text-xs font-semibold text-ink truncate">{{ row.name }}</span>
               </div>
-              <span class="text-xs font-bold tabular-nums text-[#0B2545] inline-flex items-center gap-1 shrink-0">
+              <span class="text-xs font-bold tabular-nums text-ink inline-flex items-center gap-1 shrink-0">
                 <span>{{ formatRupiah(row.total) }}</span>
-                <ChevronRight class="w-3.5 h-3.5 text-[#748DA6]" aria-hidden="true" />
+                <ChevronRight class="w-3.5 h-3.5 text-control-line" aria-hidden="true" />
               </span>
             </button>
           </div>
@@ -449,13 +449,13 @@ const toggleReportMode = () => {
       <!-- 6-Month Trend -->
       <section class="card-elevated rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-[#0B2545]">Tren 6 Bulan Terakhir</h2>
+          <h2 class="text-sm font-bold text-ink">Tren 6 Bulan Terakhir</h2>
           <div class="flex items-center gap-3 text-[10px] font-semibold">
-            <span class="flex items-center gap-1 text-[#0B7A4B]">
-              <span class="w-2 h-2 rounded-full bg-[#0B7A4B]" aria-hidden="true" />Masuk
+            <span class="flex items-center gap-1 text-income">
+              <span class="w-2 h-2 rounded-full bg-income" aria-hidden="true" />Masuk
             </span>
-            <span class="flex items-center gap-1 text-[#C41E3A]">
-              <span class="w-2 h-2 rounded-full bg-[#C41E3A]" aria-hidden="true" />Keluar
+            <span class="flex items-center gap-1 text-expense">
+              <span class="w-2 h-2 rounded-full bg-expense" aria-hidden="true" />Keluar
             </span>
           </div>
         </div>
@@ -468,23 +468,23 @@ const toggleReportMode = () => {
             class="flex flex-col items-center justify-end h-full gap-1.5 p-1 rounded-xl transition-colors"
             :class="
               selectedTrendRow?.monthKey === m.monthKey
-                ? 'bg-[#E8F3FC] ring-1 ring-[#C3D7EA]'
-                : 'hover:bg-[#F2F7FB]'
+                ? 'bg-info-soft ring-1 ring-line'
+                : 'hover:bg-canvas'
             "
             :aria-label="`Lihat detail tren ${formatBulanSingkat(m.monthKey)} ${m.monthKey.slice(0, 4)}`"
             @click="selectedTrendMonth = m.monthKey"
           >
             <div class="w-full flex items-end justify-center gap-1 flex-1">
               <div
-                class="w-2.5 rounded-t bg-[#0B7A4B] transition-all"
+                class="w-2.5 rounded-t bg-income transition-all"
                 :style="{ height: `${m.income > 0 ? Math.max(4, Math.round((m.income / maxTrendValue) * 100)) : 0}%` }"
               />
               <div
-                class="w-2.5 rounded-t bg-[#C41E3A] transition-all"
+                class="w-2.5 rounded-t bg-expense transition-all"
                 :style="{ height: `${m.expense > 0 ? Math.max(4, Math.round((m.expense / maxTrendValue) * 100)) : 0}%` }"
               />
             </div>
-            <span class="text-[10px] font-semibold text-[#4B647D]">
+            <span class="text-[10px] font-semibold text-muted">
               {{ formatBulanSingkat(m.monthKey) }}
             </span>
           </button>
@@ -493,32 +493,32 @@ const toggleReportMode = () => {
         <div
           v-if="selectedTrendRow"
           aria-live="polite"
-          class="p-3 rounded-xl bg-[#F2F7FB] border border-[#E6F0F8] space-y-2 text-[11px]"
+          class="p-3 rounded-xl bg-canvas border border-soft space-y-2 text-[11px]"
         >
-          <p class="font-semibold text-[#4B647D]">
+          <p class="font-semibold text-muted">
             {{ formatBulanSingkat(selectedTrendRow.monthKey) }} {{ selectedTrendRow.monthKey.slice(0, 4) }}
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2">
             <div class="flex items-center justify-between sm:block">
-              <p class="font-bold text-[#4B647D]">Masuk</p>
-              <p class="font-bold tabular-nums text-[#0B7A4B] break-words">
+              <p class="font-bold text-muted">Masuk</p>
+              <p class="font-bold tabular-nums text-income break-words">
                 {{ formatRupiah(selectedTrendRow.income) }}
               </p>
             </div>
             <div class="flex items-center justify-between sm:block">
-              <p class="font-bold text-[#4B647D]">Keluar</p>
-              <p class="font-bold tabular-nums text-[#C41E3A] break-words">
+              <p class="font-bold text-muted">Keluar</p>
+              <p class="font-bold tabular-nums text-expense break-words">
                 {{ formatRupiah(selectedTrendRow.expense) }}
               </p>
             </div>
             <div class="flex items-center justify-between sm:block">
-              <p class="font-bold text-[#4B647D]">Selisih</p>
+              <p class="font-bold text-muted">Selisih</p>
               <p
                 class="font-bold tabular-nums break-words"
                 :class="
                   selectedTrendRow.income - selectedTrendRow.expense >= 0
-                    ? 'text-[#0A4D7A]'
-                    : 'text-[#C41E3A]'
+                    ? 'text-primary'
+                    : 'text-expense'
                 "
               >
                 {{ formatRupiah(selectedTrendRow.income - selectedTrendRow.expense, { withSign: true }) }}
@@ -532,8 +532,8 @@ const toggleReportMode = () => {
     <!-- TAB 2: BULANAN (Rekap Arus Saldo Bulanan) -->
     <template v-else-if="reportTab === 'monthly'">
       <div>
-        <h2 class="text-base font-bold text-[#0B2545]">Rekap Bulanan</h2>
-        <p class="text-xs text-[#4B647D]">Arus saldo awal hingga saldo akhir tiap bulan</p>
+        <h2 class="text-base font-bold text-ink">Rekap Bulanan</h2>
+        <p class="text-xs text-muted">Arus saldo awal hingga saldo akhir tiap bulan</p>
       </div>
       <div class="space-y-3">
         <article
@@ -541,55 +541,55 @@ const toggleReportMode = () => {
           :key="stmt.monthKey"
           class="card-elevated rounded-2xl p-4 space-y-2.5"
         >
-          <div class="flex items-center justify-between pb-2 border-b border-[#E6F0F8]">
-            <h3 class="text-sm font-bold text-[#0B2545]">
+          <div class="flex items-center justify-between pb-2 border-b border-soft">
+            <h3 class="text-sm font-bold text-ink">
               {{ formatBulanTahun(stmt.monthKey) }}
             </h3>
-            <span class="text-[11px] font-medium text-[#56708A]">
+            <span class="text-[11px] font-medium text-subtle">
               01 – {{ getMonthEndDate(stmt.monthKey).slice(8, 10) }} {{ formatBulanSingkat(stmt.monthKey) }}
             </span>
           </div>
 
           <div class="space-y-1.5 text-xs">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[#4B647D]">Saldo Awal</span>
-              <span class="font-semibold tabular-nums text-[#0B2545]">
+              <span class="text-muted">Saldo Awal</span>
+              <span class="font-semibold tabular-nums text-ink">
                 {{ formatRupiah(stmt.startBalance) }}
               </span>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[#4B647D]">Pemasukan</span>
-              <span class="font-bold tabular-nums text-[#0B7A4B]">
+              <span class="text-muted">Pemasukan</span>
+              <span class="font-bold tabular-nums text-income">
                 +{{ formatRupiah(stmt.income) }}
               </span>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[#4B647D]">Pengeluaran</span>
-              <span class="font-bold tabular-nums text-[#C41E3A]">
+              <span class="text-muted">Pengeluaran</span>
+              <span class="font-bold tabular-nums text-expense">
                 -{{ formatRupiah(stmt.expense) }}
               </span>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[#4B647D]">Selisih</span>
+              <span class="text-muted">Selisih</span>
               <span
                 class="font-bold tabular-nums"
-                :class="stmt.netCashFlow >= 0 ? 'text-[#0A4D7A]' : 'text-[#C41E3A]'"
+                :class="stmt.netCashFlow >= 0 ? 'text-primary' : 'text-expense'"
               >
                 {{ formatRupiah(stmt.netCashFlow, { withSign: true }) }}
               </span>
             </div>
             <div v-if="stmt.correction !== 0" class="flex items-center justify-between gap-2">
-              <span class="text-[#4B647D]">Penyesuaian Saldo</span>
+              <span class="text-muted">Penyesuaian Saldo</span>
               <span
                 class="font-semibold tabular-nums"
-                :class="stmt.correction >= 0 ? 'text-[#0B7A4B]' : 'text-[#945D00]'"
+                :class="stmt.correction >= 0 ? 'text-income' : 'text-warning'"
               >
                 {{ formatRupiah(stmt.correction, { withSign: true }) }}
               </span>
             </div>
-            <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#E6F0F8]">
-              <span class="font-bold text-[#0B2545]">Saldo Akhir</span>
-              <span class="text-sm font-bold tabular-nums text-[#0A4D7A]">
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-soft">
+              <span class="font-bold text-ink">Saldo Akhir</span>
+              <span class="text-sm font-bold tabular-nums text-primary">
                 {{ formatRupiah(stmt.endBalance) }}
               </span>
             </div>
@@ -606,7 +606,7 @@ const toggleReportMode = () => {
         <Transition name="collapse-fade">
           <div
             v-if="reportTab === 'summary' && periodPickerOpen"
-            class="pointer-events-auto bg-white border border-[#D5E2EE] rounded-2xl p-3.5 shadow-xl space-y-2.5"
+            class="pointer-events-auto bg-surface border border-line rounded-2xl p-3.5 shadow-xl space-y-2.5"
           >
             <div class="grid grid-cols-3 gap-1.5">
               <button
@@ -614,8 +614,8 @@ const toggleReportMode = () => {
                 class="min-h-10 rounded-xl text-xs font-semibold transition-colors"
                 :class="
                   isCurrentMonthSelected
-                    ? 'bg-[#0A4D7A] text-white'
-                    : 'bg-[#E8F3FC] text-[#0A4D7A]'
+                    ? 'bg-primary text-white'
+                    : 'bg-info-soft text-primary'
                 "
                 @click="jumpToThisMonth"
               >
@@ -626,8 +626,8 @@ const toggleReportMode = () => {
                 class="min-h-10 rounded-xl text-xs font-semibold transition-colors"
                 :class="
                   periodMode === 'year'
-                    ? 'bg-[#0A4D7A] text-white'
-                    : 'bg-[#E8F3FC] text-[#0A4D7A]'
+                    ? 'bg-primary text-white'
+                    : 'bg-info-soft text-primary'
                 "
                 @click="periodMode = 'year'; periodPickerOpen = false"
               >
@@ -638,8 +638,8 @@ const toggleReportMode = () => {
                 class="min-h-10 rounded-xl text-xs font-semibold transition-colors"
                 :class="
                   periodMode === 'custom'
-                    ? 'bg-[#0A4D7A] text-white'
-                    : 'bg-[#E8F3FC] text-[#0A4D7A]'
+                    ? 'bg-primary text-white'
+                    : 'bg-info-soft text-primary'
                 "
                 @click="periodMode = 'custom'"
               >
@@ -652,20 +652,20 @@ const toggleReportMode = () => {
                 v-model="customStart"
                 type="date"
                 aria-label="Tanggal mulai laporan"
-                class="w-full min-w-0 min-h-10 px-2.5 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-xs text-[#0B2545]"
+                class="w-full min-w-0 min-h-10 px-2.5 rounded-xl bg-canvas border border-line text-xs text-ink"
               />
               <input
                 v-model="customEnd"
                 type="date"
                 aria-label="Tanggal akhir laporan"
-                class="w-full min-w-0 min-h-10 px-2.5 rounded-xl bg-[#F2F7FB] border border-[#D5E2EE] text-xs text-[#0B2545]"
+                class="w-full min-w-0 min-h-10 px-2.5 rounded-xl bg-canvas border border-line text-xs text-ink"
               />
             </div>
 
             <div class="flex justify-end">
               <button
                 type="button"
-                class="text-xs font-semibold text-[#4B647D] hover:text-[#0B2545]"
+                class="text-xs font-semibold text-muted hover:text-ink"
                 @click="periodPickerOpen = false"
               >
                 Tutup
@@ -683,11 +683,11 @@ const toggleReportMode = () => {
             v-if="reportTab === 'summary'"
             role="group"
             aria-label="Navigasi periode laporan"
-            class="pointer-events-auto flex-1 min-w-0 h-12 px-0.5 rounded-full bg-white/95 backdrop-blur-md border border-[#D5E2EE] shadow-lg shadow-[#0B2545]/10 flex items-center justify-between"
+            class="pointer-events-auto flex-1 min-w-0 h-12 px-0.5 rounded-full bg-dock backdrop-blur-md border border-line shadow-lg shadow-black/12 flex items-center justify-between"
           >
             <button
               type="button"
-              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-[#0A4D7A] hover:bg-[#E8F3FC] shrink-0"
+              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-primary hover:bg-info-soft shrink-0"
               aria-label="Periode sebelumnya"
               @click="stepPeriod(-1)"
             >
@@ -696,12 +696,12 @@ const toggleReportMode = () => {
 
             <button
               type="button"
-              class="flex-1 min-w-0 min-h-10 px-0.5 rounded-full flex items-center justify-center gap-1 text-[13px] font-bold text-[#0B2545] hover:bg-[#E8F3FC] transition-colors"
+              class="flex-1 min-w-0 min-h-10 px-0.5 rounded-full flex items-center justify-center gap-1 text-[13px] font-bold text-ink hover:bg-info-soft transition-colors"
               :aria-label="`Pilih periode: ${periodLabel}`"
               :aria-expanded="periodPickerOpen"
               @click="periodPickerOpen = !periodPickerOpen"
             >
-              <Calendar class="w-3.5 h-3.5 text-[#2B8CE8] shrink-0" aria-hidden="true" />
+              <Calendar class="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
               <span class="truncate">{{ shortPeriodLabel }}</span>
               <span
                 v-if="isCurrentMonthSelected"
@@ -713,7 +713,7 @@ const toggleReportMode = () => {
 
             <button
               type="button"
-              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-[#0A4D7A] hover:bg-[#E8F3FC] shrink-0"
+              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-primary hover:bg-info-soft shrink-0"
               aria-label="Periode berikutnya"
               @click="stepPeriod(1)"
             >
@@ -723,7 +723,7 @@ const toggleReportMode = () => {
 
           <button
             type="button"
-            class="pointer-events-auto shrink-0 min-w-[104px] h-12 px-5 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white text-[13px] font-bold shadow-lg shadow-[#0A4D7A]/35 flex items-center justify-center active:scale-95 transition-all"
+            class="pointer-events-auto shrink-0 min-w-[104px] h-12 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-[13px] font-bold shadow-lg shadow-primary/35 flex items-center justify-center active:scale-95 transition-all"
             :aria-label="reportTab === 'summary' ? 'Buka rekap bulanan' : 'Kembali ke ringkasan laporan'"
             @click="toggleReportMode"
           >
@@ -738,20 +738,20 @@ const toggleReportMode = () => {
     <Transition name="sheet-modal">
       <div
         v-if="selectedCategoryRow"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B2545]/45 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         :aria-label="`Rincian kategori ${selectedCategoryRow.name}`"
         @click.self="selectedCategoryRow = null"
       >
-        <div class="modal-panel w-full sm:max-w-md h-[62dvh] max-h-[65dvh] sm:h-[70dvh] bg-white rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
-          <div class="shrink-0 px-4 pt-3.5 pb-3 flex items-center justify-between gap-2 bg-[#F2F7FB] border-b border-[#E6F0F8]">
+        <div class="modal-panel w-full sm:max-w-md h-[62dvh] max-h-[65dvh] sm:h-[70dvh] bg-surface rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
+          <div class="shrink-0 px-4 pt-3.5 pb-3 flex items-center justify-between gap-2 bg-canvas border-b border-soft">
             <div class="min-w-0 flex-1">
-              <p class="text-[11px] font-medium text-[#4B647D] truncate">
+              <p class="text-[11px] font-medium text-muted truncate">
                 {{ selectedCategoryRow.type === 'expense' ? 'Pengeluaran' : 'Pemasukan' }} &middot; {{ periodLabel }}
               </p>
               <div class="flex items-baseline justify-between gap-2 mt-0.5">
-                <h3 class="text-base font-bold text-[#0B2545] flex items-center gap-2 truncate">
+                <h3 class="text-base font-bold text-ink flex items-center gap-2 truncate">
                   <span
                     class="w-2.5 h-2.5 rounded-full shrink-0"
                     :style="{ backgroundColor: selectedCategoryRow.color }"
@@ -761,7 +761,7 @@ const toggleReportMode = () => {
                 </h3>
                 <span
                   class="text-base font-bold tabular-nums shrink-0"
-                  :class="selectedCategoryRow.type === 'expense' ? 'text-[#C41E3A]' : 'text-[#0B7A4B]'"
+                  :class="selectedCategoryRow.type === 'expense' ? 'text-expense' : 'text-income'"
                 >
                   {{ formatRupiah(selectedCategoryRow.total) }}
                 </span>
@@ -769,7 +769,7 @@ const toggleReportMode = () => {
             </div>
             <button
               type="button"
-              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-[#4B647D] hover:bg-[#E6F0F8] shrink-0"
+              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-muted hover:bg-soft shrink-0"
               aria-label="Tutup rincian kategori"
               @click="selectedCategoryRow = null"
             >
@@ -781,11 +781,11 @@ const toggleReportMode = () => {
             class="flex-1 min-h-0 overflow-y-auto safe-bottom-sheet"
             @scroll="handleCategoryScroll"
           >
-            <div v-if="categoryHistoryItems.length === 0" class="py-10 px-4 text-center text-xs text-[#56708A]">
+            <div v-if="categoryHistoryItems.length === 0" class="py-10 px-4 text-center text-xs text-subtle">
               Tidak ada transaksi pada kategori ini.
             </div>
 
-            <div v-else class="divide-y divide-[#E6F0F8]">
+            <div v-else class="divide-y divide-soft">
               <div
                 v-for="item in visibleCategoryHistory"
                 :key="item.id"
@@ -796,8 +796,8 @@ const toggleReportMode = () => {
                     class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
                     :class="
                       selectedCategoryRow.type === 'expense'
-                        ? 'bg-[#FCEBEF] text-[#C41E3A]'
-                        : 'bg-[#E6F6EE] text-[#0B7A4B]'
+                        ? 'bg-expense-soft text-expense'
+                        : 'bg-income-soft text-income'
                     "
                     aria-hidden="true"
                   >
@@ -805,11 +805,11 @@ const toggleReportMode = () => {
                     <ArrowDownLeft v-else class="w-4 h-4" />
                   </div>
                   <div class="min-w-0">
-                    <p class="text-xs font-semibold text-[#0B2545] truncate">
+                    <p class="text-xs font-semibold text-ink truncate">
                       {{ item.title }}
-                      <span v-if="item.isMultiItem" class="text-[10px] font-normal text-[#56708A]">(Multi-item)</span>
+                      <span v-if="item.isMultiItem" class="text-[10px] font-normal text-subtle">(Multi-item)</span>
                     </p>
-                    <p class="text-[11px] text-[#56708A] truncate">
+                    <p class="text-[11px] text-subtle truncate">
                       {{ formatTanggalSingkat(item.date) }}
                       <template v-if="item.accountName"> &middot; {{ item.accountName }}</template>
                     </p>
@@ -817,7 +817,7 @@ const toggleReportMode = () => {
                 </div>
                 <span
                   class="text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
-                  :class="selectedCategoryRow.type === 'expense' ? 'text-[#C41E3A]' : 'text-[#0B7A4B]'"
+                  :class="selectedCategoryRow.type === 'expense' ? 'text-expense' : 'text-income'"
                 >
                   {{ selectedCategoryRow.type === 'expense' ? '-' : '+' }}{{ formatRupiah(item.amount) }}
                 </span>
@@ -826,7 +826,7 @@ const toggleReportMode = () => {
               <div v-if="remainingCategoryCount > 0" class="p-3 text-center">
                 <button
                   type="button"
-                  class="min-h-9 px-4 rounded-full bg-[#E8F3FC] hover:bg-[#D5E2EE] text-[11px] font-semibold text-[#0A4D7A]"
+                  class="min-h-9 px-4 rounded-full bg-info-soft hover:bg-line text-[11px] font-semibold text-primary"
                   @click="loadMoreCategoryHistory"
                 >
                   Muat lebih banyak ({{ remainingCategoryCount }} tersisa)
