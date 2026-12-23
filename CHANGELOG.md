@@ -9,6 +9,13 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.4.6] - 2026-12-23
+
+### Changed
+- **One-Tap Sync dari Pill *Top Bar* (`App.vue`):**
+  - Mengetuk pill status **`Pending Sync` / `Perlu Sinkron`** di *top bar* (saat sudah pernah terhubung Drive, online, dan tanpa konflik) kini langsung menjalankan `drive.syncNow()` dari halaman mana pun dengan ikon `RefreshCw` berputar — tanpa perlu pindah ke halaman Pencadangan dulu.
+  - Tetap mengarahkan otomatis ke **`Lainnya → Pencadangan`** bila belum terhubung Drive atau bila terdeteksi konflik, serta menampilkan toast informasi saat sedang offline.
+
 ## [1.4.5] - 2026-12-23
 
 ### Changed

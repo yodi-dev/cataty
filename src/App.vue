@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import {
   Cloud,
+  RefreshCw,
   BookOpen,
   Plus,
   PieChart,
@@ -681,6 +682,35 @@ const handleCheckForUpdate = async () => {
   }
 }
 
+const handleSyncBadgeClick = async () => {
+  if (drive.isSyncing?.value || drive.isBackingUp.value) return
+  if (!drive.isConnected.value || drive.remoteConflictFile?.value) {
+    activeTab.value = 'lainnya'
+    moreSubView.value = 'backup'
+    return
+  }
+  if (!drive.isOnline.value) {
+    showToast('Sedang offline — cadangan menunggu koneksi.')
+    return
+  }
+  try {
+    const res = await drive.syncNow()
+    if (res?.status === 'redirecting') {
+      showToast('Mengalihkan ke halaman login Google...')
+    } else if (res?.status === 'conflict') {
+      activeTab.value = 'lainnya'
+      moreSubView.value = 'backup'
+      showToast('Ditemukan cadangan di Google Drive — silakan pilih Pulihkan atau Timpa.')
+    } else if (res?.status === 'backed_up') {
+      showToast('Sinkronisasi ke Google Drive berhasil.')
+    } else if (res?.status === 'offline') {
+      showToast('Sedang offline — cadangan menunggu koneksi.')
+    }
+  } catch (err) {
+    showToast(err?.message || 'Gagal menyinkronkan ke Google Drive.', { tone: 'error' })
+  }
+}
+
 const syncStatusLabel = computed(() => {
   if (drive.isSyncing?.value || drive.isBackingUp.value) return 'Menyinkronkan...'
   if (drive.remoteConflictFile?.value) return 'Perlu Konfirmasi'
@@ -714,19 +744,22 @@ const syncStatusLabel = computed(() => {
         <button
           v-if="showSyncBadge"
           type="button"
-          class="min-h-10 max-w-[168px] sm:max-w-none px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors min-w-0"
+          :disabled="drive.isSyncing?.value || drive.isBackingUp.value"
+          class="min-h-10 max-w-[168px] sm:max-w-none px-2.5 sm:px-3 rounded-full border text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 transition-colors min-w-0 disabled:opacity-80"
           :class="
             drive.isSyncing?.value || drive.isBackingUp.value
-              ? 'bg-[#E8F3FC] border-[#D5E2EE] text-[#0E5A9C] hover:bg-[#D5E2EE]'
-              : 'bg-[#FEF6E4] border-[#F5B82E] text-[#945D00]'
+              ? 'bg-[#E8F3FC] border-[#D5E2EE] text-[#0E5A9C]'
+              : 'bg-[#FEF6E4] border-[#F5B82E] text-[#945D00] hover:brightness-95'
           "
-          :aria-label="`Status cadangan Google Drive: ${syncStatusLabel}`"
-          @click="
-            activeTab = 'lainnya';
-            moreSubView = 'backup'
-          "
+          :aria-label="`Sinkronkan cadangan Google Drive (${syncStatusLabel})`"
+          @click="handleSyncBadgeClick"
         >
-          <Cloud class="w-4 h-4 shrink-0" aria-hidden="true" />
+          <RefreshCw
+            v-if="drive.isSyncing?.value || drive.isBackingUp.value"
+            class="w-4 h-4 shrink-0 animate-spin"
+            aria-hidden="true"
+          />
+          <Cloud v-else class="w-4 h-4 shrink-0" aria-hidden="true" />
           <span class="truncate">{{ syncStatusLabel }}</span>
         </button>
       </div>
