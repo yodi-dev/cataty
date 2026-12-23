@@ -9,6 +9,13 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.4.8] - 2026-12-23
+
+### Changed
+- **Penyeragaman Animasi & Layer Floating Dock (`App.vue`):**
+  - Membungkus dock **`Transaksi`** (`key="dock-transaksi"`) dan FAB **`Lainnya → Anggaran`** (`key="dock-budgets"`) dalam `<Transition :name="pageTransitionName" mode="out-in">` agar animasi perpindahan tab/sub-menu seragam dengan seluruh tab lainnya (`Akun`, `Laporan`, `Utang`, `Kategori`, `Merchant`, `Transaksi Berulang`).
+  - Menaikkan `z-index` dock **`Transaksi`** dari `z-30` menjadi **`z-[35]`** agar konsisten di seluruh aplikasi.
+
 ## [1.4.7] - 2026-12-23
 
 ### Added

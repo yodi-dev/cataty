@@ -1235,11 +1235,13 @@ const syncStatusLabel = computed(() => {
       </div>
     </Transition>
 
-    <!-- Floating Dock: Slider Tanggal + FAB (+) kanan bawah -->
-    <div
-      v-if="activeTab === 'transaksi' && !isDrillDownActive"
-      class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 pointer-events-none"
-    >
+    <!-- Floating Dock: Slider Tanggal + FAB (+) kanan bawah & FAB Anggaran (transisi seragam dengan halaman) -->
+    <Transition :name="pageTransitionName" mode="out-in">
+      <div
+        v-if="activeTab === 'transaksi' && !isDrillDownActive"
+        key="dock-transaksi"
+        class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none"
+      >
       <div class="max-w-3xl mx-auto px-4 space-y-2">
         <!-- Popover Pilih Tanggal -->
         <Transition name="collapse-fade">
@@ -1329,22 +1331,24 @@ const syncStatusLabel = computed(() => {
       </div>
     </div>
 
-    <!-- Floating FAB (+) khusus Lainnya -> Anggaran (di luar <Transition> agar selalu stabil di iOS Safari) -->
-    <div
-      v-if="activeTab === 'lainnya' && moreSubView === 'budgets'"
-      class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none"
-    >
-      <div class="max-w-3xl mx-auto px-4 flex justify-end">
-        <button
-          type="button"
-          class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
-          aria-label="Atur anggaran baru"
-          @click="budgetsViewRef?.openForm()"
-        >
-          <Plus class="w-5 h-5" :stroke-width="2.5" aria-hidden="true" />
-        </button>
+      <!-- Floating FAB (+) khusus Lainnya -> Anggaran -->
+      <div
+        v-else-if="activeTab === 'lainnya' && moreSubView === 'budgets'"
+        key="dock-budgets"
+        class="fixed bottom-[calc(5.375rem+env(safe-area-inset-bottom,0px))] inset-x-0 z-[35] pointer-events-none"
+      >
+        <div class="max-w-3xl mx-auto px-4 flex justify-end">
+          <button
+            type="button"
+            class="pointer-events-auto shrink-0 w-12 h-12 rounded-full bg-[#0A4D7A] hover:bg-[#083D61] text-white flex items-center justify-center shadow-lg shadow-[#0A4D7A]/35 active:scale-95 transition-all"
+            aria-label="Atur anggaran baru"
+            @click="budgetsViewRef?.openForm()"
+          >
+            <Plus class="w-5 h-5" :stroke-width="2.5" aria-hidden="true" />
+          </button>
+        </div>
       </div>
-    </div>
+    </Transition>
 
     <!-- Bottom Navigation (5 Tab Langsung) -->
     <nav
