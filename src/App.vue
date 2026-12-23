@@ -16,6 +16,7 @@ import {
   Target,
   Repeat,
   HardDriveDownload,
+  SlidersHorizontal,
   Heart,
   Eye,
   EyeOff,
@@ -49,6 +50,7 @@ import ReconcileModal from './components/ReconcileModal.vue'
 import DebtsView from './components/DebtsView.vue'
 import BudgetsView from './components/BudgetsView.vue'
 import RecurringView from './components/RecurringView.vue'
+import DisplaySettingsView from './components/DisplaySettingsView.vue'
 import ReportsView from './components/ReportsView.vue'
 import BackupSettingsView from './components/BackupSettingsView.vue'
 import brandMarkUrl from './assets/brand-mark.svg'
@@ -1079,6 +1081,23 @@ const syncStatusLabel = computed(() => {
                 <button
                   type="button"
                   class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
+                  @click="moreSubView = 'display'"
+                >
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-[#E8F3FC] text-[#0A4D7A] flex items-center justify-center shrink-0">
+                      <SlidersHorizontal class="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-[#0B2545]">Preferensi Tampilan</p>
+                      <p class="text-[11px] text-[#4B647D]">Format ringkas (k / jt) &amp; simbol Rp</p>
+                    </div>
+                  </div>
+                  <ChevronRight class="w-4 h-4 text-[#56708A] shrink-0" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-[#F2F7FB] transition-colors"
                   @click="moreSubView = 'backup'"
                 >
                   <div class="flex items-center gap-3">
@@ -1135,6 +1154,8 @@ const syncStatusLabel = computed(() => {
               @confirm="handleRecurringConfirm"
               @toggle="handleRecurringToggle"
             />
+
+            <DisplaySettingsView v-else-if="moreSubView === 'display'" />
 
             <BackupSettingsView
               v-else-if="moreSubView === 'backup'"

@@ -972,7 +972,7 @@ const handleSubmit = () => {
             <div v-else class="flex-1 min-w-0 pl-1">
               <p class="text-[10px] font-medium text-[#56708A]">Total Nominal</p>
               <p class="text-sm font-bold tabular-nums text-[#0B2545] truncate">
-                {{ formatRupiah(computedTotal) }}
+                {{ formatRupiah(computedTotal, { noCompact: true }) }}
               </p>
             </div>
 

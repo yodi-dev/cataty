@@ -1,14 +1,88 @@
-export function formatRupiah(amount, { withSign = false } = {}) {
-  const num = Number.isFinite(Number(amount)) ? Math.trunc(Number(amount)) : 0
-  const absFormatted = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0
-  }).format(Math.abs(num))
+import { ref } from 'vue'
 
-  if (num < 0) return `-${absFormatted}`
-  if (withSign && num > 0) return `+${absFormatted}`
-  return absFormatted
+const COMPACT_CURRENCY_STORAGE_KEY = 'cataty_compact_currency'
+const HIDE_RP_STORAGE_KEY = 'cataty_hide_rp_symbol'
+
+const readBoolPref = (key, fallback = false) => {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return fallback
+    const saved = window.localStorage.getItem(key)
+    return saved === null ? fallback : saved === 'true'
+  } catch {
+    return fallback
+  }
+}
+
+const writeBoolPref = (key, val) => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(key, String(Boolean(val)))
+    }
+  } catch {
+    // Abaikan jika penyimpanan lokal tidak tersedia
+  }
+}
+
+export const compactCurrency = ref(readBoolPref(COMPACT_CURRENCY_STORAGE_KEY, false))
+export const hideRpSymbol = ref(readBoolPref(HIDE_RP_STORAGE_KEY, false))
+
+export function setCompactCurrency(val) {
+  compactCurrency.value = Boolean(val)
+  writeBoolPref(COMPACT_CURRENCY_STORAGE_KEY, compactCurrency.value)
+}
+
+export function setHideRpSymbol(val) {
+  hideRpSymbol.value = Boolean(val)
+  writeBoolPref(HIDE_RP_STORAGE_KEY, hideRpSymbol.value)
+}
+
+const formatDecimalId = (val, maxDecimals) =>
+  val.toFixed(maxDecimals).replace(/\.?0+$/, '').replace('.', ',')
+
+const formatCompactAbs = (absNum) => {
+  if (absNum < 1000) return String(absNum)
+  if (absNum < 1_000_000) {
+    const k = Math.round(absNum / 100) / 10
+    if (k >= 1000) return '1jt'
+    return `${formatDecimalId(k, 1)}k`
+  }
+  if (absNum < 1_000_000_000) {
+    const jt = Math.round(absNum / 10_000) / 100
+    if (jt >= 1000) return '1M'
+    return `${formatDecimalId(jt, 2)}jt`
+  }
+  const m = Math.round(absNum / 10_000_000) / 100
+  return `${formatDecimalId(m, 2)}M`
+}
+
+export function formatRupiah(
+  amount,
+  { withSign = false, noCompact = false, showRp = false } = {}
+) {
+  const num = Number.isFinite(Number(amount)) ? Math.trunc(Number(amount)) : 0
+  const absNum = Math.abs(num)
+  const useCompact = !noCompact && compactCurrency.value
+  const useHideRp = !showRp && hideRpSymbol.value
+
+  let formatted
+  if (useCompact) {
+    const compactText = formatCompactAbs(absNum)
+    formatted = useHideRp ? compactText : `Rp\u00A0${compactText}`
+  } else if (useHideRp) {
+    formatted = new Intl.NumberFormat('id-ID', {
+      maximumFractionDigits: 0
+    }).format(absNum)
+  } else {
+    formatted = new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      maximumFractionDigits: 0
+    }).format(absNum)
+  }
+
+  if (num < 0) return `-${formatted}`
+  if (withSign && num > 0) return `+${formatted}`
+  return formatted
 }
 
 export function getJakartaNowISO() {

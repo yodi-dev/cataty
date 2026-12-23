@@ -800,7 +800,7 @@ const sheetHeaderTitle = computed(() => {
             <div class="p-3 rounded-xl bg-[#F2F7FB] border border-[#E6F0F8] flex items-center justify-between gap-2">
               <span class="text-xs text-[#4B647D]">Saldo Sistem Saat Ini</span>
               <span class="text-sm font-bold tabular-nums text-[#0B2545]">
-                {{ formatRupiah(selectedAccountBalance) }}
+                {{ formatRupiah(selectedAccountBalance, { noCompact: true }) }}
               </span>
             </div>
 
@@ -828,7 +828,7 @@ const sheetHeaderTitle = computed(() => {
             >
               <span class="font-medium">Selisih Penyesuaian</span>
               <span class="font-bold tabular-nums">
-                {{ reconcileDelta === 0 ? 'Sudah sesuai' : formatRupiah(reconcileDelta, { withSign: true }) }}
+                {{ reconcileDelta === 0 ? 'Sudah sesuai' : formatRupiah(reconcileDelta, { withSign: true, noCompact: true }) }}
               </span>
             </div>
 

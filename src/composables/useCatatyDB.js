@@ -1180,7 +1180,7 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
           if (currentBalance < amount) {
             const accountName = sourceAccount?.name || 'akun sumber'
             throw new LedgerValidationError(
-              `Saldo ${accountName} tidak cukup (sisa ${formatRupiah(currentBalance)}, butuh ${formatRupiah(amount)}).`
+              `Saldo ${accountName} tidak cukup (sisa ${formatRupiah(currentBalance, { noCompact: true, showRp: true })}, butuh ${formatRupiah(amount, { noCompact: true, showRp: true })}).`
             )
           }
         }

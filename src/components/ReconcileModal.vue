@@ -105,7 +105,7 @@ const handleSubmit = () => {
             <p class="text-[11px] text-slate-600">Saldo tercatat di sistem</p>
           </div>
           <p class="text-sm font-bold tabular-nums text-slate-900">
-            {{ formatRupiah(systemBalance) }}
+            {{ formatRupiah(systemBalance, { noCompact: true }) }}
           </p>
         </div>
 
@@ -126,7 +126,7 @@ const handleSubmit = () => {
             class="font-bold tabular-nums"
             :class="delta > 0 ? 'text-emerald-700' : delta < 0 ? 'text-rose-700' : 'text-slate-600'"
           >
-            {{ formatRupiah(delta, { withSign: true }) }}
+            {{ formatRupiah(delta, { withSign: true, noCompact: true }) }}
           </span>
         </div>
 
