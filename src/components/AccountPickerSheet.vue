@@ -40,7 +40,7 @@ const getBalance = (id) => {
             <h3 class="text-sm font-bold text-ink truncate">{{ title }}</h3>
             <span
               v-if="stepLabel"
-              class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-info-soft text-primary shrink-0"
+              class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-info-soft text-link shrink-0"
             >
               {{ stepLabel }}
             </span>
@@ -48,7 +48,7 @@ const getBalance = (id) => {
           <div class="flex items-center gap-1 shrink-0">
             <button
               type="button"
-              class="min-h-9 min-w-9 rounded-lg border border-line bg-surface text-primary hover:bg-info-soft flex items-center justify-center"
+              class="min-h-9 min-w-9 rounded-lg border border-line bg-surface text-link hover:bg-info-soft flex items-center justify-center"
               :aria-label="viewMode === 'grid' ? 'Ubah ke tampilan daftar' : 'Ubah ke tampilan grid'"
               @click="viewMode = viewMode === 'grid' ? 'list' : 'grid'"
             >
@@ -106,7 +106,7 @@ const getBalance = (id) => {
                 disabledId && disabledId === acc.id
                   ? 'bg-canvas text-subtle opacity-55 cursor-not-allowed'
                   : selectedId === acc.id
-                    ? 'bg-info-soft text-primary'
+                    ? 'bg-info-soft text-link'
                     : 'bg-surface text-ink hover:bg-canvas'
               "
               @click="emit('select', acc.id)"

@@ -31,7 +31,7 @@ import { THEMES, currentTheme, applyTheme } from '../utils/theme.js'
           class="relative min-h-16 p-3 rounded-2xl border text-left flex items-center gap-2.5 transition-all"
           :class="
             currentTheme === theme.id
-              ? 'bg-nav-active border-2 border-primary shadow-xs'
+              ? 'bg-nav-active border-2 border-link shadow-xs'
               : 'bg-surface border-line hover:bg-canvas'
           "
           @click="applyTheme(theme.id)"

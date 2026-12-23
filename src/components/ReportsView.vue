@@ -313,7 +313,7 @@ const toggleReportMode = () => {
           <p class="text-[11px] font-medium text-muted">Selisih</p>
           <p
             class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 break-words"
-            :class="summary.netCashFlow >= 0 ? 'text-primary' : 'text-expense'"
+            :class="summary.netCashFlow >= 0 ? 'text-link' : 'text-expense'"
           >
             {{ formatRupiah(summary.netCashFlow, { withSign: true }) }}
           </p>
@@ -351,7 +351,7 @@ const toggleReportMode = () => {
           </p>
           <button
             type="button"
-            class="text-[11px] font-semibold text-primary hover:underline"
+            class="text-[11px] font-semibold text-link hover:underline"
             @click="breakdownType = breakdownType === 'expense' ? 'income' : 'expense'"
           >
             Ketuk grafik untuk ganti ke {{ breakdownType === 'expense' ? 'Pemasukan' : 'Pengeluaran' }}
@@ -409,11 +409,11 @@ const toggleReportMode = () => {
 
             <button
               type="button"
-              class="text-[11px] font-medium text-subtle hover:text-primary transition-colors"
+              class="text-[11px] font-medium text-subtle hover:text-link transition-colors"
               @click="breakdownType = breakdownType === 'expense' ? 'income' : 'expense'"
             >
               Ketuk grafik untuk ganti ke
-              <strong class="font-semibold text-primary">
+              <strong class="font-semibold text-link">
                 {{ breakdownType === 'expense' ? 'Pemasukan' : 'Pengeluaran' }}
               </strong>
             </button>
@@ -517,7 +517,7 @@ const toggleReportMode = () => {
                 class="font-bold tabular-nums break-words"
                 :class="
                   selectedTrendRow.income - selectedTrendRow.expense >= 0
-                    ? 'text-primary'
+                    ? 'text-link'
                     : 'text-expense'
                 "
               >
@@ -573,7 +573,7 @@ const toggleReportMode = () => {
               <span class="text-muted">Selisih</span>
               <span
                 class="font-bold tabular-nums"
-                :class="stmt.netCashFlow >= 0 ? 'text-primary' : 'text-expense'"
+                :class="stmt.netCashFlow >= 0 ? 'text-link' : 'text-expense'"
               >
                 {{ formatRupiah(stmt.netCashFlow, { withSign: true }) }}
               </span>
@@ -589,7 +589,7 @@ const toggleReportMode = () => {
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-soft">
               <span class="font-bold text-ink">Saldo Akhir</span>
-              <span class="text-sm font-bold tabular-nums text-primary">
+              <span class="text-sm font-bold tabular-nums text-link">
                 {{ formatRupiah(stmt.endBalance) }}
               </span>
             </div>
@@ -615,7 +615,7 @@ const toggleReportMode = () => {
                 :class="
                   isCurrentMonthSelected
                     ? 'bg-primary text-white'
-                    : 'bg-info-soft text-primary'
+                    : 'bg-info-soft text-link'
                 "
                 @click="jumpToThisMonth"
               >
@@ -627,7 +627,7 @@ const toggleReportMode = () => {
                 :class="
                   periodMode === 'year'
                     ? 'bg-primary text-white'
-                    : 'bg-info-soft text-primary'
+                    : 'bg-info-soft text-link'
                 "
                 @click="periodMode = 'year'; periodPickerOpen = false"
               >
@@ -639,7 +639,7 @@ const toggleReportMode = () => {
                 :class="
                   periodMode === 'custom'
                     ? 'bg-primary text-white'
-                    : 'bg-info-soft text-primary'
+                    : 'bg-info-soft text-link'
                 "
                 @click="periodMode = 'custom'"
               >
@@ -683,11 +683,11 @@ const toggleReportMode = () => {
             v-if="reportTab === 'summary'"
             role="group"
             aria-label="Navigasi periode laporan"
-            class="pointer-events-auto flex-1 min-w-0 h-12 px-0.5 rounded-full bg-dock backdrop-blur-md border border-line shadow-lg shadow-black/12 flex items-center justify-between"
+            class="pointer-events-auto flex-1 min-w-0 h-12 px-0.5 rounded-full bg-dock border border-line shadow-lg shadow-black/12 flex items-center justify-between"
           >
             <button
               type="button"
-              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-primary hover:bg-info-soft shrink-0"
+              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-link hover:bg-info-soft shrink-0"
               aria-label="Periode sebelumnya"
               @click="stepPeriod(-1)"
             >
@@ -713,7 +713,7 @@ const toggleReportMode = () => {
 
             <button
               type="button"
-              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-primary hover:bg-info-soft shrink-0"
+              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-link hover:bg-info-soft shrink-0"
               aria-label="Periode berikutnya"
               @click="stepPeriod(1)"
             >
@@ -738,7 +738,7 @@ const toggleReportMode = () => {
     <Transition name="sheet-modal">
       <div
         v-if="selectedCategoryRow"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim"
         role="dialog"
         aria-modal="true"
         :aria-label="`Rincian kategori ${selectedCategoryRow.name}`"
@@ -826,7 +826,7 @@ const toggleReportMode = () => {
               <div v-if="remainingCategoryCount > 0" class="p-3 text-center">
                 <button
                   type="button"
-                  class="min-h-9 px-4 rounded-full bg-info-soft hover:bg-line text-[11px] font-semibold text-primary"
+                  class="min-h-9 px-4 rounded-full bg-info-soft hover:bg-line text-[11px] font-semibold text-link"
                   @click="loadMoreCategoryHistory"
                 >
                   Muat lebih banyak ({{ remainingCategoryCount }} tersisa)

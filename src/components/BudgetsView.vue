@@ -165,7 +165,7 @@ defineExpose({ openForm })
             </div>
             <span
               class="block font-semibold tabular-nums"
-              :class="b.isOver ? 'text-expense' : b.isWarning ? 'text-warning' : 'text-primary'"
+              :class="b.isOver ? 'text-expense' : b.isWarning ? 'text-warning' : 'text-link'"
             >
               {{ formatRupiah(b.spent) }} / {{ formatRupiah(b.limit_amount) }}
             </span>
@@ -226,7 +226,7 @@ defineExpose({ openForm })
     <Transition name="sheet-modal">
       <div
         v-if="showForm"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim"
         role="dialog"
         aria-modal="true"
         aria-label="Atur anggaran"
@@ -274,7 +274,7 @@ defineExpose({ openForm })
             </div>
           </form>
 
-          <div class="shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft flex items-center justify-end gap-2">
+          <div class="shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock border-t border-soft flex items-center justify-end gap-2">
             <button
               type="button"
               class="h-11 px-4 rounded-full bg-soft text-xs font-semibold text-muted"

@@ -364,13 +364,13 @@ const handleConfirmDelete = () => {
       >
         <div class="space-y-1.5">
           <div class="flex items-start gap-2">
-            <Repeat class="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+            <Repeat class="w-4 h-4 text-link shrink-0 mt-0.5" aria-hidden="true" />
             <h3 class="text-sm font-bold text-ink leading-snug break-words">
               {{ rec.title }}
             </h3>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-info-soft text-primary">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-info-soft text-link">
               {{ frequencyLabels[rec.frequency] || rec.frequency }}
             </span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-canvas text-muted">
@@ -423,7 +423,7 @@ const handleConfirmDelete = () => {
             </button>
             <button
               type="button"
-              class="min-h-10 min-w-10 rounded-xl text-muted hover:bg-info-soft hover:text-primary flex items-center justify-center"
+              class="min-h-10 min-w-10 rounded-xl text-muted hover:bg-info-soft hover:text-link flex items-center justify-center"
               :aria-label="`Edit jadwal ${rec.title}`"
               @click="openEdit(rec)"
             >
@@ -471,7 +471,7 @@ const handleConfirmDelete = () => {
     <Transition name="sheet-modal">
       <div
         v-if="showForm"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim"
         role="dialog"
         aria-modal="true"
         :aria-label="editingRec ? 'Edit Jadwal Berulang' : 'Jadwal Berulang Baru'"
@@ -521,7 +521,7 @@ const handleConfirmDelete = () => {
 
                     <button
                       type="button"
-                      class="shrink-0 w-10 h-10 rounded-full bg-info-soft text-primary hover:bg-line flex items-center justify-center"
+                      class="shrink-0 w-10 h-10 rounded-full bg-info-soft text-link hover:bg-line flex items-center justify-center"
                       aria-label="Tukar akun asal dan tujuan"
                       @click="swapTransferAccounts"
                     >
@@ -557,7 +557,7 @@ const handleConfirmDelete = () => {
                   @click="pickerTarget = 'single'"
                 >
                   <span class="flex items-center gap-2 min-w-0">
-                    <Wallet class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <Wallet class="w-4 h-4 text-link shrink-0" aria-hidden="true" />
                     <span class="text-sm font-semibold text-ink truncate">
                       {{ getAccountLabel(accountId) }}
                     </span>
@@ -653,7 +653,7 @@ const handleConfirmDelete = () => {
           </div>
 
           <!-- Floating Bottom Dock: Tab 3 Kolom (kiri) + Tombol Simpan (kanan) — sama persis dengan TransactionFormModal -->
-          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft">
+          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock border-t border-soft">
             <div class="flex items-center gap-2">
               <div
                 v-if="!editingRec"
@@ -701,7 +701,7 @@ const handleConfirmDelete = () => {
     <Transition name="sheet-modal">
       <div
         v-if="confirmDeleteRec"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim"
         role="dialog"
         aria-modal="true"
         aria-label="Konfirmasi hapus jadwal berulang"
@@ -722,7 +722,7 @@ const handleConfirmDelete = () => {
             </button>
             <button
               type="button"
-              class="min-h-11 px-4 rounded-full bg-expense hover:bg-expense-hover text-white text-xs font-bold"
+              class="min-h-11 px-4 rounded-full bg-expense-solid hover:bg-expense-hover text-white text-xs font-bold"
               @click="handleConfirmDelete"
             >
               Ya, Hapus

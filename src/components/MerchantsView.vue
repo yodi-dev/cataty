@@ -103,7 +103,7 @@ const handleSubmit = () => {
         class="px-4 py-3 flex items-center justify-between gap-3"
       >
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-info-soft text-link flex items-center justify-center shrink-0">
             <Store class="w-4 h-4" aria-hidden="true" />
           </div>
           <div class="min-w-0">
@@ -114,7 +114,7 @@ const handleSubmit = () => {
         <div class="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            class="min-h-10 min-w-10 rounded-xl text-muted hover:bg-info-soft hover:text-primary flex items-center justify-center"
+            class="min-h-10 min-w-10 rounded-xl text-muted hover:bg-info-soft hover:text-link flex items-center justify-center"
             :aria-label="`Edit merchant ${m.name}`"
             @click="startEdit(m)"
           >
@@ -143,7 +143,7 @@ const handleSubmit = () => {
           <p class="text-xs font-semibold text-muted truncate">{{ m.name }}</p>
           <button
             type="button"
-            class="min-h-10 px-3 rounded-xl bg-surface border border-line text-xs font-semibold text-primary flex items-center gap-1 shrink-0 hover:bg-info-soft"
+            class="min-h-10 px-3 rounded-xl bg-surface border border-line text-xs font-semibold text-link flex items-center gap-1 shrink-0 hover:bg-info-soft"
             :aria-label="`Aktifkan kembali merchant ${m.name}`"
             @click="emit('update', { id: m.id, patch: { is_active: true } })"
           >
@@ -174,7 +174,7 @@ const handleSubmit = () => {
     <Transition name="sheet-modal">
       <div
         v-if="showForm"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim"
         role="dialog"
         aria-modal="true"
         :aria-label="editingMerchant ? 'Edit Merchant' : 'Merchant Baru'"
@@ -228,7 +228,7 @@ const handleSubmit = () => {
             </div>
           </form>
 
-          <div class="shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft flex items-center justify-end gap-2">
+          <div class="shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock border-t border-soft flex items-center justify-end gap-2">
             <button
               type="button"
               class="h-11 px-4 rounded-full bg-soft text-xs font-semibold text-muted"

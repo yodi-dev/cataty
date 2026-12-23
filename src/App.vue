@@ -117,34 +117,7 @@ const showToast = (msg, { tone = 'info' } = {}) => {
   }, tone === 'error' ? 4500 : 3000)
 }
 
-const hideSplashScreen = () => {
-  if (typeof document === 'undefined') return
-  const splash = document.getElementById('cataty-splash')
-  if (!splash || splash.classList.contains('is-hidden')) return
-  splash.classList.add('is-hidden')
-  setTimeout(() => splash.remove(), 340)
-}
-
 onMounted(() => {
-  const splashStart = Date.now()
-  let splashDismissed = false
-  const finishSplash = () => {
-    if (splashDismissed) return
-    splashDismissed = true
-    const elapsed = Date.now() - splashStart
-    const waitMs = Math.max(0, 700 - elapsed)
-    setTimeout(hideSplashScreen, waitMs)
-  }
-
-  // Izinkan tap untuk melewati splash screen lebih cepat
-  if (typeof document !== 'undefined') {
-    const splashEl = document.getElementById('cataty-splash')
-    splashEl?.addEventListener('click', () => {
-      splashDismissed = true
-      hideSplashScreen()
-    }, { once: true })
-  }
-
   detachSwipe = tabSwipe.attach(mainRef.value)
 
   initClockWatchers()
@@ -154,9 +127,6 @@ onMounted(() => {
     .catch((err) => {
       showToast(err?.message || 'Gagal membuka database lokal.', { tone: 'error' })
     })
-    .finally(finishSplash)
-  // Batas pengaman agar splash tidak pernah menahan layar terlalu lama
-  setTimeout(finishSplash, 2500)
   drive.initNetworkWatchers()
   drive.handleOAuthRedirectCallback().then((res) => {
     if (res?.openBackupTab) {
@@ -726,7 +696,7 @@ const syncStatusLabel = computed(() => {
 <template>
   <div class="min-h-dvh flex flex-col">
     <!-- Top App Bar -->
-    <header class="sticky top-0 z-30 bg-header backdrop-blur-md border-b border-sky-100 safe-top-header">
+    <header class="sticky top-0 z-30 bg-header border-b border-line safe-top-header">
       <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0 shrink-0">
           <img
@@ -807,12 +777,12 @@ const syncStatusLabel = computed(() => {
             <!-- Header Filter Aktif hanya saat drill-down dari Laporan / Riwayat Akun -->
             <div
               v-if="isDrillDownActive"
-              class="flex items-center justify-between gap-2 bg-sky-50 border border-sky-100 rounded-2xl px-3.5 py-2.5"
+              class="flex items-center justify-between gap-2 bg-info-soft border border-line rounded-2xl px-3.5 py-2.5"
             >
-              <p class="text-xs font-semibold text-sky-900">Filter riwayat aktif</p>
+              <p class="text-xs font-semibold text-ink">Filter riwayat aktif</p>
               <button
                 type="button"
-                class="min-h-9 px-3 rounded-xl bg-surface border border-sky-200 text-xs font-semibold text-sky-800 flex items-center gap-1"
+                class="min-h-9 px-3 rounded-xl bg-surface border border-line text-xs font-semibold text-link flex items-center gap-1"
                 @click="closeDrillDown"
               >
                 <X class="w-3.5 h-3.5" aria-hidden="true" />
@@ -838,7 +808,7 @@ const syncStatusLabel = computed(() => {
                 </div>
                 <button
                   type="button"
-                  class="min-h-11 min-w-11 -mr-2 -mt-1.5 rounded-xl text-sky-50 hover:text-white hover:bg-white/15 flex items-center justify-center transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
+                  class="min-h-11 min-w-11 -mr-2 -mt-1.5 rounded-xl text-white/85 hover:text-white hover:bg-white/15 flex items-center justify-center transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
                   :aria-expanded="!hideAssetMetrics"
                   aria-label="Tampilkan atau sembunyikan Total Aset dan Net Worth"
                   @click="toggleAssetMetricsVisibility"
@@ -870,13 +840,13 @@ const syncStatusLabel = computed(() => {
               <div class="relative z-10 bg-[var(--hero-strip-bg)] rounded-xl grid grid-cols-3 divide-x divide-[var(--hero-strip-divider)] text-center py-2.5 px-1">
                 <div class="px-1.5 min-w-0">
                   <p class="text-[11px] font-medium text-[var(--hero-text-muted)]">Masuk</p>
-                  <p class="text-xs sm:text-sm font-bold tabular-nums text-emerald-300 mt-0.5 break-words">
+                  <p class="text-xs sm:text-sm font-bold tabular-nums text-[var(--hero-income)] mt-0.5 break-words">
                     {{ formatRupiah(periodSummary.income) }}
                   </p>
                 </div>
                 <div class="px-1.5 min-w-0">
                   <p class="text-[11px] font-medium text-[var(--hero-text-muted)]">Keluar</p>
-                  <p class="text-xs sm:text-sm font-bold tabular-nums text-rose-200 mt-0.5 break-words">
+                  <p class="text-xs sm:text-sm font-bold tabular-nums text-[var(--hero-expense)] mt-0.5 break-words">
                     {{ formatRupiah(periodSummary.expense) }}
                   </p>
                 </div>
@@ -884,7 +854,7 @@ const syncStatusLabel = computed(() => {
                   <p class="text-[11px] font-medium text-[var(--hero-text-muted)]">Selisih</p>
                   <p
                     class="text-xs sm:text-sm font-bold tabular-nums mt-0.5 break-words"
-                    :class="periodSummary.balance >= 0 ? 'text-white' : 'text-rose-200'"
+                    :class="periodSummary.balance >= 0 ? 'text-white' : 'text-[var(--hero-expense)]'"
                   >
                     {{ formatRupiah(periodSummary.balance, { withSign: true }) }}
                   </p>
@@ -896,15 +866,15 @@ const syncStatusLabel = computed(() => {
             <section
               v-if="dueRecurringList.length > 0 && !isDrillDownActive"
               aria-label="Pengingat Transaksi Berulang"
-              class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2"
+              class="bg-warning-soft border border-warning-line rounded-2xl p-3.5 space-y-2"
             >
               <div class="flex items-center justify-between">
-                <p class="text-xs font-bold text-amber-900">
+                <p class="text-xs font-bold text-warning">
                   {{ dueRecurringList.length }} Transaksi Berulang Jatuh Tempo
                 </p>
                 <button
                   type="button"
-                  class="text-xs font-semibold text-sky-700 hover:underline"
+                  class="text-xs font-semibold text-link hover:underline"
                   @click="
                     activeTab = 'lainnya';
                     moreSubView = 'recurring'
@@ -919,16 +889,16 @@ const syncStatusLabel = computed(() => {
                 class="bg-surface rounded-xl px-3 py-2 flex items-center justify-between gap-2"
               >
                 <div class="min-w-0">
-                  <p class="text-xs font-semibold text-slate-900 truncate">{{ due.title }}</p>
-                  <p class="text-[11px] tabular-nums text-slate-600">{{ formatRupiah(due.amount) }}</p>
-                  <p v-if="isRecurringInsufficient(due)" class="text-[11px] font-medium text-rose-700">
+                  <p class="text-xs font-semibold text-ink truncate">{{ due.title }}</p>
+                  <p class="text-[11px] tabular-nums text-muted">{{ formatRupiah(due.amount) }}</p>
+                  <p v-if="isRecurringInsufficient(due)" class="text-[11px] font-medium text-expense">
                     Saldo akun tidak cukup
                   </p>
                 </div>
                 <button
                   type="button"
                   :disabled="confirmingRecurringIds.has(due.id)"
-                  class="min-h-10 px-3 rounded-lg bg-sky-700 text-white text-xs font-semibold shrink-0 disabled:opacity-60"
+                  class="min-h-10 px-3 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold shrink-0 disabled:opacity-60"
                   @click="handleRecurringConfirm(due.id)"
                 >
                   {{ confirmingRecurringIds.has(due.id) ? 'Mencatat...' : 'Catat' }}
@@ -1016,7 +986,7 @@ const syncStatusLabel = computed(() => {
                   @click="moreSubView = 'categories'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-link flex items-center justify-center shrink-0">
                       <Tags class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
@@ -1033,7 +1003,7 @@ const syncStatusLabel = computed(() => {
                   @click="moreSubView = 'merchants'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-link flex items-center justify-center shrink-0">
                       <Store class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
@@ -1050,7 +1020,7 @@ const syncStatusLabel = computed(() => {
                   @click="moreSubView = 'budgets'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-link flex items-center justify-center shrink-0">
                       <Target class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
@@ -1067,7 +1037,7 @@ const syncStatusLabel = computed(() => {
                   @click="moreSubView = 'recurring'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-link flex items-center justify-center shrink-0">
                       <Repeat class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
@@ -1084,7 +1054,7 @@ const syncStatusLabel = computed(() => {
                   @click="moreSubView = 'display'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-link flex items-center justify-center shrink-0">
                       <SlidersHorizontal class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
@@ -1101,7 +1071,7 @@ const syncStatusLabel = computed(() => {
                   @click="moreSubView = 'backup'"
                 >
                   <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-info-soft text-primary flex items-center justify-center shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-link flex items-center justify-center shrink-0">
                       <HardDriveDownload class="w-4 h-4" aria-hidden="true" />
                     </div>
                     <div>
@@ -1179,7 +1149,7 @@ const syncStatusLabel = computed(() => {
           <button
             type="button"
             :disabled="pwa.isCheckingUpdate.value"
-            class="font-semibold text-primary hover:underline disabled:opacity-60"
+            class="font-semibold text-link hover:underline disabled:opacity-60"
             @click="handleCheckForUpdate"
           >
             {{ pwa.isCheckingUpdate.value ? 'Memeriksa...' : 'Cek pembaruan' }}
@@ -1194,17 +1164,17 @@ const syncStatusLabel = computed(() => {
             href="https://awanbeo.my.id"
             target="_blank"
             rel="noopener noreferrer"
-            class="font-semibold text-primary hover:underline"
+            class="font-semibold text-link hover:underline"
           >
             Awanbeo
           </a>
         </p>
         <p class="flex items-center justify-center gap-2 pt-1">
-          <a href="/privacy.html" class="text-muted hover:text-primary hover:underline">
+          <a href="/privacy.html" class="text-muted hover:text-link hover:underline">
             Kebijakan Privasi
           </a>
           <span aria-hidden="true" class="text-line">&bull;</span>
-          <a href="/terms.html" class="text-muted hover:text-primary hover:underline">
+          <a href="/terms.html" class="text-muted hover:text-link hover:underline">
             Syarat &amp; Ketentuan
           </a>
         </p>
@@ -1248,8 +1218,8 @@ const syncStatusLabel = computed(() => {
         class="fixed top-16 inset-x-0 z-[60] flex justify-center px-4 pointer-events-none"
       >
         <div
-          class="px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg text-center max-w-md"
-          :class="toastTone === 'error' ? 'bg-rose-700 text-white' : 'bg-sky-900 text-white'"
+          class="px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg text-center max-w-md border border-white/10"
+          :class="toastTone === 'error' ? 'bg-expense-solid text-white' : 'bg-toast text-white'"
         >
           {{ toastMessage }}
         </div>
@@ -1268,26 +1238,26 @@ const syncStatusLabel = computed(() => {
         <Transition name="collapse-fade">
           <div
             v-if="datePickerOpen"
-            class="pointer-events-auto bg-surface border border-sky-200 rounded-2xl p-3 shadow-xl flex items-center gap-2"
+            class="pointer-events-auto bg-surface border border-line rounded-2xl p-3 shadow-xl flex items-center gap-2"
           >
             <input
               v-model="selectedDate"
               type="date"
               aria-label="Pilih tanggal transaksi"
-              class="flex-1 min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900"
+              class="flex-1 min-w-0 min-h-11 px-3 rounded-xl bg-canvas border border-line text-sm text-ink"
               @change="datePickerOpen = false"
             />
             <button
               v-if="!isViewingToday"
               type="button"
-              class="min-h-11 px-3 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800 shrink-0"
+              class="min-h-11 px-3 rounded-xl bg-info-soft border border-line text-xs font-semibold text-link shrink-0"
               @click="jumpToToday"
             >
               Hari Ini
             </button>
             <button
               type="button"
-              class="min-h-11 min-w-11 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0"
+              class="min-h-11 min-w-11 rounded-xl text-muted hover:bg-soft flex items-center justify-center shrink-0"
               aria-label="Tutup pemilih tanggal"
               @click="datePickerOpen = false"
             >
@@ -1301,11 +1271,11 @@ const syncStatusLabel = computed(() => {
           <div
             role="group"
             aria-label="Navigasi tanggal transaksi"
-            class="pointer-events-auto flex-1 min-w-0 h-12 px-1 rounded-full bg-dock backdrop-blur-md border border-line shadow-lg shadow-black/12 flex items-center justify-between gap-0.5"
+            class="pointer-events-auto flex-1 min-w-0 h-12 px-1 rounded-full bg-dock border border-line shadow-lg shadow-black/12 flex items-center justify-between gap-0.5"
           >
             <button
               type="button"
-              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-primary hover:bg-info-soft transition-colors shrink-0"
+              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-link hover:bg-info-soft transition-colors shrink-0"
               aria-label="Hari sebelumnya"
               @click="stepDay(-1)"
             >
@@ -1331,7 +1301,7 @@ const syncStatusLabel = computed(() => {
 
             <button
               type="button"
-              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-primary hover:bg-info-soft transition-colors shrink-0"
+              class="min-h-10 min-w-10 rounded-full flex items-center justify-center text-link hover:bg-info-soft transition-colors shrink-0"
               aria-label="Hari berikutnya"
               @click="stepDay(1)"
             >
@@ -1377,7 +1347,7 @@ const syncStatusLabel = computed(() => {
     <!-- Bottom Navigation (5 Tab Langsung) -->
     <nav
       aria-label="Navigasi Utama"
-      class="fixed bottom-0 inset-x-0 z-30 bg-dock backdrop-blur-md border-t border-sky-100 safe-bottom-nav"
+      class="fixed bottom-0 inset-x-0 z-30 bg-dock border-t border-line safe-bottom-nav"
     >
       <div class="max-w-3xl mx-auto px-2 h-16 grid grid-cols-5 items-center gap-1">
         <button
@@ -1387,8 +1357,8 @@ const syncStatusLabel = computed(() => {
           class="min-h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors"
           :class="
             activeTab === item.id
-              ? 'text-sky-700 bg-sky-50 font-semibold'
-              : 'text-slate-600 hover:text-sky-700'
+              ? 'text-link bg-nav-active font-semibold'
+              : 'text-muted hover:text-link'
           "
           :aria-current="activeTab === item.id ? 'page' : undefined"
           @click="switchTab(item.id)"

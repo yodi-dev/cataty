@@ -31,8 +31,8 @@
   --color-surface-card: #ffffff;
   --color-surface-soft: #e6f0f8;
   --color-nav-active-bg: #e8f3fc;
-  --color-header-bg: rgba(255, 255, 255, 0.90);
-  --color-dock-bg: rgba(255, 255, 255, 0.95);
+  --color-header-bg: rgba(255, 255, 255, 0.97);
+  --color-dock-bg: rgba(255, 255, 255, 0.98);
   --color-border-subtle: #d5e2ee;
   --color-border-input: #748da6;
   --color-scrim: rgba(11, 37, 69, 0.45);
@@ -46,9 +46,11 @@
 
   /* Finance Semantics (Light) */
   --color-income-text: #0b7a4b;
+  --color-income-solid: #0b7a4b;
   --color-income-bg: #e6f6ee;
   --color-income-border: #bfe6d2;
   --color-expense-text: #c41e3a;
+  --color-expense-solid: #c41e3a;
   --color-expense-bg: #fcebef;
   --color-expense-hover: #a61730;
   --color-warning-text: #945d00;
@@ -56,6 +58,7 @@
   --color-warning-border: #f5b82e;
   --color-info-text: #0e5a9c;
   --color-info-bg: #e8f3fc;
+  --color-toast-bg: #0b2545;
 
   /* Shadows */
   --shadow-card: 0 2px 10px rgba(10, 77, 122, 0.06);
@@ -99,8 +102,8 @@
   --color-surface-card: #ffffff;
   --color-surface-soft: #f9e6ee;
   --color-nav-active-bg: #fce7f0;
-  --color-header-bg: rgba(255, 255, 255, 0.90);
-  --color-dock-bg: rgba(255, 255, 255, 0.95);
+  --color-header-bg: rgba(255, 255, 255, 0.97);
+  --color-dock-bg: rgba(255, 255, 255, 0.98);
   --color-border-subtle: #eed5e0;
   --color-border-input: #9e6e83;
   --color-scrim: rgba(58, 18, 36, 0.45);
@@ -141,8 +144,8 @@
   --color-surface-card: #ffffff;
   --color-surface-soft: #e3f2ee;
   --color-nav-active-bg: #e4f5f0;
-  --color-header-bg: rgba(255, 255, 255, 0.90);
-  --color-dock-bg: rgba(255, 255, 255, 0.95);
+  --color-header-bg: rgba(255, 255, 255, 0.97);
+  --color-dock-bg: rgba(255, 255, 255, 0.98);
   --color-border-subtle: #cfe4de;
   --color-border-input: #6a8e86;
   --color-scrim: rgba(13, 43, 38, 0.45);
@@ -183,8 +186,8 @@
   --color-surface-card: #ffffff;
   --color-surface-soft: #ece8f9;
   --color-nav-active-bg: #eee9fc;
-  --color-header-bg: rgba(255, 255, 255, 0.90);
-  --color-dock-bg: rgba(255, 255, 255, 0.95);
+  --color-header-bg: rgba(255, 255, 255, 0.97);
+  --color-dock-bg: rgba(255, 255, 255, 0.98);
   --color-border-subtle: #dcd5f0;
   --color-border-input: #7d719e;
   --color-scrim: rgba(30, 22, 56, 0.45);
@@ -225,8 +228,8 @@
   --color-surface-card: #ffffff;
   --color-surface-soft: #e5e7eb;
   --color-nav-active-bg: #e5e7eb;
-  --color-header-bg: rgba(255, 255, 255, 0.90);
-  --color-dock-bg: rgba(255, 255, 255, 0.95);
+  --color-header-bg: rgba(255, 255, 255, 0.97);
+  --color-dock-bg: rgba(255, 255, 255, 0.98);
   --color-border-subtle: #d1d5db;
   --color-border-input: #6b7280;
   --color-scrim: rgba(17, 24, 39, 0.45);
@@ -234,7 +237,7 @@
 
   --color-text-primary: #111827;
   --color-text-muted: #4b5563;
-  --color-text-subtle: #6b7280;
+  --color-text-subtle: #5f6773;
 
   --color-info-text: #1f2937;
   --color-info-bg: #e5e7eb;
@@ -272,8 +275,8 @@
   --color-surface-card: #132133;
   --color-surface-soft: #1b2e46;
   --color-nav-active-bg: #1b334f;
-  --color-header-bg: rgba(19, 33, 51, 0.92);
-  --color-dock-bg: rgba(19, 33, 51, 0.95);
+  --color-header-bg: rgba(19, 33, 51, 0.97);
+  --color-dock-bg: rgba(19, 33, 51, 0.98);
   --color-border-subtle: #223752;
   --color-border-input: #4a6685;
   --color-scrim: rgba(4, 10, 18, 0.65);
@@ -286,9 +289,11 @@
 
   /* Finance Semantics (Dark — High Contrast) */
   --color-income-text: #34d399;
+  --color-income-solid: #0f7a52;
   --color-income-bg: rgba(16, 185, 129, 0.16);
   --color-income-border: rgba(52, 211, 153, 0.35);
   --color-expense-text: #fb7185;
+  --color-expense-solid: #be183c;
   --color-expense-bg: rgba(244, 63, 94, 0.16);
   --color-expense-hover: #e11d48;
   --color-warning-text: #fbbf24;
@@ -296,6 +301,7 @@
   --color-warning-border: rgba(245, 184, 46, 0.45);
   --color-info-text: #60b2ff;
   --color-info-bg: rgba(77, 163, 245, 0.15);
+  --color-toast-bg: #1e3a5f;
 
   /* Shadows (lebih dalam untuk permukaan gelap) */
   --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.28);
@@ -326,9 +332,11 @@
   --color-muted: var(--color-text-muted);
   --color-subtle: var(--color-text-subtle);
   --color-income: var(--color-income-text);
+  --color-income-solid: var(--color-income-solid);
   --color-income-soft: var(--color-income-bg);
   --color-income-line: var(--color-income-border);
   --color-expense: var(--color-expense-text);
+  --color-expense-solid: var(--color-expense-solid);
   --color-expense-soft: var(--color-expense-bg);
   --color-expense-hover: var(--color-expense-hover);
   --color-warning: var(--color-warning-text);
@@ -336,6 +344,7 @@
   --color-warning-line: var(--color-warning-border);
   --color-info: var(--color-info-text);
   --color-info-soft: var(--color-info-bg);
+  --color-toast: var(--color-toast-bg);
 
   /* Legacy Tailwind aliases mapped live to theme vars */
   --color-sky-50: var(--color-info-bg);
@@ -454,6 +463,10 @@ body {
     cursor: not-allowed;
   }
 
+  [data-theme="malam"] select:not([multiple]):not([size]) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2393aac2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
   select option {
     background-color: var(--color-surface-card);
     color: var(--color-text-primary);
@@ -562,80 +575,80 @@ select:not([multiple]):not([size]) {
 /* Page & Sub-view Transitions */
 .page-fade-enter-active {
   transition:
-    opacity 190ms var(--ease-enter),
-    transform 190ms var(--ease-enter);
+    opacity 110ms var(--ease-enter),
+    transform 110ms var(--ease-enter);
 }
 
 .page-fade-leave-active {
   transition:
-    opacity 110ms var(--ease-exit),
-    transform 110ms var(--ease-exit);
+    opacity 60ms var(--ease-exit),
+    transform 60ms var(--ease-exit);
 }
 
 .page-fade-enter-from {
   opacity: 0;
-  transform: translateY(6px);
+  transform: translateY(4px);
 }
 
 .page-fade-leave-to {
   opacity: 0;
-  transform: translateY(-4px);
+  transform: translateY(-2px);
 }
 
 /* Directional Tab Swipe Transitions */
 .tab-slide-left-enter-active,
 .tab-slide-right-enter-active {
   transition:
-    opacity 180ms var(--ease-enter),
-    transform 180ms var(--ease-enter);
+    opacity 115ms var(--ease-enter),
+    transform 115ms var(--ease-enter);
 }
 
 .tab-slide-left-leave-active,
 .tab-slide-right-leave-active {
   transition:
-    opacity 110ms var(--ease-exit),
-    transform 110ms var(--ease-exit);
+    opacity 60ms var(--ease-exit),
+    transform 60ms var(--ease-exit);
 }
 
 .tab-slide-left-enter-from {
   opacity: 0;
-  transform: translateX(22px);
+  transform: translateX(14px);
 }
 
 .tab-slide-left-leave-to {
   opacity: 0;
-  transform: translateX(-16px);
+  transform: translateX(-10px);
 }
 
 .tab-slide-right-enter-from {
   opacity: 0;
-  transform: translateX(-22px);
+  transform: translateX(-14px);
 }
 
 .tab-slide-right-leave-to {
   opacity: 0;
-  transform: translateX(16px);
+  transform: translateX(10px);
 }
 
 /* Modal & Bottom-Sheet Transitions */
 .sheet-modal-enter-active {
-  transition: opacity 220ms var(--ease-enter);
+  transition: opacity 160ms var(--ease-enter);
 }
 
 .sheet-modal-leave-active {
-  transition: opacity 150ms var(--ease-exit);
+  transition: opacity 100ms var(--ease-exit);
 }
 
 .sheet-modal-enter-active .modal-panel {
   transition:
-    transform 220ms var(--ease-enter),
-    opacity 220ms var(--ease-enter);
+    transform 160ms var(--ease-enter),
+    opacity 160ms var(--ease-enter);
 }
 
 .sheet-modal-leave-active .modal-panel {
   transition:
-    transform 150ms var(--ease-exit),
-    opacity 150ms var(--ease-exit);
+    transform 100ms var(--ease-exit),
+    opacity 100ms var(--ease-exit);
 }
 
 .sheet-modal-enter-from,
@@ -645,12 +658,12 @@ select:not([multiple]):not([size]) {
 
 .sheet-modal-enter-from .modal-panel {
   opacity: 0.7;
-  transform: translateY(24px);
+  transform: translateY(20px);
 }
 
 .sheet-modal-leave-to .modal-panel {
   opacity: 0;
-  transform: translateY(16px);
+  transform: translateY(12px);
 }
 
 @media (min-width: 640px) {
@@ -668,62 +681,62 @@ select:not([multiple]):not([size]) {
 /* Toast Notification Transition */
 .toast-pop-enter-active {
   transition:
-    opacity 200ms var(--ease-enter),
-    transform 200ms var(--ease-enter);
+    opacity 150ms var(--ease-enter),
+    transform 150ms var(--ease-enter);
 }
 
 .toast-pop-leave-active {
-  transition:
-    opacity 140ms var(--ease-exit),
-    transform 140ms var(--ease-exit);
-}
-
-.toast-pop-enter-from {
-  opacity: 0;
-  transform: translateY(-10px) scale(0.96);
-}
-
-.toast-pop-leave-to {
-  opacity: 0;
-  transform: translateY(-8px) scale(0.97);
-}
-
-/* Expandable Panel Transition */
-.collapse-fade-enter-active {
-  transition:
-    opacity 170ms var(--ease-enter),
-    transform 170ms var(--ease-enter);
-}
-
-.collapse-fade-leave-active {
-  transition:
-    opacity 110ms var(--ease-exit),
-    transform 110ms var(--ease-exit);
-}
-
-.collapse-fade-enter-from,
-.collapse-fade-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-
-/* Floating Dock & FAB Transition (selalu muncul lembut dari bawah, tidak pernah melompat dari atas) */
-.dock-fade-enter-active {
-  transition:
-    opacity 180ms var(--ease-enter),
-    transform 180ms var(--ease-enter);
-}
-
-.dock-fade-leave-active {
   transition:
     opacity 100ms var(--ease-exit),
     transform 100ms var(--ease-exit);
 }
 
+.toast-pop-enter-from {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.97);
+}
+
+.toast-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.98);
+}
+
+/* Expandable Panel Transition */
+.collapse-fade-enter-active {
+  transition:
+    opacity 120ms var(--ease-enter),
+    transform 120ms var(--ease-enter);
+}
+
+.collapse-fade-leave-active {
+  transition:
+    opacity 70ms var(--ease-exit),
+    transform 70ms var(--ease-exit);
+}
+
+.collapse-fade-enter-from,
+.collapse-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* Floating Dock & FAB Transition (selalu muncul lembut dari bawah, tidak pernah melompat dari atas) */
+.dock-fade-enter-active {
+  transition:
+    opacity 110ms var(--ease-enter),
+    transform 110ms var(--ease-enter);
+}
+
+.dock-fade-leave-active {
+  transition:
+    opacity 60ms var(--ease-exit),
+    transform 60ms var(--ease-exit);
+}
+
 .dock-fade-enter-from,
 .dock-fade-leave-to {
   opacity: 0;
-  transform: translateY(10px);
+  transform: translateY(6px);
 }
 
 @media (prefers-reduced-motion: reduce) {

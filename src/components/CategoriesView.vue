@@ -283,7 +283,7 @@ const handleSave = () => {
                 <span v-if="cat.parent_id" class="text-subtle mr-1" aria-hidden="true">↳</span>{{ cat.name }}
               </p>
               <p v-if="cat.is_system" class="text-[10px] text-muted flex items-center gap-1">
-                <ShieldCheck class="w-3 h-3 text-primary" aria-hidden="true" />
+                <ShieldCheck class="w-3 h-3 text-link" aria-hidden="true" />
                 <span>Kategori bawaan</span>
               </p>
             </div>
@@ -331,7 +331,7 @@ const handleSave = () => {
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    class="min-h-9 px-3 rounded-xl bg-surface border border-line text-primary text-xs font-semibold flex items-center gap-1 hover:bg-info-soft"
+                    class="min-h-9 px-3 rounded-xl bg-surface border border-line text-link text-xs font-semibold flex items-center gap-1 hover:bg-info-soft"
                     :aria-label="`Edit kategori ${cat.name}`"
                     @click="openEdit(cat)"
                   >
@@ -375,7 +375,7 @@ const handleSave = () => {
           </div>
           <button
             type="button"
-            class="min-h-10 px-3 rounded-xl bg-surface border border-line text-xs font-semibold text-primary flex items-center gap-1 shrink-0 hover:bg-info-soft"
+            class="min-h-10 px-3 rounded-xl bg-surface border border-line text-xs font-semibold text-link flex items-center gap-1 shrink-0 hover:bg-info-soft"
             :aria-label="`Aktifkan kembali kategori ${cat.name}`"
             @click="emit('update', { id: cat.id, patch: { is_active: true } })"
           >
@@ -393,7 +393,7 @@ const handleSave = () => {
         <div
           role="tablist"
           aria-label="Tipe kategori"
-          class="pointer-events-auto flex-1 min-w-0 h-12 p-1 rounded-full bg-dock backdrop-blur-md border border-line shadow-lg shadow-black/15 grid grid-cols-2 gap-0.5"
+          class="pointer-events-auto flex-1 min-w-0 h-12 p-1 rounded-full bg-dock border border-line shadow-lg shadow-black/15 grid grid-cols-2 gap-0.5"
         >
           <button
             type="button"
@@ -402,7 +402,7 @@ const handleSave = () => {
             class="rounded-full text-xs font-bold transition-colors truncate px-2"
             :class="
               activeType === 'expense'
-                ? 'bg-expense text-white shadow-xs'
+                ? 'bg-expense-solid text-white shadow-xs'
                 : 'text-muted hover:text-ink'
             "
             @click="switchType('expense')"
@@ -416,7 +416,7 @@ const handleSave = () => {
             class="rounded-full text-xs font-bold transition-colors truncate px-2"
             :class="
               activeType === 'income'
-                ? 'bg-income text-white shadow-xs'
+                ? 'bg-income-solid text-white shadow-xs'
                 : 'text-muted hover:text-ink'
             "
             @click="switchType('income')"
@@ -441,7 +441,7 @@ const handleSave = () => {
     <Transition name="sheet-modal">
       <div
         v-if="showForm"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim"
         role="dialog"
         aria-modal="true"
         :aria-label="editingCat ? 'Edit Kategori' : 'Kategori Baru'"
@@ -550,7 +550,7 @@ const handleSave = () => {
                   class="relative h-10 rounded-xl flex items-center justify-center transition-all"
                   :class="[
                     selectedHex === normalizeHex(swatch.hex)
-                      ? 'ring-2 ring-offset-2 ring-ink scale-[1.03]'
+                      ? 'ring-2 ring-offset-2 ring-offset-surface ring-ink scale-[1.03]'
                       : usedColorsMap.has(normalizeHex(swatch.hex))
                         ? 'opacity-40 hover:opacity-75'
                         : 'hover:scale-[1.03]'
@@ -578,8 +578,8 @@ const handleSave = () => {
                   class="relative h-10 rounded-xl border border-dashed flex items-center justify-center gap-1 text-[11px] font-semibold cursor-pointer transition-colors"
                   :class="
                     isCustomColor
-                      ? 'border-ink ring-2 ring-offset-2 ring-ink text-white'
-                      : 'border-control-line bg-canvas text-primary hover:bg-info-soft'
+                      ? 'border-ink ring-2 ring-offset-2 ring-offset-surface ring-ink text-white'
+                      : 'border-control-line bg-canvas text-link hover:bg-info-soft'
                   "
                   :style="isCustomColor ? { backgroundColor: color } : undefined"
                 >
@@ -608,7 +608,7 @@ const handleSave = () => {
                 </span>
                 <button
                   type="button"
-                  class="shrink-0 min-h-8 px-2.5 rounded-lg bg-surface border border-warning-line text-[10px] font-bold text-primary"
+                  class="shrink-0 min-h-8 px-2.5 rounded-lg bg-surface border border-warning-line text-[10px] font-bold text-link"
                   @click="selectNextUnusedColor"
                 >
                   Warna Lain
@@ -620,7 +620,7 @@ const handleSave = () => {
             </div>
           </form>
 
-          <div class="shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft flex items-center justify-end gap-2">
+          <div class="shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock border-t border-soft flex items-center justify-end gap-2">
             <button
               type="button"
               class="h-11 px-4 rounded-full bg-soft text-xs font-semibold text-muted"

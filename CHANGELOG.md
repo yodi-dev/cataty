@@ -9,6 +9,22 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.5.1] - 2026-12-23
+
+### Changed
+- **Optimasi Performa & Responsivitas Ponsel (iPhone 8 / iOS 16):**
+  - Menghapus splash screen buatan `#cataty-splash` di [index.html](file:///d:/web/cataty/index.html) beserta timer jeda `700ms` / fade `340ms` / safety `2500ms` di [App.vue](file:///d:/web/cataty/src/App.vue) (`dist/index.html` turun dari `9.06 kB` → **`3.91 kB`**, *launch screen* bawaan iOS tetap aktif).
+  - Mempercepat durasi transisi di [src/style.css](file:///d:/web/cataty/src/style.css): `page-fade` & `dock-fade` (`110ms` / `60ms`), `tab-slide-left/right` (`115ms` / `60ms`), `sheet-modal` (`160ms` / `100ms`), `toast-pop` (`150ms` / `100ms`), dan `collapse-fade` (`120ms` / `70ms`).
+  - Menghapus seluruh 37 pemakaian `backdrop-blur-md`/`backdrop-blur-xs` di `App.vue` + 12 komponen agar GPU WebKit ringan saat scroll/swipe/buka modal, serta menaikkan opasitas `--color-header-bg` (`0.97`) dan `--color-dock-bg` (`0.98`) di ke-6 tema.
+
+### Fixed
+- **Audit Tampilan & Kontras WCAG AA 6 Tema (`114/114` pasangan lulus ≥ 4.5:1):**
+  - Menambahkan token `--color-toast-bg` (toast info tidak lagi putih-di-atas-putih di mode `Malam`), `--color-income-solid`, dan `--color-expense-solid` (tab aktif hijau/merah & tombol konfirmasi `Hapus` tajam di mode `Malam`).
+  - Memperbaiki ikon mata & nominal `Masuk`/`Keluar`/`Selisih` negatif di Hero Card mode `Malam` (`text-white/85`, `--hero-income`, `--hero-expense`).
+  - Memigrasikan `text-primary` → `text-link` di 13 komponen agar teks/ikon di atas kartu gelap mode `Malam` memakai `#60B2FF` (kontras AAA/AA).
+  - Membersihkan seluruh sisa class warna *legacy* (`sky-*`/`slate-*`/`emerald-*`/`rose-*`/`amber-*` → **`0`** tersisa) di `App.vue`, `CurrencyInput.vue`, `ReconcileModal.vue`, dan `TransactionHistoryView.vue`.
+  - Menambahkan `ring-offset-surface` pada swatch aktif `CategoriesView.vue`, `border-link` pada kartu tema aktif `DisplaySettingsView.vue`, chevron `<select>` terang di mode `Malam`, menggelapkan `--color-text-subtle` tema `Grafit` ke `#5f6773` (≥ 4.5:1), dan menyeragamkan FAB `ReceivablesView.vue` ke `w-12 h-12` (`48px`).
+
 ## [1.5.0] - 2026-12-23
 
 ### Added

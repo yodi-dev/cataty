@@ -62,7 +62,7 @@ const handleInput = (event) => {
 <template>
   <div class="relative flex items-center">
     <span
-      class="absolute left-3.5 text-xs font-semibold text-slate-500 select-none pointer-events-none"
+      class="absolute left-3.5 text-xs font-semibold text-subtle select-none pointer-events-none"
       aria-hidden="true"
     >
       Rp
@@ -75,7 +75,7 @@ const handleInput = (event) => {
       :value="displayValue"
       :placeholder="placeholder"
       :required="required"
-      class="w-full min-h-11 pl-10 pr-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 font-semibold tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 focus:bg-surface transition-colors"
+      class="w-full min-h-11 pl-10 pr-3.5 py-2 rounded-xl bg-canvas border border-line text-ink font-semibold tabular-nums text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent focus:bg-surface transition-colors"
       @input="handleInput"
     />
   </div>

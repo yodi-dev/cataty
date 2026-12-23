@@ -519,7 +519,7 @@ const handleSubmit = () => {
   <Transition name="sheet-modal">
     <div
       v-if="open"
-      class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
+      class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim"
       role="dialog"
       aria-modal="true"
       :aria-label="editTransaction ? 'Edit Transaksi' : 'Catat Transaksi Baru'"
@@ -601,7 +601,7 @@ const handleSubmit = () => {
 
                 <button
                   type="button"
-                  class="shrink-0 w-10 h-10 rounded-full bg-info-soft text-primary hover:bg-line flex items-center justify-center"
+                  class="shrink-0 w-10 h-10 rounded-full bg-info-soft text-link hover:bg-line flex items-center justify-center"
                   aria-label="Tukar akun asal dan tujuan"
                   @click="swapTransferAccounts"
                 >
@@ -660,7 +660,7 @@ const handleSubmit = () => {
                 @click="accountPickerTarget = 'account'"
               >
                 <span class="flex items-center gap-2 min-w-0">
-                  <Wallet class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <Wallet class="w-4 h-4 text-link shrink-0" aria-hidden="true" />
                   <span class="text-sm font-semibold text-ink truncate">
                     {{ getAccountLabel(accountId) }}
                   </span>
@@ -716,7 +716,7 @@ const handleSubmit = () => {
                   v-for="chip in quickChips"
                   :key="chip.sourceTransactionId"
                   type="button"
-                  class="min-h-8 px-2.5 rounded-full bg-info-soft hover:bg-line text-[11px] font-semibold text-primary transition-colors truncate max-w-[160px]"
+                  class="min-h-8 px-2.5 rounded-full bg-info-soft hover:bg-line text-[11px] font-semibold text-link transition-colors truncate max-w-[160px]"
                   @click="applySuggestion(chip)"
                 >
                   {{ chip.title }}
@@ -746,7 +746,7 @@ const handleSubmit = () => {
                       {{ sug.type === 'transfer' ? 'Transfer' : sug.items.length > 1 ? `${sug.items.length} item` : 'Single item' }}
                     </p>
                   </div>
-                  <span class="font-semibold tabular-nums text-primary shrink-0">
+                  <span class="font-semibold tabular-nums text-link shrink-0">
                     {{ formatRupiah(sug.total_amount) }}
                   </span>
                 </button>
@@ -795,7 +795,7 @@ const handleSubmit = () => {
                       </label>
                       <button
                         type="button"
-                        class="text-[11px] font-semibold text-primary hover:underline"
+                        class="text-[11px] font-semibold text-link hover:underline"
                         @click="showNewMerchant = !showNewMerchant"
                       >
                         {{ showNewMerchant ? 'Batal' : '+ Baru' }}
@@ -840,7 +840,7 @@ const handleSubmit = () => {
                       :class="
                         isMultiItem
                           ? 'border-primary bg-primary text-white'
-                          : 'border-line bg-info-soft text-primary'
+                          : 'border-line bg-info-soft text-link'
                       "
                       @click="toggleMultiItem"
                     >
@@ -896,7 +896,7 @@ const handleSubmit = () => {
                     <div class="flex items-center justify-between gap-2">
                       <button
                         type="button"
-                        class="flex-1 min-h-10 rounded-xl border border-dashed border-accent/50 text-primary text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-info-soft"
+                        class="flex-1 min-h-10 rounded-xl border border-dashed border-accent/50 text-link text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-info-soft"
                         @click="addItemRow"
                       >
                         <Plus class="w-4 h-4" aria-hidden="true" />
@@ -945,7 +945,7 @@ const handleSubmit = () => {
         </div>
 
         <!-- Floating Bottom Dock: Tab 3 Kolom (kiri) + Tombol Simpan (kanan) — selalu di atas Account Picker -->
-        <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft">
+        <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock border-t border-soft">
           <div class="flex items-center gap-2">
             <!-- Segmented 3-col tab (hanya saat buat baru) -->
             <div

@@ -269,7 +269,7 @@ defineExpose({ openCreate })
               v-if="(paymentsByRec.get(rec.id) || []).length > 0"
               type="button"
               :aria-expanded="expandedRecIds.has(rec.id)"
-              class="text-[11px] font-semibold text-primary flex items-center gap-1 hover:underline"
+              class="text-[11px] font-semibold text-link flex items-center gap-1 hover:underline"
               @click="toggleExpandRec(rec.id)"
             >
               <ChevronUp v-if="expandedRecIds.has(rec.id)" class="w-3.5 h-3.5" aria-hidden="true" />
@@ -281,7 +281,7 @@ defineExpose({ openCreate })
             <div class="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                class="min-h-9 px-3 rounded-xl bg-info-soft border border-line text-xs font-semibold text-primary flex items-center gap-1.5 hover:bg-line"
+                class="min-h-9 px-3 rounded-xl bg-info-soft border border-line text-xs font-semibold text-link flex items-center gap-1.5 hover:bg-line"
                 @click="openPay(rec)"
               >
                 <HandCoins class="w-3.5 h-3.5" aria-hidden="true" />
@@ -363,7 +363,7 @@ defineExpose({ openCreate })
               v-if="(paymentsByRec.get(rec.id) || []).length > 0"
               type="button"
               :aria-expanded="expandedRecIds.has(rec.id)"
-              class="text-[11px] font-semibold text-primary flex items-center gap-1 hover:underline"
+              class="text-[11px] font-semibold text-link flex items-center gap-1 hover:underline"
               @click="toggleExpandRec(rec.id)"
             >
               <ChevronUp v-if="expandedRecIds.has(rec.id)" class="w-3.5 h-3.5" aria-hidden="true" />
@@ -398,7 +398,7 @@ defineExpose({ openCreate })
       <div class="max-w-3xl mx-auto px-4 flex justify-end">
         <button
           type="button"
-          class="pointer-events-auto w-14 h-14 rounded-full bg-primary hover:bg-primary-hover text-white flex items-center justify-center shadow-lg shadow-primary/35 active:scale-95 transition-all"
+          class="pointer-events-auto w-12 h-12 rounded-full bg-primary hover:bg-primary-hover text-white flex items-center justify-center shadow-lg shadow-primary/35 active:scale-95 transition-all"
           aria-label="Catat utang orang baru"
           @click="openCreate"
         >
@@ -411,7 +411,7 @@ defineExpose({ openCreate })
     <Transition name="sheet-modal">
       <div
         v-if="showForm"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim"
         role="dialog"
         aria-modal="true"
         aria-label="Catat Utang Orang"
@@ -449,7 +449,7 @@ defineExpose({ openCreate })
                   @click="formPickerOpen = true"
                 >
                   <span class="flex items-center gap-2 min-w-0">
-                    <Wallet class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <Wallet class="w-4 h-4 text-link shrink-0" aria-hidden="true" />
                     <span class="text-sm font-semibold text-ink truncate">
                       {{ getAccountName(accountId) }}
                     </span>
@@ -517,7 +517,7 @@ defineExpose({ openCreate })
           </div>
 
           <!-- Floating Bottom Dock -->
-          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft flex items-center justify-end gap-2">
+          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock border-t border-soft flex items-center justify-end gap-2">
             <button
               type="button"
               class="h-11 px-4 rounded-full bg-soft text-xs font-semibold text-muted"
@@ -543,7 +543,7 @@ defineExpose({ openCreate })
     <Transition name="sheet-modal">
       <div
         v-if="confirmDeleteRec"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim"
         role="dialog"
         aria-modal="true"
         aria-label="Konfirmasi hapus catatan piutang"
@@ -564,7 +564,7 @@ defineExpose({ openCreate })
             </button>
             <button
               type="button"
-              class="min-h-11 px-4 rounded-xl bg-expense text-white text-xs font-semibold"
+              class="min-h-11 px-4 rounded-xl bg-expense-solid text-white text-xs font-semibold"
               @click="handleConfirmDeleteRec"
             >
               Ya, Hapus
@@ -578,7 +578,7 @@ defineExpose({ openCreate })
     <Transition name="sheet-modal">
       <div
         v-if="payingItem"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim"
         role="dialog"
         aria-modal="true"
         aria-label="Catat Pengembalian Piutang"
@@ -618,7 +618,7 @@ defineExpose({ openCreate })
                   @click="payPickerOpen = true"
                 >
                   <span class="flex items-center gap-2 min-w-0">
-                    <Wallet class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <Wallet class="w-4 h-4 text-link shrink-0" aria-hidden="true" />
                     <span class="text-sm font-semibold text-ink truncate">
                       {{ getAccountName(payAccountId) }}
                     </span>
@@ -649,7 +649,7 @@ defineExpose({ openCreate })
             />
           </div>
 
-          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft flex items-center justify-end gap-2">
+          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock border-t border-soft flex items-center justify-end gap-2">
             <button
               type="button"
               :disabled="isPaying"

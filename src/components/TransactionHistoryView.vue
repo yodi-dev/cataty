@@ -207,11 +207,11 @@ const confirmDelete = () => {
 <template>
   <div class="space-y-3">
     <!-- Search & Filter Bar -->
-    <div v-if="showControls" class="bg-surface border border-sky-100 rounded-2xl p-3 space-y-2.5">
+    <div v-if="showControls" class="bg-surface border border-line rounded-2xl p-3 space-y-2.5">
       <div class="flex items-center gap-2">
         <div class="relative flex-1">
           <Search
-            class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            class="w-4 h-4 text-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -219,7 +219,7 @@ const confirmDelete = () => {
             type="search"
             placeholder="Cari judul, item, atau merchant..."
             aria-label="Cari transaksi"
-            class="w-full min-h-11 pl-9 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-surface"
+            class="w-full min-h-11 pl-9 pr-3 rounded-xl bg-canvas border border-line text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent focus:bg-surface"
           />
         </div>
         <button
@@ -227,8 +227,8 @@ const confirmDelete = () => {
           class="min-h-11 min-w-11 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors"
           :class="
             showFilters || hasActiveFilters
-              ? 'bg-sky-700 border-sky-700 text-white'
-              : 'bg-sky-50 border-sky-100 text-sky-800 hover:bg-sky-100'
+              ? 'bg-primary border-primary text-white'
+              : 'bg-info-soft border-line text-link hover:bg-soft'
           "
           aria-label="Filter transaksi"
           :aria-expanded="showFilters"
@@ -241,12 +241,12 @@ const confirmDelete = () => {
 
       <!-- Expanded Filter Panel -->
       <Transition name="collapse-fade">
-        <div v-if="showFilters" class="pt-2 border-t border-sky-100 space-y-2.5">
+        <div v-if="showFilters" class="pt-2 border-t border-soft space-y-2.5">
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <select
             v-model="filterType"
             aria-label="Filter tipe transaksi"
-            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-canvas border border-line text-xs text-ink"
           >
             <option value="">Semua Tipe</option>
             <option value="expense">Pengeluaran</option>
@@ -258,7 +258,7 @@ const confirmDelete = () => {
           <select
             v-model="filterAccountId"
             aria-label="Filter akun"
-            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-canvas border border-line text-xs text-ink"
           >
             <option value="">Semua Akun</option>
             <option v-for="acc in accounts" :key="acc.id" :value="acc.id">
@@ -269,7 +269,7 @@ const confirmDelete = () => {
           <select
             v-model="filterCategoryId"
             aria-label="Filter kategori"
-            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-canvas border border-line text-xs text-ink"
           >
             <option value="">Semua Kategori</option>
             <option v-for="cat in categories" :key="cat.id" :value="cat.id">
@@ -280,7 +280,7 @@ const confirmDelete = () => {
           <select
             v-model="filterMerchantId"
             aria-label="Filter merchant"
-            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-canvas border border-line text-xs text-ink"
           >
             <option value="">Semua Merchant</option>
             <option v-for="m in merchants" :key="m.id" :value="m.id">
@@ -292,13 +292,13 @@ const confirmDelete = () => {
             v-model="filterStartDate"
             type="date"
             aria-label="Dari tanggal"
-            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-canvas border border-line text-xs text-ink"
           />
           <input
             v-model="filterEndDate"
             type="date"
             aria-label="Sampai tanggal"
-            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
+            class="w-full min-w-0 min-h-11 px-3 rounded-xl bg-canvas border border-line text-xs text-ink"
           />
         </div>
 
@@ -306,7 +306,7 @@ const confirmDelete = () => {
           <button
             v-if="hasActiveFilters"
             type="button"
-            class="text-xs font-semibold text-sky-700 hover:underline"
+            class="text-xs font-semibold text-link hover:underline"
             @click="resetFilters"
           >
             Reset Filter
@@ -322,7 +322,7 @@ const confirmDelete = () => {
       class="card-elevated rounded-2xl py-12 px-6 text-center space-y-3"
     >
       <div class="relative mx-auto w-14 h-14 flex items-center justify-center" aria-hidden="true">
-        <div class="w-14 h-14 rounded-2xl bg-info-soft text-primary flex items-center justify-center">
+        <div class="w-14 h-14 rounded-2xl bg-info-soft text-link flex items-center justify-center">
           <NotebookPen class="w-7 h-7" :stroke-width="1.8" />
         </div>
         <span
@@ -345,7 +345,7 @@ const confirmDelete = () => {
       <button
         v-if="showDevSeedButton"
         type="button"
-        class="mt-1 inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full bg-soft hover:bg-line text-[11px] font-semibold text-primary transition-colors"
+        class="mt-1 inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full bg-soft hover:bg-line text-[11px] font-semibold text-link transition-colors"
         @click="emit('seed-dev')"
       >
         <span>Muat Data Contoh (Dev)</span>
@@ -472,7 +472,7 @@ const confirmDelete = () => {
               >
                 <button
                   type="button"
-                  class="min-h-9 px-3 rounded-lg bg-surface border border-line text-[11px] font-semibold text-primary hover:bg-info-soft inline-flex items-center gap-1"
+                  class="min-h-9 px-3 rounded-lg bg-surface border border-line text-[11px] font-semibold text-link hover:bg-info-soft inline-flex items-center gap-1"
                   :aria-label="`Edit transaksi ${tx.title}`"
                   @click="emit('edit', { transaction: tx, items: itemsByTx.get(tx.id) || [] })"
                 >
@@ -498,7 +498,7 @@ const confirmDelete = () => {
     <button
       v-if="filteredTransactions.length > visibleLimit"
       type="button"
-      class="w-full min-h-11 rounded-xl bg-surface border border-line text-xs font-semibold text-primary hover:bg-info-soft"
+      class="w-full min-h-11 rounded-xl bg-surface border border-line text-xs font-semibold text-link hover:bg-info-soft"
       @click="visibleLimit += 30"
     >
       Muat Lebih Banyak ({{ filteredTransactions.length - visibleLimit }} tersisa)
@@ -507,7 +507,7 @@ const confirmDelete = () => {
     <!-- Confirm Delete Dialog -->
     <div
       v-if="confirmDeleteTx"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-xs"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim"
       role="dialog"
       aria-modal="true"
       aria-label="Konfirmasi hapus transaksi"
@@ -515,8 +515,8 @@ const confirmDelete = () => {
     >
       <div class="w-full max-w-sm bg-surface rounded-2xl p-5 space-y-4 shadow-xl">
         <div class="space-y-1">
-          <h3 class="text-base font-bold text-slate-900">Hapus Transaksi?</h3>
-          <p class="text-xs text-slate-600 leading-relaxed">
+          <h3 class="text-base font-bold text-ink">Hapus Transaksi?</h3>
+          <p class="text-xs text-muted leading-relaxed">
             Transaksi <strong>{{ confirmDeleteTx.title }}</strong> senilai
             <strong class="tabular-nums">{{ formatRupiah(confirmDeleteTx.total_amount) }}</strong>
             akan dihapus dan saldo akun akan diperbarui.
@@ -525,14 +525,14 @@ const confirmDelete = () => {
         <div class="flex justify-end gap-2">
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+            class="min-h-11 px-4 rounded-xl bg-soft text-xs font-semibold text-muted hover:bg-line"
             @click="confirmDeleteTx = null"
           >
             Batal
           </button>
           <button
             type="button"
-            class="min-h-11 px-4 rounded-xl bg-rose-700 text-xs font-semibold text-white hover:bg-rose-800"
+            class="min-h-11 px-4 rounded-xl bg-expense-solid text-xs font-semibold text-white hover:bg-expense-hover"
             @click="confirmDelete"
           >
             Ya, Hapus

@@ -462,7 +462,7 @@ const sheetHeaderTitle = computed(() => {
           </div>
           <button
             type="button"
-            class="min-h-11 px-3 rounded-xl bg-surface border border-line text-xs font-semibold text-primary flex items-center gap-1 shrink-0"
+            class="min-h-11 px-3 rounded-xl bg-surface border border-line text-xs font-semibold text-link flex items-center gap-1 shrink-0"
             :aria-label="`Aktifkan kembali akun ${acc.name}`"
             @click="emit('update', { id: acc.id, patch: { is_active: true } })"
           >
@@ -493,7 +493,7 @@ const sheetHeaderTitle = computed(() => {
     <Transition name="sheet-modal">
       <div
         v-if="showCreateForm"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim"
         role="dialog"
         aria-modal="true"
         aria-label="Tambah akun baru"
@@ -579,7 +579,7 @@ const sheetHeaderTitle = computed(() => {
     <Transition name="sheet-modal">
       <div
         v-if="selectedActionAcc"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim"
         role="dialog"
         aria-modal="true"
         :aria-label="`Aksi akun ${selectedActionAcc.name}`"
@@ -594,7 +594,7 @@ const sheetHeaderTitle = computed(() => {
               <button
                 v-if="sheetMode !== 'history'"
                 type="button"
-                class="min-h-10 min-w-10 -ml-1.5 rounded-xl flex items-center justify-center text-primary hover:bg-soft shrink-0"
+                class="min-h-10 min-w-10 -ml-1.5 rounded-xl flex items-center justify-center text-link hover:bg-soft shrink-0"
                 aria-label="Kembali ke riwayat akun"
                 @click="backToHistory"
               >
@@ -618,7 +618,7 @@ const sheetHeaderTitle = computed(() => {
                   </h3>
                   <span
                     v-if="sheetMode === 'history'"
-                    class="text-base font-bold tabular-nums text-primary shrink-0"
+                    class="text-base font-bold tabular-nums text-link shrink-0"
                   >
                     {{ formatRupiah(selectedAccountBalance) }}
                   </span>
@@ -643,7 +643,7 @@ const sheetHeaderTitle = computed(() => {
             <div class="shrink-0 px-4 py-2.5 grid grid-cols-3 gap-2 border-b border-soft bg-surface">
               <button
                 type="button"
-                class="min-h-10 px-2 rounded-xl bg-info-soft hover:bg-line text-primary text-xs font-semibold flex items-center justify-center gap-1.5"
+                class="min-h-10 px-2 rounded-xl bg-info-soft hover:bg-line text-link text-xs font-semibold flex items-center justify-center gap-1.5"
                 @click="openInlineReconcile"
               >
                 <Scale class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -742,7 +742,7 @@ const sheetHeaderTitle = computed(() => {
                             </button>
                             <button
                               type="button"
-                              class="min-h-8 px-2.5 rounded-lg bg-expense text-white text-[11px] font-semibold"
+                              class="min-h-8 px-2.5 rounded-lg bg-expense-solid text-white text-[11px] font-semibold"
                               @click="confirmDeleteHistoryTx(tx.id)"
                             >
                               Ya, Hapus
@@ -752,7 +752,7 @@ const sheetHeaderTitle = computed(() => {
                         <div v-else class="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
-                            class="min-h-8 px-3 rounded-lg bg-surface border border-line text-[11px] font-semibold text-primary hover:bg-info-soft inline-flex items-center gap-1"
+                            class="min-h-8 px-3 rounded-lg bg-surface border border-line text-[11px] font-semibold text-link hover:bg-info-soft inline-flex items-center gap-1"
                             :aria-label="`Edit transaksi ${tx.title}`"
                             @click="emit('edit-tx', { transaction: tx, items: itemsByTx.get(tx.id) || [] })"
                           >
@@ -777,7 +777,7 @@ const sheetHeaderTitle = computed(() => {
                 <div v-if="remainingHistoryCount > 0" class="p-3 text-center">
                   <button
                     type="button"
-                    class="min-h-9 px-4 rounded-full bg-info-soft hover:bg-line text-[11px] font-semibold text-primary"
+                    class="min-h-9 px-4 rounded-full bg-info-soft hover:bg-line text-[11px] font-semibold text-link"
                     @click="loadMoreHistory"
                   >
                     Muat lebih banyak ({{ remainingHistoryCount }} tersisa)

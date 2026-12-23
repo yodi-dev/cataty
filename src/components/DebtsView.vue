@@ -336,7 +336,7 @@ const handlePay = () => {
                 v-if="(paymentsByDebt.get(debt.id) || []).length > 0"
                 type="button"
                 :aria-expanded="expandedDebtIds.has(debt.id)"
-                class="text-[11px] font-semibold text-primary flex items-center gap-1 hover:underline"
+                class="text-[11px] font-semibold text-link flex items-center gap-1 hover:underline"
                 @click="toggleExpandDebt(debt.id)"
               >
                 <ChevronUp v-if="expandedDebtIds.has(debt.id)" class="w-3.5 h-3.5" aria-hidden="true" />
@@ -348,7 +348,7 @@ const handlePay = () => {
               <div class="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  class="min-h-9 px-3 rounded-xl bg-info-soft border border-line text-xs font-semibold text-primary flex items-center gap-1.5 hover:bg-line"
+                  class="min-h-9 px-3 rounded-xl bg-info-soft border border-line text-xs font-semibold text-link flex items-center gap-1.5 hover:bg-line"
                   @click="openPay(debt)"
                 >
                   <CreditCard class="w-3.5 h-3.5" aria-hidden="true" />
@@ -433,7 +433,7 @@ const handlePay = () => {
                 v-if="(paymentsByDebt.get(debt.id) || []).length > 0"
                 type="button"
                 :aria-expanded="expandedDebtIds.has(debt.id)"
-                class="text-[11px] font-semibold text-primary flex items-center gap-1 hover:underline"
+                class="text-[11px] font-semibold text-link flex items-center gap-1 hover:underline"
                 @click="toggleExpandDebt(debt.id)"
               >
                 <ChevronUp v-if="expandedDebtIds.has(debt.id)" class="w-3.5 h-3.5" aria-hidden="true" />
@@ -471,7 +471,7 @@ const handlePay = () => {
         <div
           role="tablist"
           aria-label="Jenis catatan utang"
-          class="pointer-events-auto flex-1 min-w-0 h-12 p-1 rounded-full bg-dock backdrop-blur-md border border-line shadow-lg shadow-black/15 grid grid-cols-2 gap-0.5"
+          class="pointer-events-auto flex-1 min-w-0 h-12 p-1 rounded-full bg-dock border border-line shadow-lg shadow-black/15 grid grid-cols-2 gap-0.5"
         >
           <button
             type="button"
@@ -480,7 +480,7 @@ const handlePay = () => {
             class="rounded-full text-xs font-bold transition-colors truncate px-2"
             :class="
               activeMode === 'my_debts'
-                ? 'bg-expense text-white shadow-xs'
+                ? 'bg-expense-solid text-white shadow-xs'
                 : 'text-muted hover:text-ink'
             "
             @click="activeMode = 'my_debts'"
@@ -494,7 +494,7 @@ const handlePay = () => {
             class="rounded-full text-xs font-bold transition-colors truncate px-2"
             :class="
               activeMode === 'others_owe_me'
-                ? 'bg-income text-white shadow-xs'
+                ? 'bg-income-solid text-white shadow-xs'
                 : 'text-muted hover:text-ink'
             "
             @click="activeMode = 'others_owe_me'"
@@ -519,7 +519,7 @@ const handlePay = () => {
     <Transition name="sheet-modal">
       <div
         v-if="showForm"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim"
         role="dialog"
         aria-modal="true"
         aria-label="Catat Utang Saya"
@@ -557,7 +557,7 @@ const handlePay = () => {
                   @click="formPickerOpen = true"
                 >
                   <span class="flex items-center gap-2 min-w-0">
-                    <Wallet class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <Wallet class="w-4 h-4 text-link shrink-0" aria-hidden="true" />
                     <span class="text-sm font-semibold text-ink truncate">
                       {{ getAccountLabel(accountId) }}
                     </span>
@@ -627,7 +627,7 @@ const handlePay = () => {
             />
           </div>
 
-          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft flex items-center justify-end gap-2">
+          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock border-t border-soft flex items-center justify-end gap-2">
             <button
               type="button"
               class="h-11 px-4 rounded-full bg-soft text-xs font-semibold text-muted"
@@ -652,7 +652,7 @@ const handlePay = () => {
     <Transition name="sheet-modal">
       <div
         v-if="confirmDeleteDebt"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim"
         role="dialog"
         aria-modal="true"
         aria-label="Konfirmasi hapus catatan utang"
@@ -673,7 +673,7 @@ const handlePay = () => {
             </button>
             <button
               type="button"
-              class="min-h-11 px-4 rounded-xl bg-expense text-white text-xs font-semibold"
+              class="min-h-11 px-4 rounded-xl bg-expense-solid text-white text-xs font-semibold"
               @click="handleConfirmDeleteDebt"
             >
               Ya, Hapus
@@ -687,7 +687,7 @@ const handlePay = () => {
     <Transition name="sheet-modal">
       <div
         v-if="payingDebt"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-scrim"
         role="dialog"
         aria-modal="true"
         aria-label="Bayar Cicilan Utang"
@@ -725,7 +725,7 @@ const handlePay = () => {
                   @click="payPickerOpen = true"
                 >
                   <span class="flex items-center gap-2 min-w-0">
-                    <Wallet class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <Wallet class="w-4 h-4 text-link shrink-0" aria-hidden="true" />
                     <span class="text-sm font-semibold text-ink truncate">
                       {{ getAccountLabel(payAccountId) }}
                     </span>
@@ -763,7 +763,7 @@ const handlePay = () => {
             />
           </div>
 
-          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock backdrop-blur-md border-t border-soft flex items-center justify-end gap-2">
+          <div class="relative z-30 shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock border-t border-soft flex items-center justify-end gap-2">
             <button
               type="button"
               :disabled="isPaying"
