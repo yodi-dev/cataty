@@ -47,6 +47,21 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+      href="/splash-750x1334.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+      href="/splash-1170x2532.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+      href="/splash-1179x2556.png"
+    />
     <style>
       #cataty-splash {
         position: fixed;
@@ -100,7 +115,6 @@
         flex-direction: column;
         align-items: center;
         text-align: center;
-        animation: catatySplashIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
       }
       .cataty-splash-logo {
         width: 132px;
@@ -124,14 +138,9 @@
         letter-spacing: 0.01em;
         color: #cbe2f4;
       }
-      @keyframes catatySplashIn {
-        from { opacity: 0; transform: translateY(10px) scale(0.94); }
-        to { opacity: 1; transform: translateY(0) scale(1); }
-      }
       @media (prefers-reduced-motion: reduce) {
         #cataty-splash { transition: opacity 120ms ease; }
         #cataty-splash.is-hidden { transform: none; }
-        .cataty-splash-content { animation: none; }
       }
     </style>
   </head>

@@ -9,6 +9,17 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.4.7] - 2026-12-23
+
+### Added
+- **iOS Launch Screen (`apple-touch-startup-image`) Navy Instan:**
+  - Menambahkan aset launch screen Navy (`#0A4D7A`, dirender presisi dengan font **`Outfit Variable`** asli & logo buku `Rp` di tengah) untuk iPhone 8/SE (`750×1334`), iPhone 12/13/14 (`1170×2532`), dan iPhone 14 Pro/15/16 (`1179×2556`) di [index.html](file:///d:/web/cataty/index.html) untuk menghilangkan layar putih bawaan iOS sebelum `#cataty-splash` dimuat.
+
+### Changed
+- **Eliminasi Kilatan Terang saat Startup PWA:**
+  - Mengubah `manifest.background_color` di [vite.config.js](file:///d:/web/cataty/vite.config.js) dari `#F2F7FB` menjadi **`#0A4D7A`** dan menambahkan `**/splash-*.png` ke `workbox.globIgnores` agar ukuran precache offline tetap ramping (`656.69 KiB`).
+  - Menghapus animasi `opacity: 0` awal pada `.cataty-splash-content` di [index.html](file:///d:/web/cataty/index.html) agar transisi dari launch screen iOS ke `#cataty-splash` langsung mulus.
+
 ## [1.4.6] - 2026-12-23
 
 ### Changed

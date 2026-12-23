@@ -60,7 +60,7 @@ export default defineConfig({
         lang: 'id',
         categories: ['finance', 'productivity'],
         theme_color: '#0A4D7A',
-        background_color: '#F2F7FB',
+        background_color: '#0A4D7A',
         display: 'standalone',
         orientation: 'portrait',
         icons: [
@@ -92,7 +92,7 @@ export default defineConfig({
       workbox: {
         maximumFileSizeToCacheInBytes: 3500000,
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
-        globIgnores: ['**/og-image.png', '**/oauth-logo-120x120.png'],
+        globIgnores: ['**/og-image.png', '**/oauth-logo-120x120.png', '**/splash-*.png'],
         navigateFallbackDenylist: [/^\/(privacy|terms)(\.html)?$/]
       }
     })
