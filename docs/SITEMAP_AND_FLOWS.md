@@ -1,4 +1,4 @@
-# Sitemap & Alur Pengguna — Cataty (v1.5.0)
+# Sitemap & Alur Pengguna — Cataty (v1.6.0)
 
 Dokumen ini memetakan seluruh tampilan dan alur interaksi aktual **Cataty v1.4.2** (navigasi berbasis state tab in-memory di `src/App.vue`, mendukung *tap* Bottom Navigation maupun *swipe* horizontal antar 5 tab utama).
 
@@ -36,6 +36,7 @@ flowchart TD
   More --> RecPage["Transaksi Berulang (FAB + | Flow Sama dgn Transaksi)"]
   More --> DispPage["Preferensi Tampilan (6 Tema Warna + Format k/jt + Hide Rp)"]
   More --> BkpPage["Pencadangan & Ekspor Data (Google Drive, JSON, CSV)"]
+  More --> GuidePage["Panduan (6 Topik Akordeon + Putar Ulang Onboarding 4 Slide)"]
 ```
 
 ---

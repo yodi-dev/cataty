@@ -9,6 +9,24 @@ Semua perubahan penting pada proyek **Cataty** dicatat di file ini mengikuti sta
 
 ---
 
+## [1.6.0] - 2026-12-26
+
+### Added
+- **Keypad Rupiah Kustom Seragam (`00`, `0`, `000` & Kalkulator `+ − × ÷ =`):**
+  - Menambahkan [keypadMath.js](file:///d:/web/cataty/src/utils/keypadMath.js), [useNumericKeypad.js](file:///d:/web/cataty/src/composables/useNumericKeypad.js), dan [NumericKeypadSheet.vue](file:///d:/web/cataty/src/components/NumericKeypadSheet.vue) yang terintegrasi otomatis ke seluruh [CurrencyInput.vue](file:///d:/web/cataty/src/components/CurrencyInput.vue) (`Transaksi`, `Transfer`, `Berulang`, `Sesuaikan Saldo`, `Utang`, `Anggaran`, `Akun`).
+  - Memakai `inputmode="none"` agar keyboard bawaan mobile tidak muncul dobel, tetap mendukung keyboard fisik desktop, dan dilengkapi `restoreFocus: false` di [useModalBehavior.js](file:///d:/web/cataty/src/composables/useModalBehavior.js) agar tombol `✓`, `Tutup`, dan `Escape` menutup keypad dengan mulus.
+- **Halaman `Lainnya → Panduan` (`GuideView.vue`):**
+  - Menambahkan [GuideView.vue](file:///d:/web/cataty/src/components/GuideView.vue) berisi 6 topik akordeon (*Mulai Pertama Kali*, *Pasang di Layar HP iPhone & Android*, *Beda Saldo Tersedia / Total Aset / Net Worth*, *Transaksi & Keypad 000*, *Utang/Anggaran/Berulang/Laporan*, *Google Drive & Pindah HP Baru*) lengkap dengan tombol pintas `Buka Akun` & `Buka Pencadangan`.
+- **Pengenalan Awal 4 Slide (`OnboardingModal.vue`):**
+  - Menambahkan [OnboardingModal.vue](file:///d:/web/cataty/src/components/OnboardingModal.vue) yang tampil otomatis 1× untuk pengguna baru tanpa transaksi (`cataty_onboarded`), mendukung swipe horizontal, tombol `Lewati` / `Atur Akun Dulu` / `Mulai Catat`, serta tombol **`Lihat Pengenalan Awal Lagi`** di halaman `Panduan`.
+
+### Changed
+- **Chip Cepat Transaksi (`getQuickChipSuggestions`):**
+  - Chip cepat di [TransactionFormModal.vue](file:///d:/web/cataty/src/components/TransactionFormModal.vue) kini diurutkan berdasarkan frekuensi pemakaian (tie-breaker terbaru), tersaring *live* saat mengetik judul tanpa dropdown terpisah, tidak menimpa Akun/Nominal yang sudah diisi (hanya mengisi bila masih kosong), serta menyeragamkan warna tema pada `<script>` `TransactionFormModal.vue`, `RecurringView.vue`, dan `AccountsView.vue`.
+- **Kelola Kategori Bebas & Visual Subkategori (`CategoriesView.vue` & `useCatatyDB.js`):**
+  - Hanya kategori **`Belum Dikategorikan`** yang dikunci sistem (seluruh kategori bawaan lain kini bebas diedit, diarsipkan, dan dihapus permanen bila kosong, dengan fallback bunga utang aman), serta menghapus tag `"Kategori bawaan"`.
+  - Memperjelas visual anak kategori bertingkat (`pl-9`, garis cabang L, dot lebih mungil, badge `N sub` pada induk), dan menambahkan **Bottom Sheet Hapus/Arsip Kategori** yang menampilkan transaksi pemakai kategori beserta tombol `Ubah` dan `Arsipkan Saja`.
+
 ## [1.5.1] - 2026-12-23
 
 ### Changed

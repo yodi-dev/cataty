@@ -2,7 +2,7 @@
 
 Aplikasi pencatatan keuangan pribadi (*Personal Finance Tracker*) oleh **Awanbeo** yang **offline-first**, ringan, cepat di ponsel, **zero-cost**, dan dilengkapi pencadangan otomatis ke Google Drive pribadi.
 
-> **Versi Terkini:** `v1.5.1` — lihat [CHANGELOG.md](./CHANGELOG.md)
+> **Versi Terkini:** `v1.6.0` — lihat [CHANGELOG.md](./CHANGELOG.md)
 
 ---
 
@@ -30,7 +30,7 @@ Aplikasi pencatatan keuangan pribadi (*Personal Finance Tracker*) oleh **Awanbeo
 | Local Database | IndexedDB via `dexie` (`^4.x`) |
 | PWA | `vite-plugin-pwa` (Workbox, `registerType: 'prompt'`) |
 | Cloud Backup | Google Identity Services (GIS, Popup + Redirect Mode) + Google Drive API v3 (`drive.file`) |
-| Testing | Vitest + `fake-indexeddb` + `happy-dom` + `@vue/test-utils` (`82` test) |
+| Testing | Vitest + `fake-indexeddb` + `happy-dom` + `@vue/test-utils` (`92` test) |
 | Hosting | Cloudflare Pages (Static SPA, Rp0/bulan) |
 
 ---
@@ -55,7 +55,7 @@ npm install
 # Jalankan server development
 npm run dev
 
-# Jalankan unit & integration tests (82 tests: ledger invariants, DB, sync, theme, format, UI flows)
+# Jalankan unit & integration tests (92 tests: ledger invariants, DB, sync, theme, format, keypad, onboarding, UI flows)
 npm test
 
 # Build production untuk Cloudflare Pages
