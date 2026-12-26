@@ -3,9 +3,9 @@ import { ref, computed, nextTick } from 'vue'
 import {
   Plus,
   Trash2,
-  ShieldCheck,
   Pencil,
   RotateCcw,
+  Archive,
   X,
   Check,
   Pipette,
@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ChevronUp
 } from '@lucide/vue'
+import { formatRupiah, formatTanggalSingkat } from '../utils/format.js'
 import { useModalBehavior } from '../composables/useModalBehavior.js'
 import FloatingDockPortal from './FloatingDockPortal.vue'
 
@@ -36,11 +37,18 @@ const CATEGORY_COLOR_PALETTE = [
 
 const normalizeHex = (val) => String(val || '').trim().toUpperCase()
 
+const CATEGORY_TX_PAGE_SIZE = 15
+
 const props = defineProps({
-  categories: { type: Array, default: () => [] }
+  categories: { type: Array, default: () => [] },
+  transactions: { type: Array, default: () => [] },
+  transactionItems: { type: Array, default: () => [] },
+  accounts: { type: Array, default: () => [] },
+  budgets: { type: Array, default: () => [] },
+  recurringTransactions: { type: Array, default: () => [] }
 })
 
-const emit = defineEmits(['create', 'update', 'delete-or-archive'])
+const emit = defineEmits(['create', 'update', 'delete-or-archive', 'edit-transaction'])
 
 const activeType = ref('expense')
 const expandedCatIds = ref(new Set())
@@ -50,12 +58,10 @@ const name = ref('')
 const parentId = ref('')
 const color = ref('#0A4D7A')
 const errorMsg = ref('')
+const deleteSheetCatId = ref(null)
+const visibleDeleteTxCount = ref(CATEGORY_TX_PAGE_SIZE)
 
-const isProtectedCategory = (cat) =>
-  Boolean(
-    cat?.system_key ||
-      (cat?.is_system && cat?.type === 'expense' && cat?.name === 'Biaya Keuangan')
-  )
+const isProtectedCategory = (cat) => Boolean(cat?.system_key === 'uncategorized')
 
 const isEditingProtected = computed(() => isProtectedCategory(editingCat.value))
 
@@ -72,9 +78,16 @@ const closeForm = () => {
   errorMsg.value = ''
 }
 
+const closeDeleteSheet = () => {
+  deleteSheetCatId.value = null
+}
+
 useModalBehavior(
-  () => showForm.value,
-  closeForm
+  () => Boolean(showForm.value || deleteSheetCatId.value),
+  () => {
+    if (showForm.value) closeForm()
+    else closeDeleteSheet()
+  }
 )
 
 const activeForType = computed(() =>
@@ -154,9 +167,18 @@ const archivedCategories = computed(() =>
 
 const parentOptions = computed(() =>
   activeForType.value.filter(
-    (c) => !c.parent_id && !c.system_key && c.id !== editingCat.value?.id
+    (c) => !c.parent_id && c.system_key !== 'uncategorized' && c.id !== editingCat.value?.id
   )
 )
+
+const childCountByParent = computed(() => {
+  const map = new Map()
+  for (const cat of activeForType.value) {
+    if (!cat.parent_id) continue
+    map.set(cat.parent_id, (map.get(cat.parent_id) || 0) + 1)
+  }
+  return map
+})
 
 const focusNameInput = () => {
   nextTick(() => {
@@ -166,10 +188,88 @@ const focusNameInput = () => {
 }
 
 const categoriesById = computed(() => new Map(props.categories.map((c) => [c.id, c])))
+const accountsMap = computed(() => new Map(props.accounts.map((a) => [a.id, a])))
+const itemsByTxMap = computed(() => {
+  const map = new Map()
+  for (const item of props.transactionItems) {
+    if (!map.has(item.transaction_id)) map.set(item.transaction_id, [])
+    map.get(item.transaction_id).push(item)
+  }
+  return map
+})
 
 const getParentName = (cat) => {
   if (!cat?.parent_id) return ''
   return categoriesById.value.get(cat.parent_id)?.name || ''
+}
+
+const getCategoryUsage = (catId) => {
+  const txIds = new Set()
+  for (const item of props.transactionItems) {
+    if (item.category_id === catId) txIds.add(item.transaction_id)
+  }
+  const liveTxList = props.transactions
+    .filter((tx) => !tx.deleted_at && txIds.has(tx.id))
+    .sort((a, b) => String(b.transaction_date).localeCompare(String(a.transaction_date)))
+
+  const budgetCount = props.budgets.filter((b) => b.category_id === catId).length
+  const recurringCount = props.recurringTransactions.filter((r) => r.category_id === catId).length
+  const childCats = props.categories.filter((c) => c.parent_id === catId)
+  const activeChildCount = childCats.filter((c) => c.is_active).length
+  const allChildCount = childCats.length
+
+  const canHardDelete =
+    liveTxList.length === 0 && budgetCount === 0 && recurringCount === 0 && allChildCount === 0
+  const canArchive = activeChildCount === 0
+
+  return {
+    liveTxList,
+    budgetCount,
+    recurringCount,
+    activeChildCount,
+    allChildCount,
+    canHardDelete,
+    canArchive
+  }
+}
+
+const deleteSheetCat = computed(() =>
+  deleteSheetCatId.value ? categoriesById.value.get(deleteSheetCatId.value) || null : null
+)
+
+const deleteSheetUsage = computed(() =>
+  deleteSheetCat.value ? getCategoryUsage(deleteSheetCat.value.id) : null
+)
+
+const visibleDeleteTxs = computed(() =>
+  (deleteSheetUsage.value?.liveTxList || []).slice(0, visibleDeleteTxCount.value)
+)
+
+const isEditableTx = (tx) => tx.type !== 'adjustment' && tx.source_type !== 'debt'
+
+const requestDeleteCategory = (cat) => {
+  if (isProtectedCategory(cat)) return
+  const usage = getCategoryUsage(cat.id)
+  if (usage.canHardDelete) {
+    emit('delete-or-archive', cat.id)
+    return
+  }
+  deleteSheetCatId.value = cat.id
+  visibleDeleteTxCount.value = CATEGORY_TX_PAGE_SIZE
+}
+
+const editCategoryTx = (tx) => {
+  emit('edit-transaction', {
+    transaction: tx,
+    items: itemsByTxMap.value.get(tx.id) || []
+  })
+}
+
+const confirmDeleteOrArchiveFromSheet = () => {
+  if (!deleteSheetCat.value) return
+  const id = deleteSheetCat.value.id
+  deleteSheetCatId.value = null
+  emit('delete-or-archive', id)
 }
 
 const switchType = (nextType) => {
@@ -177,6 +277,7 @@ const switchType = (nextType) => {
   activeType.value = nextType
   expandedCatIds.value = new Set()
   showForm.value = false
+  deleteSheetCatId.value = null
   editingCat.value = null
   parentId.value = ''
   errorMsg.value = ''
@@ -264,28 +365,51 @@ const handleSave = () => {
     </div>
 
     <div v-else class="card-elevated rounded-2xl divide-y divide-soft overflow-hidden">
-      <div v-for="cat in filteredCategories" :key="cat.id">
+      <div
+        v-for="cat in filteredCategories"
+        :key="cat.id"
+        class="relative"
+        :class="cat.parent_id ? 'bg-canvas/55' : ''"
+      >
+        <span
+          v-if="cat.parent_id"
+          aria-hidden="true"
+          class="pointer-events-none absolute left-[22px] top-0 bottom-0 w-px bg-line"
+        />
+        <span
+          v-if="cat.parent_id"
+          aria-hidden="true"
+          class="pointer-events-none absolute left-[22px] top-1/2 w-2.5 h-px bg-line"
+        />
+
         <button
           type="button"
-          class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-canvas transition-colors focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-[-2px]"
+          class="w-full flex items-center justify-between gap-3 text-left hover:bg-canvas transition-colors focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-[-2px]"
+          :class="cat.parent_id ? 'pl-9 pr-4 py-2.5' : 'px-4 py-3'"
           :aria-expanded="expandedCatIds.has(cat.id)"
           :aria-label="`Rincian kategori ${cat.name}`"
           @click="toggleExpand(cat.id)"
         >
-          <div class="flex items-center gap-3 min-w-0">
+          <div class="flex items-center gap-2.5 min-w-0">
             <span
-              class="w-3.5 h-3.5 rounded-full shrink-0 ring-1 ring-black/10"
+              class="rounded-full shrink-0 ring-1 ring-black/10"
+              :class="cat.parent_id ? 'w-2.5 h-2.5' : 'w-3.5 h-3.5'"
               :style="{ backgroundColor: cat.color || '#0A4D7A' }"
               aria-hidden="true"
             />
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-ink truncate">
-                <span v-if="cat.parent_id" class="text-subtle mr-1" aria-hidden="true">↳</span>{{ cat.name }}
+            <div class="flex items-center gap-1.5 min-w-0">
+              <p
+                class="text-ink truncate"
+                :class="cat.parent_id ? 'text-[13px] font-medium' : 'text-sm font-semibold'"
+              >
+                {{ cat.name }}
               </p>
-              <p v-if="cat.is_system" class="text-[10px] text-muted flex items-center gap-1">
-                <ShieldCheck class="w-3 h-3 text-link" aria-hidden="true" />
-                <span>Kategori bawaan</span>
-              </p>
+              <span
+                v-if="!cat.parent_id && (childCountByParent.get(cat.id) || 0) > 0"
+                class="shrink-0 px-1.5 py-0.5 rounded-full bg-soft text-muted text-[10px] font-semibold leading-none"
+              >
+                {{ childCountByParent.get(cat.id) }} sub
+              </span>
             </div>
           </div>
 
@@ -303,7 +427,11 @@ const handleSave = () => {
 
         <!-- Drawer aksi tap-to-expand (seragam dengan Transaksi) -->
         <Transition name="collapse-fade">
-          <div v-if="expandedCatIds.has(cat.id)" class="px-3.5 pb-3 pt-0.5">
+          <div
+            v-if="expandedCatIds.has(cat.id)"
+            class="pb-3 pt-0.5 pr-3.5"
+            :class="cat.parent_id ? 'pl-9' : 'pl-3.5'"
+          >
             <div class="p-3 rounded-xl bg-canvas border border-soft space-y-2.5 text-xs">
               <div class="flex items-center justify-between gap-2 text-[11px] text-muted">
                 <span class="truncate">
@@ -324,7 +452,7 @@ const handleSave = () => {
 
               <div class="flex items-center justify-between gap-2">
                 <p v-if="isProtectedCategory(cat)" class="text-[10px] text-subtle leading-snug">
-                  Nama dikunci sistem, warna tetap bisa diubah.
+                  Kategori cadangan sistem, warna tetap bisa diubah.
                 </p>
                 <span v-else />
 
@@ -339,11 +467,11 @@ const handleSave = () => {
                     <span>Edit</span>
                   </button>
                   <button
-                    v-if="!cat.is_system"
+                    v-if="!isProtectedCategory(cat)"
                     type="button"
                     class="min-h-9 px-3 rounded-xl bg-surface border border-expense/25 text-expense text-xs font-semibold flex items-center gap-1 hover:bg-expense-soft"
                     :aria-label="`Hapus atau arsipkan kategori ${cat.name}`"
-                    @click="emit('delete-or-archive', cat.id)"
+                    @click="requestDeleteCategory(cat)"
                   >
                     <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Hapus</span>
@@ -635,6 +763,154 @@ const handleSave = () => {
               class="h-11 px-5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-md shadow-primary/25 disabled:opacity-50"
             >
               Simpan
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
+    <!-- Bottom Sheet Hapus / Arsip Kategori (saat masih dipakai transaksi/anggaran/subkategori) -->
+    <Transition name="sheet-modal">
+      <div
+        v-if="deleteSheetCat && deleteSheetUsage"
+        class="fixed inset-0 z-[45] flex items-end sm:items-center justify-center bg-scrim"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="`Hapus kategori ${deleteSheetCat.name}`"
+        @click.self="closeDeleteSheet"
+      >
+        <div class="modal-panel w-full sm:max-w-md max-h-[75dvh] bg-surface rounded-t-3xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
+          <div class="shrink-0 px-4 py-3.5 bg-canvas border-b border-soft flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span
+                class="w-3.5 h-3.5 rounded-full shrink-0 ring-1 ring-black/10"
+                :style="{ backgroundColor: deleteSheetCat.color || '#0A4D7A' }"
+                aria-hidden="true"
+              />
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold text-ink truncate">Hapus {{ deleteSheetCat.name }}</h3>
+                <p class="text-[11px] text-muted truncate">
+                  {{
+                    deleteSheetUsage.canHardDelete
+                      ? 'Siap dihapus permanen'
+                      : 'Masih dipakai catatan aktif'
+                  }}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="min-h-10 min-w-10 -mr-1.5 rounded-xl flex items-center justify-center text-muted hover:bg-soft"
+              aria-label="Tutup dialog hapus kategori"
+              @click="closeDeleteSheet"
+            >
+              <X class="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div class="shrink-0 px-4 pt-3 pb-2">
+            <div
+              v-if="deleteSheetUsage.canHardDelete"
+              class="p-3 rounded-xl bg-income-soft border border-income-line text-xs text-income font-medium"
+            >
+              Kategori sudah bebas dari transaksi &amp; aturan — siap dihapus permanen.
+            </div>
+            <div
+              v-else
+              class="p-3 rounded-xl bg-warning-soft border border-warning-line space-y-1 text-xs text-warning"
+            >
+              <p class="font-semibold">
+                <template v-if="deleteSheetUsage.liveTxList.length > 0">
+                  Dipakai {{ deleteSheetUsage.liveTxList.length }} transaksi
+                </template>
+                <template v-else>Masih terhubung aturan lain</template>
+                <template v-if="deleteSheetUsage.budgetCount > 0"> · {{ deleteSheetUsage.budgetCount }} anggaran</template>
+                <template v-if="deleteSheetUsage.recurringCount > 0"> · {{ deleteSheetUsage.recurringCount }} jadwal</template>
+                <template v-if="deleteSheetUsage.activeChildCount > 0"> · {{ deleteSheetUsage.activeChildCount }} subkategori aktif</template>
+              </p>
+              <p class="text-[11px] leading-snug opacity-90">
+                Ubah kategori pada transaksi di bawah agar bisa dihapus permanen, atau tekan <strong>Arsipkan Saja</strong> untuk cara cepat.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex-1 min-h-0 overflow-y-auto px-4 pb-3 space-y-2">
+            <div
+              v-if="deleteSheetUsage.liveTxList.length > 0"
+              class="bg-canvas border border-soft rounded-2xl divide-y divide-soft overflow-hidden"
+            >
+              <div
+                v-for="tx in visibleDeleteTxs"
+                :key="tx.id"
+                class="px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+              >
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold text-ink truncate">{{ tx.title }}</p>
+                  <p class="text-[11px] text-subtle truncate">
+                    {{ formatTanggalSingkat(tx.transaction_date) }}
+                    <template v-if="accountsMap.get(tx.account_id)">
+                      · {{ accountsMap.get(tx.account_id).name }}
+                    </template>
+                    · <span class="tabular-nums font-medium text-muted">{{ formatRupiah(tx.total_amount) }}</span>
+                  </p>
+                </div>
+
+                <button
+                  v-if="isEditableTx(tx)"
+                  type="button"
+                  class="shrink-0 min-h-9 px-3 rounded-xl bg-surface border border-line text-[11px] font-semibold text-link hover:bg-info-soft"
+                  :aria-label="`Ubah kategori transaksi ${tx.title}`"
+                  @click="editCategoryTx(tx)"
+                >
+                  Ubah
+                </button>
+                <span
+                  v-else
+                  class="shrink-0 px-2 py-1 rounded-lg bg-soft text-[10px] font-semibold text-subtle"
+                >
+                  Otomatis (Utang)
+                </span>
+              </div>
+            </div>
+
+            <button
+              v-if="deleteSheetUsage.liveTxList.length > visibleDeleteTxCount"
+              type="button"
+              class="w-full min-h-10 rounded-xl bg-soft text-xs font-semibold text-link hover:bg-line/50"
+              @click="visibleDeleteTxCount += CATEGORY_TX_PAGE_SIZE"
+            >
+              Muat lebih banyak ({{ deleteSheetUsage.liveTxList.length - visibleDeleteTxCount }} lagi)
+            </button>
+          </div>
+
+          <div class="shrink-0 px-4 pt-2.5 safe-bottom-sheet bg-dock border-t border-soft flex items-center justify-end gap-2">
+            <button
+              v-if="deleteSheetUsage.canHardDelete"
+              type="button"
+              class="h-11 px-4 rounded-full bg-soft text-xs font-semibold text-muted"
+              @click="closeDeleteSheet"
+            >
+              Batal
+            </button>
+            <button
+              v-else
+              type="button"
+              :disabled="!deleteSheetUsage.canArchive"
+              class="h-11 px-4 rounded-full bg-warning-soft border border-warning-line text-xs font-bold text-warning inline-flex items-center gap-1.5 disabled:opacity-45"
+              @click="confirmDeleteOrArchiveFromSheet"
+            >
+              <Archive class="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Arsipkan Saja</span>
+            </button>
+
+            <button
+              type="button"
+              :disabled="!deleteSheetUsage.canHardDelete"
+              class="h-11 px-5 rounded-full bg-expense-solid hover:bg-expense-hover text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-45"
+              @click="confirmDeleteOrArchiveFromSheet"
+            >
+              <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Hapus Permanen</span>
             </button>
           </div>
         </div>

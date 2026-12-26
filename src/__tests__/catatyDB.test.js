@@ -679,7 +679,7 @@ describe('CatatyDB Integration & Atomic Operations', () => {
     expect(store.accountBalances.value.get(mainAcc.id)).toBe(90000)
   })
 
-  it('P2: proteksi Biaya Keuangan, subkategori maks 1 tingkat, deleteOrArchiveCategory aman, bunga utang, dan reconcile negatif', async () => {
+  it('P2: hanya Belum Dikategorikan yang terkunci sistem, kategori bawaan lain bisa diedit/dihapus, subkategori maks 1 tingkat, bunga utang fallback aman, dan reconcile negatif', async () => {
     const mainAcc = store.accounts.value.find((a) => a.name === 'Rekening Utama')
     const foodCat = store.categories.value.find(
       (c) => c.type === 'expense' && c.name === 'Makan & Minum'
@@ -687,10 +687,32 @@ describe('CatatyDB Integration & Atomic Operations', () => {
     const finCat = store.categories.value.find(
       (c) => c.type === 'expense' && c.name === 'Biaya Keuangan'
     )
+    const uncatExp = store.categories.value.find(
+      (c) => c.type === 'expense' && c.system_key === 'uncategorized'
+    )
 
-    // Biaya Keuangan terlindungi
-    await expect(store.updateCategory(finCat.id, { name: 'Admin' })).rejects.toThrow(/sistem/i)
-    await expect(store.updateCategory(finCat.id, { is_active: false })).rejects.toThrow(/sistem/i)
+    // Hanya Belum Dikategorikan yang terlindungi sistem
+    await expect(store.updateCategory(uncatExp.id, { name: 'Lain' })).rejects.toThrow(/sistem/i)
+    await expect(store.updateCategory(uncatExp.id, { is_active: false })).rejects.toThrow(/sistem/i)
+    await expect(store.deleteOrArchiveCategory(uncatExp.id)).rejects.toThrow(/Belum Dikategorikan/i)
+
+    // Kategori bawaan lain (termasuk Biaya Keuangan) kini bebas diedit & dihapus bila kosong
+    await store.updateCategory(finCat.id, { name: 'Admin Bank' })
+    const delFinRes = await store.deleteOrArchiveCategory(finCat.id)
+    expect(delFinRes.action).toBe('deleted')
+
+    // Bunga utang tetap bisa dicatat meski Biaya Keuangan sudah dihapus (fallback ke kategori aktif)
+    const interestDebt = await store.createDebt({
+      lender_name: 'Koperasi',
+      principal_amount: 100000,
+      account_id: null
+    })
+    await store.recordDebtPayment({
+      debt_id: interestDebt.id,
+      principal_paid: 50000,
+      interest_paid: 5000,
+      account_id: mainAcc.id
+    })
 
     // Cegah nesting 3 level & hapus induk dengan anak aktif
     const parent = await store.createCategory({ name: 'Hobi', type: 'expense' })

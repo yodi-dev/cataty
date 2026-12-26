@@ -241,11 +241,7 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
     return record
   }
 
-  const isProtectedSystemCategory = (cat) =>
-    Boolean(
-      cat?.system_key ||
-        (cat?.is_system && cat?.type === 'expense' && cat?.name === 'Biaya Keuangan')
-    )
+  const isProtectedSystemCategory = (cat) => Boolean(cat?.system_key === 'uncategorized')
 
   const updateCategory = async (id, patch) => {
     const existing = await database.categories.get(id)
@@ -323,8 +319,8 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
       async () => {
         const cat = await database.categories.get(id)
         if (!cat) throw new LedgerValidationError('Kategori tidak ditemukan.')
-        if (cat.is_system) {
-          throw new LedgerValidationError('Kategori bawaan sistem tidak dapat dihapus.')
+        if (isProtectedSystemCategory(cat)) {
+          throw new LedgerValidationError('Kategori "Belum Dikategorikan" tidak dapat dihapus.')
         }
 
         const childCats = await database.categories.where('parent_id').equals(id).toArray()
@@ -808,10 +804,12 @@ export function createCatatyStore(database = defaultDb, { onMutated = null } = {
 
         if (interest > 0) {
           const freshCategories = await database.categories.toArray()
+          const activeExpenseCats = freshCategories.filter((c) => c.type === 'expense' && c.is_active)
           const financialCat =
-            freshCategories.find(
-              (c) => c.type === 'expense' && c.name === 'Biaya Keuangan'
-            ) || freshCategories.find((c) => c.type === 'expense')
+            activeExpenseCats.find((c) => c.name === 'Biaya Keuangan') ||
+            activeExpenseCats.find((c) => c.system_key === 'uncategorized') ||
+            activeExpenseCats[0] ||
+            freshCategories.find((c) => c.type === 'expense')
           if (!financialCat) {
             throw new LedgerValidationError('Kategori pengeluaran untuk bunga utang tidak ditemukan.')
           }

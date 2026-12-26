@@ -339,8 +339,8 @@ const handleCategoryDeleteOrArchive = async (id) => {
     const res = await store.deleteOrArchiveCategory(id)
     showToast(
       res.action === 'archived'
-        ? 'Kategori sudah dipakai transaksi sehingga diarsipkan.'
-        : 'Kategori dihapus.'
+        ? 'Kategori diarsipkan.'
+        : 'Kategori dihapus permanen.'
     )
   } catch (err) {
     showToast(err?.message || 'Gagal memproses kategori.', { tone: 'error' })
@@ -1087,9 +1087,15 @@ const syncStatusLabel = computed(() => {
             <CategoriesView
               v-else-if="moreSubView === 'categories'"
               :categories="store.categories.value"
+              :transactions="store.transactions.value"
+              :transaction-items="store.transactionItems.value"
+              :accounts="store.accounts.value"
+              :budgets="store.budgets.value"
+              :recurring-transactions="store.recurringTransactions.value"
               @create="handleCategoryCreate"
               @update="handleCategoryUpdate"
               @delete-or-archive="handleCategoryDeleteOrArchive"
+              @edit-transaction="openEditTransaction"
             />
 
             <MerchantsView

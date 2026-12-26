@@ -990,4 +990,57 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(wrapper.find('#tx-amount-main').element.value).toBe('30.000')
     wrapper.unmount()
   })
+
+  it('v1.5.2: CategoriesView menghapus tag kategori bawaan, memperjelas visual subkategori, mengizinkan hapus kategori bawaan biasa, dan menampilkan transaksi pemakai kategori', async () => {
+    const accounts = [{ id: 'a1', name: 'BCA', is_active: true }]
+    const categories = [
+      { id: 'c-food', name: 'Makan & Minum', type: 'expense', parent_id: null, color: '#EA580C', is_system: true, is_active: true },
+      { id: 'c-kopi', name: 'Kopi', type: 'expense', parent_id: 'c-food', color: '#0A4D7A', is_system: false, is_active: true },
+      { id: 'c-empty', name: 'Hiburan', type: 'expense', parent_id: null, color: '#9333EA', is_system: true, is_active: true },
+      { id: 'c-uncat', name: 'Belum Dikategorikan', type: 'expense', parent_id: null, color: '#64748B', system_key: 'uncategorized', is_system: true, is_active: true }
+    ]
+    const transactions = [
+      { id: 'tx1', type: 'expense', title: 'Es Kopi Susu', transaction_date: '2026-12-25T10:00', total_amount: 20000, account_id: 'a1', deleted_at: null }
+    ]
+    const transactionItems = [
+      { id: 'i1', transaction_id: 'tx1', description: 'Es Kopi Susu', category_id: 'c-kopi', amount: 20000 }
+    ]
+
+    const wrapper = mount(CategoriesView, {
+      props: { accounts, categories, transactions, transactionItems }
+    })
+
+    // Tag "Kategori bawaan" dihapus & induk punya badge '1 sub' & anak punya indent pl-9
+    expect(wrapper.text()).not.toContain('Kategori bawaan')
+    expect(wrapper.text()).toContain('1 sub')
+    const childBtn = wrapper.find('button[aria-label="Rincian kategori Kopi"]')
+    expect(childBtn.classes()).toContain('pl-9')
+
+    // Belum Dikategorikan tidak punya tombol Hapus
+    await wrapper.find('button[aria-label="Rincian kategori Belum Dikategorikan"]').trigger('click')
+    expect(wrapper.find('button[aria-label="Hapus atau arsipkan kategori Belum Dikategorikan"]').exists()).toBe(false)
+
+    // Kategori bawaan kosong (Hiburan) langsung emit delete-or-archive saat Hapus diklik
+    await wrapper.find('button[aria-label="Rincian kategori Hiburan"]').trigger('click')
+    await wrapper.find('button[aria-label="Hapus atau arsipkan kategori Hiburan"]').trigger('click')
+    expect(wrapper.emitted('delete-or-archive')?.[0]).toEqual(['c-empty'])
+
+    // Kategori yang masih dipakai transaksi (Kopi) membuka Bottom Sheet daftar transaksi
+    await childBtn.trigger('click')
+    await wrapper.find('button[aria-label="Hapus atau arsipkan kategori Kopi"]').trigger('click')
+    expect(wrapper.text()).toContain('Hapus Kopi')
+    expect(wrapper.text()).toContain('Es Kopi Susu')
+    const hardDelBtn = wrapper.findAll('button').find((b) => b.text().includes('Hapus Permanen'))
+    expect(hardDelBtn.attributes('disabled')).toBeDefined()
+
+    // Klik Ubah pada transaksi memancarkan edit-transaction
+    await wrapper.find('button[aria-label="Ubah kategori transaksi Es Kopi Susu"]').trigger('click')
+    expect(wrapper.emitted('edit-transaction')).toHaveLength(1)
+
+    // Klik Arsipkan Saja memancarkan delete-or-archive
+    const archiveBtn = wrapper.findAll('button').find((b) => b.text().includes('Arsipkan Saja'))
+    await archiveBtn.trigger('click')
+    expect(wrapper.emitted('delete-or-archive')?.[1]).toEqual(['c-kopi'])
+    wrapper.unmount()
+  })
 })
