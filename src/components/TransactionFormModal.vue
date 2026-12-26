@@ -4,7 +4,6 @@ import {
   X,
   Plus,
   Trash2,
-  Sparkles,
   Layers,
   ChevronDown,
   ChevronUp,
@@ -15,7 +14,7 @@ import {
 import CurrencyInput from './CurrencyInput.vue'
 import AccountPickerSheet from './AccountPickerSheet.vue'
 import { formatRupiah, getJakartaDateInput } from '../utils/format.js'
-import { sortAccountsByUsage } from '../utils/ledgerEngine.js'
+import { sortAccountsByUsage, getQuickChipSuggestions } from '../utils/ledgerEngine.js'
 import { useModalBehavior } from '../composables/useModalBehavior.js'
 
 const props = defineProps({
@@ -29,8 +28,7 @@ const props = defineProps({
   categories: { type: Array, default: () => [] },
   merchants: { type: Array, default: () => [] },
   transactions: { type: Array, default: () => [] },
-  transactionItems: { type: Array, default: () => [] },
-  suggestFn: { type: Function, default: () => [] }
+  transactionItems: { type: Array, default: () => [] }
 })
 
 const emit = defineEmits(['close', 'submit', 'create-merchant'])
@@ -65,10 +63,8 @@ const note = ref('')
 const items = ref([{ description: '', category_id: '', amount: 0 }])
 const errorMsg = ref('')
 const isSaving = ref(false)
-const showSuggestions = ref(false)
 const accountPickerTarget = ref(null) // null | 'account' | 'from' | 'to'
 let saveSeq = 0
-let suppressPickerOnTypeSwitch = false
 
 const activeAccounts = computed(() =>
   sortAccountsByUsage(
@@ -209,51 +205,16 @@ const swapTransferAccounts = () => {
   toAccountId.value = prevFrom
 }
 
-const suggestions = computed(() => {
-  if (props.editTransaction || !showSuggestions.value || !title.value.trim()) return []
-  return props.suggestFn(title.value, 4)
-})
-
-// Chip rekomendasi cepat langsung terlihat tanpa harus mengetik judul dulu
+// Chip rekomendasi cepat berdasarkan frekuensi + filter live saat mengetik judul
 const quickChips = computed(() => {
   if (props.editTransaction || txType.value === 'transfer') return []
-  const source = props.transactions || []
-  if (source.length === 0) return []
-
-  const itemsByTx = new Map()
-  for (const item of props.transactionItems || []) {
-    if (!itemsByTx.has(item.transaction_id)) itemsByTx.set(item.transaction_id, [])
-    itemsByTx.get(item.transaction_id).push(item)
-  }
-
-  const seen = new Set()
-  const list = []
-  const sorted = source
-    .filter((tx) => !tx.deleted_at && tx.type === txType.value && String(tx.title || '').trim())
-    .sort((a, b) => String(b.transaction_date).localeCompare(String(a.transaction_date)))
-
-  for (const tx of sorted) {
-    const key = String(tx.title).trim().toLowerCase()
-    if (seen.has(key)) continue
-    seen.add(key)
-    list.push({
-      sourceTransactionId: tx.id,
-      type: tx.type,
-      title: tx.title,
-      account_id: tx.account_id,
-      from_account_id: tx.from_account_id,
-      to_account_id: tx.to_account_id,
-      merchant_id: tx.merchant_id,
-      total_amount: tx.total_amount,
-      items: (itemsByTx.get(tx.id) || []).map((i) => ({
-        description: i.description,
-        category_id: i.category_id,
-        amount: i.amount
-      }))
-    })
-    if (list.length >= 6) break
-  }
-  return list
+  return getQuickChipSuggestions({
+    transactions: props.transactions,
+    transactionItems: props.transactionItems,
+    type: txType.value,
+    query: title.value,
+    limit: 6
+  })
 })
 
 const buildDefaultDateTime = () => {
@@ -272,7 +233,6 @@ const resetForm = () => {
   isSaving.value = false
   showNewMerchant.value = false
   newMerchantName.value = ''
-  showSuggestions.value = false
 
   if (props.editTransaction) {
     const tx = props.editTransaction
@@ -356,7 +316,6 @@ watch(txType, (nextType, prevType) => {
     }
     accountPickerTarget.value = nextType === 'transfer' ? 'from' : 'account'
   } else if (
-    !suppressPickerOnTypeSwitch &&
     props.open &&
     crossedTransferBoundary &&
     activeAccounts.value.length > 1
@@ -370,7 +329,6 @@ watch(txType, (nextType, prevType) => {
     }
     accountPickerTarget.value = nextType === 'transfer' ? 'from' : 'account'
   }
-  suppressPickerOnTypeSwitch = false
 })
 
 const addItemRow = () => {
@@ -395,44 +353,33 @@ const toggleMultiItem = () => {
   }
 }
 
-const applySuggestion = (sug) => {
-  const activeAccIds = new Set(activeAccounts.value.map((a) => a.id))
-  const activeMercIds = new Set(activeMerchants.value.map((m) => m.id))
-  const targetActiveCats = props.categories.filter((c) => c.is_active && c.type === sug.type)
-  const targetCatIds = new Set(targetActiveCats.map((c) => c.id))
-  const fallbackCatId =
-    targetActiveCats.find((c) => c.system_key === 'uncategorized')?.id ||
-    targetActiveCats[0]?.id ||
-    ''
+const applyQuickChip = (chip) => {
+  title.value = chip.title
+  const validCatId = activeCategoriesByType.value.some((c) => c.id === chip.category_id)
+    ? chip.category_id
+    : ''
 
-  if (txType.value !== sug.type) suppressPickerOnTypeSwitch = true
-  txType.value = sug.type
-  title.value = sug.title
-  if (sug.type === 'transfer') {
-    if (sug.from_account_id && activeAccIds.has(sug.from_account_id)) {
-      fromAccountId.value = sug.from_account_id
+  if (
+    !accountId.value &&
+    chip.account_id &&
+    activeAccounts.value.some((a) => a.id === chip.account_id)
+  ) {
+    accountId.value = chip.account_id
+  }
+
+  if (!isMultiItem.value && items.value[0]) {
+    if (validCatId) {
+      items.value[0].category_id = validCatId
     }
-    if (sug.to_account_id && activeAccIds.has(sug.to_account_id)) {
-      toAccountId.value = sug.to_account_id
+    items.value[0].description = ''
+    if (!(Number(items.value[0].amount) > 0) && Number(chip.total_amount) > 0) {
+      items.value[0].amount = chip.total_amount
     }
-    transferAmount.value = sug.total_amount || 0
-  } else {
-    if (sug.account_id && activeAccIds.has(sug.account_id)) {
-      accountId.value = sug.account_id
-    }
-    merchantId.value = sug.merchant_id && activeMercIds.has(sug.merchant_id) ? sug.merchant_id : ''
-    if (sug.items && sug.items.length > 0) {
-      isMultiItem.value = sug.items.length > 1
-      items.value = sug.items.map((i) => ({
-        ...i,
-        category_id: targetCatIds.has(i.category_id) ? i.category_id : fallbackCatId
-      }))
-      if (sug.items.length > 1 || sug.merchant_id) {
-        showAdvanced.value = true
-      }
+  } else if (isMultiItem.value && items.value[0]) {
+    if (validCatId && items.value[0].category_id === defaultCategoryId.value) {
+      items.value[0].category_id = validCatId
     }
   }
-  showSuggestions.value = false
 }
 
 const handleQuickAddMerchant = async () => {
@@ -449,15 +396,15 @@ const handleQuickAddMerchant = async () => {
 }
 
 const typeTabs = [
-  { id: 'expense', label: 'Keluar', activeClass: 'bg-[#C41E3A] text-white shadow-xs' },
-  { id: 'income', label: 'Masuk', activeClass: 'bg-[#0B7A4B] text-white shadow-xs' },
-  { id: 'transfer', label: 'Transfer', activeClass: 'bg-[#0A4D7A] text-white shadow-xs' }
+  { id: 'expense', label: 'Keluar', activeClass: 'bg-expense-solid text-white shadow-xs' },
+  { id: 'income', label: 'Masuk', activeClass: 'bg-income-solid text-white shadow-xs' },
+  { id: 'transfer', label: 'Transfer', activeClass: 'bg-primary text-white shadow-xs' }
 ]
 
 const headerAccentClass = computed(() => {
-  if (txType.value === 'income') return 'text-[#0B7A4B]'
-  if (txType.value === 'expense') return 'text-[#C41E3A]'
-  return 'text-[#0A4D7A]'
+  if (txType.value === 'income') return 'text-income'
+  if (txType.value === 'expense') return 'text-expense'
+  return 'text-link'
 })
 
 const handleSubmit = () => {
@@ -702,14 +649,11 @@ const handleSubmit = () => {
                 required
                 placeholder="Contoh: Makan siang, Kopi, Gaji"
                 class="w-full min-h-11 px-3.5 py-2 rounded-xl bg-canvas border border-line text-sm text-ink"
-                @focus="showSuggestions = true"
-                @input="showSuggestions = true"
-                @blur="showSuggestions = false"
               />
 
-              <!-- Chip rekomendasi cepat (muncul langsung tanpa mengetik) -->
+              <!-- Chip rekomendasi cepat (tetap tampil dan tersaring live saat mengetik) -->
               <div
-                v-if="quickChips.length > 0 && !showSuggestions"
+                v-if="quickChips.length > 0"
                 class="flex flex-wrap gap-1.5 pt-0.5"
               >
                 <button
@@ -717,38 +661,9 @@ const handleSubmit = () => {
                   :key="chip.sourceTransactionId"
                   type="button"
                   class="min-h-8 px-2.5 rounded-full bg-info-soft hover:bg-line text-[11px] font-semibold text-link transition-colors truncate max-w-[160px]"
-                  @click="applySuggestion(chip)"
+                  @click="applyQuickChip(chip)"
                 >
                   {{ chip.title }}
-                </button>
-              </div>
-
-              <!-- Dropdown saran saat mengetik judul -->
-              <div
-                v-if="suggestions.length > 0"
-                class="mt-1 bg-surface border border-line rounded-xl shadow-md divide-y divide-soft overflow-hidden"
-              >
-                <div class="px-3 py-1.5 bg-info-soft flex items-center gap-1.5 text-[11px] font-semibold text-info">
-                  <Sparkles class="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Rekomendasi Histori (tap untuk isi)</span>
-                </div>
-                <button
-                  v-for="sug in suggestions"
-                  :key="sug.sourceTransactionId"
-                  type="button"
-                  class="w-full px-3 py-2.5 text-left hover:bg-canvas flex items-center justify-between gap-2 text-xs"
-                  @mousedown.prevent="applySuggestion(sug)"
-                  @click="applySuggestion(sug)"
-                >
-                  <div class="min-w-0">
-                    <p class="font-semibold text-ink truncate">{{ sug.title }}</p>
-                    <p class="text-[11px] text-subtle">
-                      {{ sug.type === 'transfer' ? 'Transfer' : sug.items.length > 1 ? `${sug.items.length} item` : 'Single item' }}
-                    </p>
-                  </div>
-                  <span class="font-semibold tabular-nums text-link shrink-0">
-                    {{ formatRupiah(sug.total_amount) }}
-                  </span>
                 </button>
               </div>
             </div>

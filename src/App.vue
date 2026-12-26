@@ -1194,7 +1194,6 @@ const syncStatusLabel = computed(() => {
       :merchants="store.merchants.value"
       :transactions="store.transactions.value"
       :transaction-items="store.transactionItems.value"
-      :suggest-fn="store.suggestAutoFill"
       @close="txModalOpen = false"
       @submit="handleSaveTransaction"
       @create-merchant="handleCreateMerchant"

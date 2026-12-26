@@ -6,6 +6,7 @@ import {
   computeSummaryMetrics,
   computeCategoryBreakdown,
   getAutoFillSuggestions,
+  getQuickChipSuggestions,
   computeMonthlyTrend,
   computeMonthlyBalanceStatement
 } from '../utils/ledgerEngine.js'
@@ -332,5 +333,45 @@ describe('Ledger Engine & Financial Invariants', () => {
       correction: -50000,
       endBalance: 1150000
     })
+  })
+
+  it('v1.5.2: getQuickChipSuggestions mengurutkan berdasarkan frekuensi & terbaru, memfilter live saat mengetik, dan memfilter tipe aktif', () => {
+    const transactions = [
+      { id: 't1', type: 'expense', title: 'Kopi Susu', transaction_date: '2026-12-01T08:00', total_amount: 18000, account_id: 'a1', deleted_at: null },
+      { id: 't2', type: 'expense', title: 'Kopi Susu', transaction_date: '2026-12-05T08:00', total_amount: 20000, account_id: 'a2', deleted_at: null },
+      { id: 't3', type: 'expense', title: 'Kopi Susu', transaction_date: '2026-12-06T08:00', total_amount: 22000, account_id: 'a2', deleted_at: null },
+      { id: 't4', type: 'expense', title: 'Makan Siang', transaction_date: '2026-12-10T12:00', total_amount: 25000, account_id: 'a1', deleted_at: null },
+      { id: 't5', type: 'expense', title: 'Es Kopi', transaction_date: '2026-12-09T14:00', total_amount: 15000, account_id: 'a1', deleted_at: null },
+      { id: 't6', type: 'expense', title: 'Es Kopi', transaction_date: '2026-12-11T14:00', total_amount: 15000, account_id: 'a1', deleted_at: null },
+      { id: 't7', type: 'income', title: 'Gaji Bulanan', transaction_date: '2026-12-01T09:00', total_amount: 5000000, account_id: 'a1', deleted_at: null },
+      { id: 't8', type: 'expense', title: 'Dihapus', transaction_date: '2026-12-12T09:00', total_amount: 99000, account_id: 'a1', deleted_at: '2026-12-12T10:00' }
+    ]
+    const transactionItems = [
+      { id: 'i1', transaction_id: 't1', category_id: 'cat-jajan', amount: 18000 },
+      { id: 'i2', transaction_id: 't2', category_id: 'cat-kopi', amount: 20000 },
+      { id: 'i3', transaction_id: 't3', category_id: 'cat-kopi', amount: 22000 },
+      { id: 'i4', transaction_id: 't4', category_id: 'cat-makan', amount: 25000 },
+      { id: 'i5', transaction_id: 't5', category_id: 'cat-kopi', amount: 15000 },
+      { id: 'i6', transaction_id: 't6', category_id: 'cat-kopi', amount: 15000 },
+      { id: 'i7', transaction_id: 't7', category_id: 'cat-gaji', amount: 5000000 }
+    ]
+
+    // Tanpa query: Kopi Susu (3x) -> Es Kopi (2x) -> Makan Siang (1x), Gaji & Dihapus tidak masuk
+    const initial = getQuickChipSuggestions({ transactions, transactionItems, type: 'expense' })
+    expect(initial.map((c) => c.title)).toEqual(['Kopi Susu', 'Es Kopi', 'Makan Siang'])
+    expect(initial[0].category_id).toBe('cat-kopi')
+    expect(initial[0].total_amount).toBe(22000)
+
+    // Filter live 'kopi': prefix 'Kopi Susu' lebih dulu dari substring 'Es Kopi'
+    const filtered = getQuickChipSuggestions({ transactions, transactionItems, type: 'expense', query: 'kopi' })
+    expect(filtered.map((c) => c.title)).toEqual(['Kopi Susu', 'Es Kopi'])
+
+    // Exact match disembunyikan
+    const exact = getQuickChipSuggestions({ transactions, transactionItems, type: 'expense', query: 'kopi susu' })
+    expect(exact).toHaveLength(0)
+
+    // Tipe income hanya mengembalikan pemasukan
+    const incomeOnly = getQuickChipSuggestions({ transactions, transactionItems, type: 'income' })
+    expect(incomeOnly.map((c) => c.title)).toEqual(['Gaji Bulanan'])
   })
 })

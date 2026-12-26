@@ -905,4 +905,89 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(wrapper.find('div[aria-label="Navigasi periode laporan"]').exists()).toBe(true)
     wrapper.unmount()
   })
+
+  it('v1.5.2: Chip cepat TransactionFormModal hanya mengisi judul & kategori saat akun & nominal sudah diisi, ikut isi akun & nominal saat kosong, dan terfilter live tanpa dropdown', async () => {
+    const accounts = [
+      { id: 'a1', name: 'Tunai', type: 'cash', opening_balance: 500000, include_in_available_balance: true, is_active: true },
+      { id: 'a2', name: 'BRI', type: 'bank', opening_balance: 1000000, include_in_available_balance: true, is_active: true }
+    ]
+    const categories = [
+      { id: 'c-uncat', name: 'Lainnya', type: 'expense', system_key: 'uncategorized', is_active: true },
+      { id: 'c-kopi', name: 'Kopi & Jajan', type: 'expense', is_active: true },
+      { id: 'c-makan', name: 'Makan', type: 'expense', is_active: true }
+    ]
+    const merchants = [{ id: 'm1', name: 'Kedai Kopi', is_active: true }]
+    const transactions = [
+      {
+        id: 'tx-1',
+        type: 'expense',
+        title: 'Kopi Susu',
+        transaction_date: '2026-12-20T09:00',
+        total_amount: 18000,
+        account_id: 'a1',
+        merchant_id: 'm1',
+        deleted_at: null
+      },
+      {
+        id: 'tx-2',
+        type: 'expense',
+        title: 'Makan Siang',
+        transaction_date: '2026-12-21T12:00',
+        total_amount: 30000,
+        account_id: 'a1',
+        merchant_id: null,
+        deleted_at: null
+      }
+    ]
+    const transactionItems = [
+      { id: 'i1', transaction_id: 'tx-1', description: 'Kopi Susu', category_id: 'c-kopi', amount: 18000 },
+      { id: 'i2', transaction_id: 'tx-2', description: 'Makan Siang', category_id: 'c-makan', amount: 30000 }
+    ]
+
+    const wrapper = mount(TransactionFormModal, {
+      props: {
+        open: false,
+        initialType: 'expense',
+        defaultDate: '2026-12-26',
+        accounts,
+        categories,
+        merchants,
+        transactions,
+        transactionItems
+      }
+    })
+
+    // Kasus 1: Akun & Nominal SUDAH diisi -> tap chip hanya isi judul & kategori
+    await wrapper.setProps({ open: true })
+    await wrapper.find('button[aria-label="Ubah ke tampilan daftar"]').trigger('click')
+    await wrapper.findAll('button').find((b) => b.text().includes('BRI')).trigger('click')
+    await wrapper.find('#tx-amount-main').setValue('45000')
+
+    // Ketik 'kop' -> filter live di chip, tidak ada dropdown Rekomendasi Histori
+    await wrapper.find('#tx-title').setValue('kop')
+    expect(wrapper.text()).not.toContain('Rekomendasi Histori')
+    const chipBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Kopi Susu')
+    expect(chipBtn).toBeDefined()
+    expect(wrapper.findAll('button').some((b) => b.text().trim() === 'Makan Siang')).toBe(false)
+
+    await chipBtn.trigger('click')
+    expect(wrapper.find('#tx-title').element.value).toBe('Kopi Susu')
+    expect(wrapper.find('#tx-category-main').element.value).toBe('c-kopi')
+    // Akun BRI dan nominal 45.000 tidak tertimpa, Opsi Lainnya tetap tertutup
+    expect(wrapper.find('button[aria-label^="Pilih akun:"]').text()).toContain('BRI')
+    expect(wrapper.find('#tx-amount-main').element.value).toBe('45.000')
+    expect(wrapper.find('#tx-merchant').exists()).toBe(false)
+
+    // Kasus 2: Akun & Nominal MASIH kosong -> tap chip ikut mengisi akun & nominal
+    await wrapper.setProps({ open: false })
+    await wrapper.setProps({ open: true })
+    // Tutup AccountPickerSheet tanpa memilih akun dulu
+    await wrapper.find('button[aria-label="Tutup pilihan akun"]').trigger('click')
+    await wrapper.findAll('button').find((b) => b.text().trim() === 'Makan Siang').trigger('click')
+    expect(wrapper.find('#tx-title').element.value).toBe('Makan Siang')
+    expect(wrapper.find('#tx-category-main').element.value).toBe('c-makan')
+    expect(wrapper.find('button[aria-label^="Pilih akun:"]').text()).toContain('Tunai')
+    expect(wrapper.find('#tx-amount-main').element.value).toBe('30.000')
+    wrapper.unmount()
+  })
 })

@@ -213,8 +213,8 @@ const getTxDisplayMeta = (tx, accId) => {
     const otherName = accountsMap.value.get(otherId)?.name || 'Akun'
     return {
       icon: ArrowLeftRight,
-      badgeClass: 'bg-[#E8F3FC] text-[#0E5A9C]',
-      amountClass: isOutgoing ? 'text-[#C41E3A]' : 'text-[#0B7A4B]',
+      badgeClass: 'bg-info-soft text-info',
+      amountClass: isOutgoing ? 'text-expense' : 'text-income',
       amountText: `${isOutgoing ? '-' : '+'}${formatRupiah(tx.total_amount)}`,
       subText: `${formatTanggalSingkat(tx.transaction_date)} · ${isOutgoing ? `Ke ${otherName}` : `Dari ${otherName}`}`
     }
@@ -222,8 +222,8 @@ const getTxDisplayMeta = (tx, accId) => {
   if (tx.type === 'income') {
     return {
       icon: ArrowDownLeft,
-      badgeClass: 'bg-[#E6F6EE] text-[#0B7A4B]',
-      amountClass: 'text-[#0B7A4B]',
+      badgeClass: 'bg-income-soft text-income',
+      amountClass: 'text-income',
       amountText: `+${formatRupiah(tx.total_amount)}`,
       subText: formatTanggalSingkat(tx.transaction_date)
     }
@@ -231,16 +231,16 @@ const getTxDisplayMeta = (tx, accId) => {
   if (tx.type === 'expense') {
     return {
       icon: ArrowUpRight,
-      badgeClass: 'bg-[#FCEBEF] text-[#C41E3A]',
-      amountClass: 'text-[#C41E3A]',
+      badgeClass: 'bg-expense-soft text-expense',
+      amountClass: 'text-expense',
       amountText: `-${formatRupiah(tx.total_amount)}`,
       subText: formatTanggalSingkat(tx.transaction_date)
     }
   }
   return {
     icon: SlidersHorizontal,
-    badgeClass: 'bg-[#FEF6E4] text-[#945D00]',
-    amountClass: tx.total_amount >= 0 ? 'text-[#0B7A4B]' : 'text-[#C41E3A]',
+    badgeClass: 'bg-warning-soft text-warning',
+    amountClass: tx.total_amount >= 0 ? 'text-income' : 'text-expense',
     amountText: formatRupiah(tx.total_amount, { withSign: true }),
     subText: `${formatTanggalSingkat(tx.transaction_date)} · Penyesuaian Saldo`
   }

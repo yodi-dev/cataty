@@ -367,6 +367,121 @@ export function getAutoFillSuggestions({
   return suggestions
 }
 
+/**
+ * Mengembalikan rekomendasi chip cepat untuk input transaksi berdasarkan frekuensi pemakaian
+ * (lalu tanggal terbaru) pada tipe transaksi aktif, dengan dukungan filter live saat mengetik judul.
+ */
+export function getQuickChipSuggestions({
+  transactions = [],
+  transactionItems = [],
+  type = 'expense',
+  query = '',
+  limit = 6
+}) {
+  if (!['income', 'expense'].includes(type) || !Array.isArray(transactions) || transactions.length === 0) {
+    return []
+  }
+
+  const itemsByTx = new Map()
+  for (const item of transactionItems) {
+    if (!itemsByTx.has(item.transaction_id)) {
+      itemsByTx.set(item.transaction_id, [])
+    }
+    itemsByTx.get(item.transaction_id).push(item)
+  }
+
+  const groups = new Map()
+  for (const tx of transactions) {
+    if (!tx || tx.deleted_at || tx.type !== type) continue
+    const rawTitle = String(tx.title || '').trim()
+    const normalizedTitle = normalizeTitle(rawTitle)
+    if (!normalizedTitle) continue
+
+    const txDate = String(tx.transaction_date || '')
+    const mainCategoryId = (itemsByTx.get(tx.id) || [])[0]?.category_id || ''
+
+    let group = groups.get(normalizedTitle)
+    if (!group) {
+      group = {
+        normalizedTitle,
+        type,
+        sourceTransactionId: tx.id,
+        title: rawTitle,
+        usageCount: 0,
+        latestDate: txDate,
+        account_id: tx.account_id || '',
+        total_amount: Number(tx.total_amount) || 0,
+        categoryCounts: new Map()
+      }
+      groups.set(normalizedTitle, group)
+    }
+
+    group.usageCount += 1
+    if (txDate >= group.latestDate) {
+      group.latestDate = txDate
+      group.sourceTransactionId = tx.id
+      group.title = rawTitle
+      group.account_id = tx.account_id || ''
+      group.total_amount = Number(tx.total_amount) || 0
+    }
+
+    if (mainCategoryId) {
+      const catEntry = group.categoryCounts.get(mainCategoryId) || { count: 0, latestDate: '' }
+      catEntry.count += 1
+      if (txDate > catEntry.latestDate) catEntry.latestDate = txDate
+      group.categoryCounts.set(mainCategoryId, catEntry)
+    }
+  }
+
+  const normalizedQuery = normalizeTitle(query)
+  const candidates = []
+
+  for (const group of groups.values()) {
+    if (normalizedQuery) {
+      if (!group.normalizedTitle.includes(normalizedQuery)) continue
+      if (group.normalizedTitle === normalizedQuery) continue
+    }
+
+    let bestCategoryId = ''
+    let bestCatCount = -1
+    let bestCatLatest = ''
+    for (const [catId, meta] of group.categoryCounts.entries()) {
+      if (
+        meta.count > bestCatCount ||
+        (meta.count === bestCatCount && meta.latestDate > bestCatLatest)
+      ) {
+        bestCategoryId = catId
+        bestCatCount = meta.count
+        bestCatLatest = meta.latestDate
+      }
+    }
+
+    candidates.push({
+      sourceTransactionId: group.sourceTransactionId,
+      normalizedTitle: group.normalizedTitle,
+      type: group.type,
+      title: group.title,
+      usageCount: group.usageCount,
+      latestDate: group.latestDate,
+      category_id: bestCategoryId,
+      account_id: group.account_id,
+      total_amount: group.total_amount
+    })
+  }
+
+  candidates.sort((a, b) => {
+    if (normalizedQuery) {
+      const aPrefix = a.normalizedTitle.startsWith(normalizedQuery) ? 1 : 0
+      const bPrefix = b.normalizedTitle.startsWith(normalizedQuery) ? 1 : 0
+      if (bPrefix !== aPrefix) return bPrefix - aPrefix
+    }
+    if (b.usageCount !== a.usageCount) return b.usageCount - a.usageCount
+    return b.latestDate.localeCompare(a.latestDate)
+  })
+
+  return candidates.slice(0, limit)
+}
+
 export function computeMonthlyTrend({ transactions = [], months = 6, endMonthKey = null }) {
   const resolvedEndMonth = endMonthKey || getJakartaDateInput().slice(0, 7)
   const baseDate = new Date(`${resolvedEndMonth}-01T00:00:00Z`)

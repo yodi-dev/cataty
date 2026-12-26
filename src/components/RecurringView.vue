@@ -71,9 +71,9 @@ const nextDueDate = ref(todayDate.value)
 const errorMsg = ref('')
 
 const typeTabs = [
-  { id: 'expense', label: 'Keluar', activeClass: 'bg-[#C41E3A] text-white shadow-xs' },
-  { id: 'income', label: 'Masuk', activeClass: 'bg-[#0B7A4B] text-white shadow-xs' },
-  { id: 'transfer', label: 'Transfer', activeClass: 'bg-[#0A4D7A] text-white shadow-xs' }
+  { id: 'expense', label: 'Keluar', activeClass: 'bg-expense-solid text-white shadow-xs' },
+  { id: 'income', label: 'Masuk', activeClass: 'bg-income-solid text-white shadow-xs' },
+  { id: 'transfer', label: 'Transfer', activeClass: 'bg-primary text-white shadow-xs' }
 ]
 
 const frequencyLabels = {
