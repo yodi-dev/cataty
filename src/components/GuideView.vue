@@ -8,10 +8,11 @@ import {
   PieChart,
   Cloud,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  RotateCcw
 } from '@lucide/vue'
 
-const emit = defineEmits(['navigate'])
+const emit = defineEmits(['navigate', 'replay-onboarding'])
 
 const openTopicId = ref('start')
 
@@ -236,6 +237,15 @@ const topics = [
         </Transition>
       </div>
     </div>
+
+    <button
+      type="button"
+      class="w-full min-h-11 px-4 rounded-2xl bg-surface border border-line text-xs font-semibold text-link hover:bg-info-soft flex items-center justify-center gap-2 transition-colors"
+      @click="emit('replay-onboarding')"
+    >
+      <RotateCcw class="w-3.5 h-3.5" aria-hidden="true" />
+      <span>Lihat Pengenalan Awal Lagi</span>
+    </button>
 
     <p class="text-[11px] text-subtle px-1 leading-relaxed">
       Semua catatan tersimpan lokal di perangkatmu dan hanya dicadangkan ke Google Drive milikmu sendiri.

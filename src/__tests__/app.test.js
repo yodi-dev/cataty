@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import pkg from '../../package.json'
@@ -18,6 +18,10 @@ import CurrencyInput from '../components/CurrencyInput.vue'
 import { formatTanggalSingkat, getJakartaDateInput } from '../utils/format.js'
 
 describe('Cataty App Shell & Fase 2 Flows', () => {
+  beforeEach(() => {
+    localStorage.setItem('cataty_onboarded', 'true')
+  })
+
   it('v1.3.0: merender header bersih (by Awanbeo tanpa versi), unified hero card, slider tanggal floating, dan 5 tab', async () => {
     localStorage.removeItem('cataty_hide_asset_metrics')
     const wrapper = mount(App)
@@ -1074,6 +1078,42 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     await wrapper.findAll('button').find((b) => b.text().trim() === 'Buka Akun').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Total Saldo Tersedia')
+    wrapper.unmount()
+  })
+
+  it('OnboardingModal tampil 1x untuk pengguna baru tanpa transaksi, bisa navigasi ke Akun, dan dapat diputar ulang dari Panduan', async () => {
+    localStorage.removeItem('cataty_onboarded')
+    const wrapper = mount(App)
+    await vi.waitFor(() => {
+      expect(wrapper.find('[role="dialog"][aria-label="Pengenalan Cataty"]').exists()).toBe(true)
+    }, { timeout: 2000 })
+    expect(wrapper.text()).toContain('Catatan keuangan ringan & pribadi')
+
+    // Lanjut 3x ke slide ke-4
+    for (let i = 0; i < 3; i += 1) {
+      await wrapper.findAll('button').find((b) => b.text().trim() === 'Lanjut').trigger('click')
+    }
+    expect(wrapper.text()).toContain('Pasang di layar HP & siap pakai')
+
+    // Klik Atur Akun Dulu -> simpan flag, tutup modal, pindah ke tab Akun
+    await wrapper.findAll('button').find((b) => b.text().trim() === 'Atur Akun Dulu').trigger('click')
+    await flushPromises()
+    expect(localStorage.getItem('cataty_onboarded')).toBe('true')
+    expect(wrapper.find('[role="dialog"][aria-label="Pengenalan Cataty"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Total Saldo Tersedia')
+
+    // Buka Lainnya -> Panduan -> Lihat Pengenalan Awal Lagi -> lalu Lewati
+    await wrapper.findAll('nav button').find((b) => b.text().includes('Lainnya')).trigger('click')
+    await flushPromises()
+    await wrapper.findAll('button').find((b) => b.text().includes('Panduan')).trigger('click')
+    await flushPromises()
+    await wrapper.findAll('button').find((b) => b.text().includes('Lihat Pengenalan Awal Lagi')).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[role="dialog"][aria-label="Pengenalan Cataty"]').exists()).toBe(true)
+    await wrapper.findAll('button').find((b) => b.text().trim() === 'Lewati').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="dialog"][aria-label="Pengenalan Cataty"]').exists()).toBe(false)
     wrapper.unmount()
   })
 })

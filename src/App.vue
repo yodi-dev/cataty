@@ -55,6 +55,7 @@ import DisplaySettingsView from './components/DisplaySettingsView.vue'
 import ReportsView from './components/ReportsView.vue'
 import BackupSettingsView from './components/BackupSettingsView.vue'
 import GuideView from './components/GuideView.vue'
+import OnboardingModal from './components/OnboardingModal.vue'
 import NumericKeypadSheet from './components/NumericKeypadSheet.vue'
 import brandMarkUrl from './assets/brand-mark.svg'
 
@@ -85,6 +86,58 @@ const budgetsViewRef = ref(null)
 const toastMessage = ref('')
 const toastTone = ref('info')
 let toastTimer = null
+
+const ONBOARDING_STORAGE_KEY = 'cataty_onboarded'
+const onboardingOpen = ref(false)
+
+const hasSeenOnboarding = () => {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return true
+    return window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true'
+  } catch {
+    return true
+  }
+}
+
+const markOnboardingSeen = () => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true')
+    }
+  } catch {
+    // Abaikan jika penyimpanan lokal tidak tersedia
+  }
+}
+
+const maybeOpenOnboarding = () => {
+  if (hasSeenOnboarding()) return
+  const hasExistingData =
+    store.transactions.value.length > 0 ||
+    store.reconciliations.value.length > 0 ||
+    store.debts.value.length > 0 ||
+    store.receivables.value.length > 0 ||
+    drive.isConnected.value
+  if (hasExistingData) {
+    markOnboardingSeen()
+    return
+  }
+  onboardingOpen.value = true
+}
+
+const handleOnboardingComplete = ({ goToTab } = {}) => {
+  markOnboardingSeen()
+  onboardingOpen.value = false
+  if (goToTab) switchTab(goToTab)
+}
+
+const handleOnboardingSkip = () => {
+  markOnboardingSeen()
+  onboardingOpen.value = false
+}
+
+const openOnboardingReplay = () => {
+  onboardingOpen.value = true
+}
 
 const ASSET_PRIVACY_STORAGE_KEY = 'cataty_hide_asset_metrics'
 
@@ -127,11 +180,18 @@ onMounted(() => {
   pwa.initPwaUpdate()
   store
     .init()
+    .then(() => {
+      maybeOpenOnboarding()
+    })
     .catch((err) => {
       showToast(err?.message || 'Gagal membuka database lokal.', { tone: 'error' })
     })
   drive.initNetworkWatchers()
   drive.handleOAuthRedirectCallback().then((res) => {
+    if (res?.handled) {
+      markOnboardingSeen()
+      onboardingOpen.value = false
+    }
     if (res?.openBackupTab) {
       activeTab.value = 'lainnya'
       moreSubView.value = 'backup'
@@ -166,7 +226,13 @@ const tabSwipe = useTabSwipe({
   getActiveTab: () => activeTab.value,
   onSwitchTab: (nextTabId) => switchTab(nextTabId),
   isDisabled: () => {
-    if (txModalOpen.value || reconcileTargetAcc.value || datePickerOpen.value || isDrillDownActive.value) {
+    if (
+      onboardingOpen.value ||
+      txModalOpen.value ||
+      reconcileTargetAcc.value ||
+      datePickerOpen.value ||
+      isDrillDownActive.value
+    ) {
       return true
     }
     if (activeTab.value === 'lainnya' && moreSubView.value !== 'menu') {
@@ -1176,6 +1242,7 @@ const syncStatusLabel = computed(() => {
             <GuideView
               v-else-if="moreSubView === 'guide'"
               @navigate="handleGuideNavigate"
+              @replay-onboarding="openOnboardingReplay"
             />
           </template>
         </div>
@@ -1248,6 +1315,13 @@ const syncStatusLabel = computed(() => {
       :system-balance="reconcileTargetAcc ? (store.accountBalances.value.get(reconcileTargetAcc.id) ?? 0) : 0"
       @close="reconcileTargetAcc = null"
       @submit="handleReconcileSubmit"
+    />
+
+    <!-- Onboarding Modal (First-Run 4 Slide) -->
+    <OnboardingModal
+      :open="onboardingOpen"
+      @complete="handleOnboardingComplete"
+      @skip="handleOnboardingSkip"
     />
 
     <!-- Global Custom Numeric Keypad Rupiah -->
