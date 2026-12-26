@@ -1043,4 +1043,37 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(wrapper.emitted('delete-or-archive')?.[1]).toEqual(['c-kopi'])
     wrapper.unmount()
   })
+
+  it('Lainnya -> Panduan menampilkan 6 topik akordeon dan tombol pintas Buka Akun berpindah ke tab Akun', async () => {
+    const wrapper = mount(App)
+    await flushPromises()
+
+    await wrapper.findAll('nav button').find((b) => b.text().includes('Lainnya')).trigger('click')
+    await flushPromises()
+
+    const guideMenuBtn = wrapper.findAll('button').find((b) => b.text().includes('Panduan'))
+    expect(guideMenuBtn).toBeDefined()
+    await guideMenuBtn.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Panduan Penggunaan')
+    expect(wrapper.text()).toContain('Mulai Pertama Kali (3 Langkah)')
+    expect(wrapper.text()).toContain('Atur akun & saldo awal')
+
+    const installBtn = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Pasang di Layar HP (Android & iPhone)'))
+    await installBtn.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('iPhone (Safari)')
+    expect(wrapper.text()).toContain('Android (Chrome)')
+
+    // Buka lagi topik #1 lalu tekan tombol pintas Buka Akun
+    await wrapper.findAll('button').find((b) => b.text().includes('Mulai Pertama Kali (3 Langkah)')).trigger('click')
+    await flushPromises()
+    await wrapper.findAll('button').find((b) => b.text().trim() === 'Buka Akun').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Total Saldo Tersedia')
+    wrapper.unmount()
+  })
 })

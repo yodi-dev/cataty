@@ -21,6 +21,7 @@ import {
   Eye,
   EyeOff,
   Calendar,
+  CircleHelp,
   X
 } from '@lucide/vue'
 import db from './db/index.js'
@@ -53,6 +54,7 @@ import RecurringView from './components/RecurringView.vue'
 import DisplaySettingsView from './components/DisplaySettingsView.vue'
 import ReportsView from './components/ReportsView.vue'
 import BackupSettingsView from './components/BackupSettingsView.vue'
+import GuideView from './components/GuideView.vue'
 import NumericKeypadSheet from './components/NumericKeypadSheet.vue'
 import brandMarkUrl from './assets/brand-mark.svg'
 
@@ -66,7 +68,7 @@ const store = useCatatyDB({
 drive.onRestoredCallback = () => store.reloadAll()
 
 const activeTab = ref('transaksi') // 'transaksi' | 'akun' | 'laporan' | 'utang' | 'lainnya'
-const moreSubView = ref('menu') // 'menu' | 'categories' | 'merchants' | 'budgets' | 'recurring' | 'backup'
+const moreSubView = ref('menu') // 'menu' | 'categories' | 'merchants' | 'budgets' | 'recurring' | 'display' | 'backup' | 'guide'
 const pageTransitionName = ref('page-fade')
 const mainRef = ref(null)
 let detachSwipe = null
@@ -389,6 +391,17 @@ const openCategoryHistory = (preset) => {
   isDrillDownActive.value = true
   datePickerOpen.value = false
   activeTab.value = 'transaksi'
+}
+
+const handleGuideNavigate = ({ tab, subView } = {}) => {
+  if (tab === 'lainnya' && subView) {
+    activeTab.value = 'lainnya'
+    moreSubView.value = subView
+    return
+  }
+  if (tab) {
+    switchTab(tab)
+  }
 }
 
 const openAccountHistory = (acc) => {
@@ -1082,6 +1095,23 @@ const syncStatusLabel = computed(() => {
                   </div>
                   <ChevronRight class="w-4 h-4 text-subtle shrink-0" aria-hidden="true" />
                 </button>
+
+                <button
+                  type="button"
+                  class="w-full min-h-14 px-4 flex items-center justify-between text-left hover:bg-canvas transition-colors"
+                  @click="moreSubView = 'guide'"
+                >
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-info-soft text-link flex items-center justify-center shrink-0">
+                      <CircleHelp class="w-4 h-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-ink">Panduan</p>
+                      <p class="text-[11px] text-muted">Cara mulai, pasang di HP &amp; tips harian</p>
+                    </div>
+                  </div>
+                  <ChevronRight class="w-4 h-4 text-subtle shrink-0" aria-hidden="true" />
+                </button>
               </div>
             </div>
 
@@ -1141,6 +1171,11 @@ const syncStatusLabel = computed(() => {
               @import-json="handleImportJson"
               @export-csv="handleExportCsv"
               @toast="showToast"
+            />
+
+            <GuideView
+              v-else-if="moreSubView === 'guide'"
+              @navigate="handleGuideNavigate"
             />
           </template>
         </div>
