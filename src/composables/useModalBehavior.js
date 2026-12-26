@@ -41,7 +41,7 @@ const syncGlobalListener = () => {
   }
 }
 
-export function useModalBehavior(isOpenGetter, onClose, { containerRef = null } = {}) {
+export function useModalBehavior(isOpenGetter, onClose, { containerRef = null, restoreFocus = true } = {}) {
   const entry = { onClose, containerRef }
   let isActive = false
   let previouslyFocused = null
@@ -58,14 +58,14 @@ export function useModalBehavior(isOpenGetter, onClose, { containerRef = null } 
       document.body.style.overflow = ''
     }
 
-    if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+    if (restoreFocus && previouslyFocused && typeof previouslyFocused.focus === 'function') {
       try {
         previouslyFocused.focus()
       } catch {
         // Elemen mungkin sudah dilepas dari DOM
       }
-      previouslyFocused = null
     }
+    previouslyFocused = null
   }
 
   const activate = () => {

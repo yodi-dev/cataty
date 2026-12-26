@@ -739,6 +739,25 @@ select:not([multiple]):not([size]) {
   transform: translateY(6px);
 }
 
+/* Custom Numeric Keypad Slide Transition */
+.keypad-slide-enter-active {
+  transition:
+    opacity 150ms var(--ease-enter),
+    transform 150ms var(--ease-enter);
+}
+
+.keypad-slide-leave-active {
+  transition:
+    opacity 100ms var(--ease-exit),
+    transform 100ms var(--ease-exit);
+}
+
+.keypad-slide-enter-from,
+.keypad-slide-leave-to {
+  opacity: 0;
+  transform: translateY(100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

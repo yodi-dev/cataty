@@ -504,7 +504,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(options).toContainEqual({ value: 'daily', text: 'Harian' })
 
     await wrapper.find('#rec-title').setValue('Parkir Harian')
-    await wrapper.find('input[inputmode="numeric"]').setValue('5000')
+    await wrapper.find('#rec-amount').setValue('5000')
     await freqSelect.setValue('daily')
     await wrapper.find('form').trigger('submit')
 
@@ -603,7 +603,7 @@ describe('Cataty App Shell & Fase 2 Flows', () => {
     expect(catSelect.element.value).toBe('inc-1')
 
     await wrapper.find('#rec-title').setValue('Gaji Bulanan')
-    await wrapper.find('input[inputmode="numeric"]').setValue('5000000')
+    await wrapper.find('#rec-amount').setValue('5000000')
     await wrapper.find('form').trigger('submit')
 
     const emitted = wrapper.emitted('create')

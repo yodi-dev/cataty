@@ -53,6 +53,7 @@ import RecurringView from './components/RecurringView.vue'
 import DisplaySettingsView from './components/DisplaySettingsView.vue'
 import ReportsView from './components/ReportsView.vue'
 import BackupSettingsView from './components/BackupSettingsView.vue'
+import NumericKeypadSheet from './components/NumericKeypadSheet.vue'
 import brandMarkUrl from './assets/brand-mark.svg'
 
 const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'
@@ -1213,6 +1214,9 @@ const syncStatusLabel = computed(() => {
       @close="reconcileTargetAcc = null"
       @submit="handleReconcileSubmit"
     />
+
+    <!-- Global Custom Numeric Keypad Rupiah -->
+    <NumericKeypadSheet />
 
     <!-- Toast Notification (placed after modals at z-[60] so it stays visible above dialogs) -->
     <Transition name="toast-pop">
